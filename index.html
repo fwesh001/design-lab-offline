@@ -77,7 +77,7 @@
       </div>
       <div class="bw-card">
         <h2>Review <span>before / after — flag bad edges, then redo only flagged</span>
-          <button id="batchRedoFlaggedBtn" disabled>Redo flagged (0)</button></h2>
+          <button id="batchRedoFlaggedBtn" disabled>Redo flagged (0)</button><button id="batchClearBtn" disabled>Clear queue</button></h2>
         <div id="batchReview" class="bw-review"><p class="small">Finished photos appear here for checking before you download the ZIP.</p></div>
       </div>
     </section>
@@ -292,8 +292,19 @@
   <span class="step" data-step="5">5 Save</span>
   <span class="spacer"></span>
   <span class="keys"><kbd>R</kbd> Remove <kbd>E</kbd> Eraser <kbd>B</kbd> Restore <kbd>Ctrl+S</kbd> Save <kbd>Ctrl+Z</kbd> Undo</span>
-  <span class="ver">Design Lab v1.8 · ZCODE Studio · offline Win7</span>
+  <span class="ver">Design Lab v1.9 · ZCODE Studio · offline Win7</span>
 </nav>
+<div id="toastBox" class="toast-box" aria-live="polite" aria-atomic="false"></div>
+<div id="modalBackdrop" class="modal-backdrop" hidden>
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalMsg">
+    <h2 id="modalTitle">Are you sure?</h2>
+    <p id="modalMsg"></p>
+    <div class="modal-actions">
+      <button id="modalCancel">Cancel <kbd>Esc</kbd></button>
+      <button id="modalConfirm" class="danger">Remove</button>
+    </div>
+  </div>
+</div>
 <script src="lib/ort.min.js"></script>
 <script src="app.js"></script>
 </body></html>
