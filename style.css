@@ -1,4 +1,4 @@
-/* Design Lab v1.5 — dark editor UI. Win7 / Chrome 109 safe: flex, no :has, no container queries. */
+/* Design Lab v1.6 — dark editor UI. Win7 / Chrome 109 safe: flex, no :has, no container queries. */
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#101613;color:#e8efe9;display:flex;flex-direction:column;overflow:hidden}
@@ -124,4 +124,36 @@ footer kbd{background:#2a3830;border-radius:4px;padding:1px 6px;color:#e8efe9;fo
   .aside-scroll{overflow:visible}
   .presets{display:none}
   footer span:nth-child(-n+5){display:none}
+}
+
+/* v1.6: top adjustment bar, one panel open, steps bottom, type-in numbers */
+.adjustbar{height:58px;flex:none;background:#18211c;border-bottom:1px solid #2a3830;display:flex;align-items:stretch;justify-content:center;gap:6px;padding:6px 12px}
+.adj{display:flex;align-items:center;gap:9px;padding:0 18px;border:1px solid transparent;border-radius:10px;color:#b9cabd;font-size:13px;background:none;text-align:left;min-height:0}
+.adj svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.adj small{display:block;font-size:10px;color:#7e9484;font-weight:400}
+.adj:hover{background:#223128}
+.adj.sel{background:#0b6b4f;color:#fff;border-color:#159a6d;font-weight:700}
+.adj.sel small{color:#bfe9d4}
+body.beginner .adj.pro-only{display:none}
+.aside-head{flex:none;padding:12px 14px 8px;display:flex;align-items:baseline;gap:8px}
+.aside-head h2{margin:0;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:#8fd8b4}
+.aside-head span{font-size:11px;color:#7e9484}
+.card[data-panel]{display:none}
+.card[data-panel].open{display:block}
+body.beginner .card.pro-only.open{display:none}
+.slider .num{width:56px;flex:none;text-align:center;padding:5px 4px;font-size:13px;border-radius:7px;-moz-appearance:textfield;appearance:textfield}
+.slider .num::-webkit-outer-spin-button,.slider .num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.steps{height:46px;border-bottom:0;border-top:1px solid #2a3830;padding:0 14px;justify-content:flex-start}
+.steps .keys{font-size:11px;color:#7e9484;white-space:nowrap}
+.steps .keys kbd,.steps kbd{background:#2a3830;border-radius:4px;padding:1px 6px;color:#e8efe9;font-family:inherit}
+.steps .ver{font-size:11px;color:#7e9484;white-space:nowrap}
+.logpanel{bottom:56px}
+@media(max-width:1180px){
+  .adj{padding:0 10px;font-size:12px}.adj small{display:none}
+  .badge{display:none}.steps .keys{display:none}
+}
+@media(max-width:900px){
+  .adjustbar{overflow-x:auto;justify-content:flex-start}
+  .adj{white-space:nowrap}
+  .steps{overflow-x:auto}.steps .ver{display:none}
 }
