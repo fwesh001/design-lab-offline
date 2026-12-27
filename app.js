@@ -2,6 +2,40 @@
 /* Design Lab v1.0 — offline background removal for Windows 7. MIT. */
 var $=function(id){return document.getElementById(id)};
 
+/* ---------- Log tracker ---------- */
+var logLines=[];
+function log(msg){
+  var line=new Date().toISOString()+' '+msg;
+  logLines.push(line);
+  var box=$('logBox');if(box){box.textContent=logLines.join('\n');box.scrollTop=box.scrollHeight}
+  if(window.console)console.log('[DesignLab] '+msg);
+}
+window.addEventListener('error',function(e){log('ERROR '+(e.message||e.type)+' @ '+(e.filename||'')+':'+(e.lineno||''))});
+window.addEventListener('unhandledrejection',function(e){log('ERROR unhandled: '+((e.reason&&e.reason.message)||e.reason))});
+function baseUrl(){return location.href.replace(/[^\/]*(\?.*)?$/,'')}
+function fetchTest(path){
+  var url=baseUrl()+path,t0=Date.now();
+  log('fetch test: '+url);
+  return fetch(url).then(function(r){
+    log('fetch '+path+' -> status '+r.status+' ok='+r.ok);
+    return r.arrayBuffer().then(function(ab){log('fetch '+path+' bytes='+ab.byteLength+' in '+(Date.now()-t0)+'ms');return true});
+  }).catch(function(e){log('fetch '+path+' FAILED: '+e.name+' '+e.message);return false});
+}
+function runDiagnostics(){
+  log('--- Run Check ---');
+  log('protocol='+location.protocol+' href='+location.href);
+  log('browser='+navigator.userAgent);
+  log('ort loaded='+(typeof ort!=='undefined'));
+  if(typeof ort!=='undefined')log('ort wasmPaths='+(ort.env.wasm.wasmPaths||'(default)'));
+  return fetchTest('model/u2netp.onnx')
+    .then(function(){return fetchTest('lib/ort-wasm-simd.wasm')})
+    .then(function(){return fetchTest('lib/ort-wasm.wasm')})
+    .then(function(){
+      if(location.protocol==='file:')log('hint: if fetch FAILED, close app and reopen via Start Design Lab.bat (dedicated profile). Do not open index.html directly.');
+      log('--- check done ---');
+    });
+}
+
 /* ---------- Activation (deterrent; open source) ---------- */
 var PUB={kty:'EC',x:'9bhFZ_SHvTyyQ_YuzXBurzbvEYQVOUKzUMdlywug3zs',y:'6h5HDUlfhlFj1k70l2iWMlcUt6VACbOpCzKf21ZdgEI',crv:'P-256'};
 function b64uToBuf(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var b=atob(s),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a.buffer}
@@ -63,10 +97,10 @@ function loadFile(file){
     undoStack=[];redoStack=[];
     $('empty').hidden=true;$('view').hidden=false;
     $('removeBtn').disabled=false;$('beforeBtn').disabled=false;$('saveBtn').disabled=false;
-    setStatus(file.name+' · '+im.naturalWidth+'×'+im.naturalHeight);
+    setStatus(file.name+' · '+im.naturalWidth+'×'+im.naturalHeight);log('photo loaded '+file.name+' '+im.naturalWidth+'x'+im.naturalHeight);
     render();updateSizeWarn();
   };
-  im.onerror=function(){setStatus('Could not open that image.')};
+  im.onerror=function(){setStatus('Could not open that image.');log('photo load FAILED '+file.name)};
   im.src=url;
 }
 function checker(c,w,h){
@@ -102,13 +136,15 @@ var session=null;
 function getSession(){
   if(session)return Promise.resolve(session);
   ort.env.wasm.numThreads=1;ort.env.wasm.simd=true;
-  ort.env.wasm.wasmPaths='lib/';
-  return ort.InferenceSession.create('model/u2netp.onnx',{executionProviders:['wasm']})
-    .then(function(s){session=s;return s});
+  ort.env.wasm.wasmPaths=baseUrl()+'lib/';
+  log('ORT wasmPaths='+ort.env.wasm.wasmPaths);
+  log('ORT model='+baseUrl()+'model/u2netp.onnx');
+  return ort.InferenceSession.create(baseUrl()+'model/u2netp.onnx',{executionProviders:['wasm']})
+    .then(function(s){session=s;log('ORT session ready, inputs='+s.inputNames.join(','));return s});
 }
 function removeBg(){
   if(!img)return;
-  $('progress').hidden=false;$('removeBtn').disabled=true;setStatus('Removing background… first run loads the AI model.');
+  $('progress').hidden=false;$('removeBtn').disabled=true;setStatus('Removing background… first run loads the AI model.');log('remove background started');
   var S=320,cv=document.createElement('canvas');cv.width=S;cv.height=S;
   var c=cv.getContext('2d');c.drawImage(img,0,0,S,S);
   var d=c.getImageData(0,0,S,S).data;
@@ -134,9 +170,9 @@ function removeBg(){
     var m=mask.getContext('2d');m.clearRect(0,0,mask.width,mask.height);
     m.imageSmoothingEnabled=true;m.drawImage(mc,0,0,mask.width,mask.height);
     hasCut=true;showBefore=false;render();
-    setStatus('Background removed. Fix edges with feather / eraser if needed.');
+    setStatus('Background removed. Fix edges with feather / eraser if needed.');log('remove background DONE');
   }).catch(function(e){
-    setStatus('AI failed: '+e.message+' — open the app with "Start Design Lab.bat" so local files can load.');
+    log('AI FAILED: '+(e&&e.message||e));setStatus('AI failed: '+e.message+' — click Run Check below, then Copy Log. Reopen via Start Design Lab.bat.');
   }).then(function(){$('progress').hidden=true;$('removeBtn').disabled=false});
 }
 
@@ -211,13 +247,28 @@ function save(){
       var a=document.createElement('a');
       a.href=URL.createObjectURL(new Blob([bytes],{type:fmt==='png'?'image/png':'image/jpeg'}));
       a.download=imgName+'-designlab-'+W+'x'+H+'.'+fmt;a.click();
-      setStatus('Saved '+W+'×'+H+' at 300 DPI.');
+      setStatus('Saved '+W+'×'+H+' at 300 DPI.');log('saved '+W+'x'+H+' '+fmt);
     });
   },fmt==='png'?'image/png':'image/jpeg',0.95);
 }
 
 /* ---------- Wire UI ---------- */
 function init(){
+  log('Design Lab v1.1 started protocol='+location.protocol);
+  log('browser='+navigator.userAgent);
+  log('href='+location.href);
+  $('diagBtn').onclick=runDiagnostics;
+  $('copyLogBtn').onclick=function(){
+    var text=logLines.join('\n');
+    function done(){log('log copied');setStatus('Log copied — paste it to ZCODE Studio.')}
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,function(){fallback()});
+    else fallback();
+    function fallback(){var t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(e){}document.body.removeChild(t);done()}
+  };
+  $('dlLogBtn').onclick=function(){
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([logLines.join('\n')],{type:'text/plain'}));
+    a.download='design-lab-log.txt';a.click();log('log downloaded');
+  };
   initLicence();
   $('openBtn').onclick=function(){$('fileInput').click()};
   $('fileInput').onchange=function(){loadFile(this.files[0])};
