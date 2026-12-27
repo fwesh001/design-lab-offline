@@ -316,6 +316,173 @@ function save(){
   }).catch(function(e){log('save FAILED '+(e&&e.message||e));setStatus('Save failed: '+(e&&e.message||e))});
 }
 
+
+/* ---------- Passport sheet (4/6/8-up, 4x6 or A4, 300 DPI) ---------- */
+var sheetCanvas=null;
+function sheetLayout(count,paper,pw,ph){
+  var papers=paper==='a4'?[[2480,3508],[3508,2480]]:[[1200,1800],[1800,1200]];
+  var gap=24,margin=36,best=null;
+  papers.forEach(function(p){
+    for(var cols=1;cols<=count;cols++){
+      var rows=Math.ceil(count/cols);
+      var w=cols*pw+(cols-1)*gap,h=rows*ph+(rows-1)*gap;
+      if(w<=p[0]-2*margin&&h<=p[1]-2*margin){
+        var waste=(p[0]-w)+(p[1]-h);
+        if(!best||waste<best.waste)best={paperW:p[0],paperH:p[1],cols:cols,rows:rows,gap:gap,waste:waste};
+      }
+    }
+  });
+  return best;
+}
+function makeSheet(){
+  if(!img)return;
+  var st=currentSettings();
+  var pw=413,ph=531; /* passport 35x45mm default */
+  if(st.size[0]===600&&st.size[1]===600){pw=600;ph=600}
+  if(st.bg==='transparent')st.bg='#ffffff'; /* passport needs a background */
+  var count=+$('sheetCount').value,paper=$('sheetPaper').value;
+  var lay=sheetLayout(count,paper,pw,ph);
+  if(!lay){setStatus('That sheet does not fit — try A4 paper.');log('sheet FAILED no layout count='+count+' paper='+paper);return}
+  var photo=exportCanvasFor(img,mask,st,pw,ph);
+  var sheet=document.createElement('canvas');sheet.width=lay.paperW;sheet.height=lay.paperH;
+  var c=sheet.getContext('2d');
+  c.fillStyle='#ffffff';c.fillRect(0,0,sheet.width,sheet.height);
+  var gridW=lay.cols*pw+(lay.cols-1)*lay.gap,gridH=lay.rows*ph+(lay.rows-1)*lay.gap;
+  var x0=Math.round((sheet.width-gridW)/2),y0=Math.round((sheet.height-gridH)/2);
+  for(var i=0;i<count;i++){
+    var x=x0+(i%lay.cols)*(pw+lay.gap),y=y0+Math.floor(i/lay.cols)*(ph+lay.gap);
+    c.drawImage(photo,x,y);
+    /* cut guides: light border + corner crop marks */
+    c.strokeStyle='#bbbbbb';c.lineWidth=1;c.strokeRect(x+0.5,y+0.5,pw-1,ph-1);
+    c.strokeStyle='#888888';var m=18;
+    [[x,y,1,1],[x+pw,y,-1,1],[x,y+ph,1,-1],[x+pw,y+ph,-1,-1]].forEach(function(k){
+      c.beginPath();
+      c.moveTo(k[0]-k[2]*6,k[1]);c.lineTo(k[0]-k[2]*(6+m),k[1]);
+      c.moveTo(k[0],k[1]-k[3]*6);c.lineTo(k[0],k[1]-k[3]*(6+m));
+      c.stroke();
+    });
+  }
+  sheetCanvas=sheet;
+  var v=$('sheetView');v.hidden=false;
+  var sc=Math.min(1,560/sheet.width);
+  v.width=Math.round(sheet.width*sc);v.height=Math.round(sheet.height*sc);
+  v.getContext('2d').drawImage(sheet,0,0,v.width,v.height);
+  $('saveSheetBtn').disabled=false;
+  var info=count+'-up on '+(paper==='a4'?'A4':'4×6 in')+' · sheet '+sheet.width+'×'+sheet.height+'px @300 DPI · each '+pw+'×'+ph+'px · '+lay.cols+'×'+lay.rows+' grid';
+  $('sheetInfo').textContent=info+'. Print at 100% / Actual size, cut on guides.';
+  setStatus('Passport sheet ready — Save Sheet to download.');
+  log('sheet made '+info);
+}
+function saveSheet(){
+  if(!sheetCanvas)return;
+  var fmt=$('fmtSel').value;
+  canvasBytes(sheetCanvas,fmt).then(function(bytes){
+    downloadBytes(bytes,imgName+'-passport-sheet-'+$('sheetCount').value+'up-'+sheetCanvas.width+'x'+sheetCanvas.height+'.'+fmt,fmt==='png'?'image/png':'image/jpeg');
+    setStatus('Sheet saved '+sheetCanvas.width+'×'+sheetCanvas.height+' at 300 DPI.');
+    log('sheet saved '+sheetCanvas.width+'x'+sheetCanvas.height+' '+fmt);
+  }).catch(function(e){log('sheet save FAILED '+(e&&e.message||e))});
+}
+
+/* ---------- Batch mode (same settings, ZIP download, offline) ---------- */
+var batchFiles=[],batchRunning=false,batchCancel=false;
+function loadImageFile(file){
+  return new Promise(function(resolve,reject){
+    var url=URL.createObjectURL(file),im=new Image();
+    im.onload=function(){resolve(im)};
+    im.onerror=function(){URL.revokeObjectURL(url);reject(new Error('could not open image'))};
+    im.src=url;
+  });
+}
+/* Store-only ZIP writer (photos are already compressed; no library needed) */
+function zipStore(files){
+  var enc=new TextEncoder(),chunks=[],central=[],offset=0;
+  files.forEach(function(f){
+    var name=enc.encode(f.name),data=f.bytes,crc=crc32(data);
+    var head=new DataView(new ArrayBuffer(30));
+    head.setUint32(0,0x04034b50,true);head.setUint16(4,20,true);head.setUint16(6,0x0800,true);
+    head.setUint16(8,0,true);head.setUint32(14,crc,true);
+    head.setUint32(18,data.length,true);head.setUint32(22,data.length,true);
+    head.setUint16(26,name.length,true);
+    chunks.push(new Uint8Array(head.buffer),name,data);
+    var cen=new DataView(new ArrayBuffer(46));
+    cen.setUint32(0,0x02014b50,true);cen.setUint16(4,20,true);cen.setUint16(6,20,true);
+    cen.setUint16(8,0x0800,true);cen.setUint32(16,crc,true);
+    cen.setUint32(20,data.length,true);cen.setUint32(24,data.length,true);
+    cen.setUint16(28,name.length,true);cen.setUint32(42,offset,true);
+    central.push(new Uint8Array(cen.buffer),name);
+    offset+=30+name.length+data.length;
+  });
+  var cenSize=central.reduce(function(a,c){return a+c.length},0);
+  var end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);
+  end.setUint32(12,cenSize,true);end.setUint32(16,offset,true);
+  return new Blob(chunks.concat(central,[new Uint8Array(end.buffer)]),{type:'application/zip'});
+}
+function batchRenderList(states){
+  var ul=$('batchList');ul.innerHTML='';
+  batchFiles.forEach(function(f,i){
+    var li=document.createElement('li');
+    li.textContent=(i+1)+'. '+f.name+(states&&states[i]?' — '+states[i]:'');
+    if(states&&states[i]==='done')li.className='done';
+    if(states&&/^failed/.test(states[i]||''))li.className='fail';
+    ul.appendChild(li);
+  });
+}
+function runBatch(){
+  if(batchRunning||!batchFiles.length)return;
+  var st=currentSettings();
+  batchRunning=true;batchCancel=false;
+  $('batchStartBtn').disabled=true;$('batchCancelBtn').disabled=false;$('batchOpenBtn').disabled=true;
+  $('batchProgress').hidden=false;
+  var states=batchFiles.map(function(){return 'waiting'}),results=[],done=0,failed=0;
+  log('batch started count='+batchFiles.length+' bg='+st.bg+' feather='+st.feather+' size='+(st.size[0]?st.size.join('x'):'original')+' fmt='+st.fmt);
+  function progress(){
+    var pct=Math.round((done+failed)/batchFiles.length*100);
+    $('batchBar').style.width=pct+'%';
+    $('batchStatus').textContent='Batch: '+(done+failed)+' / '+batchFiles.length+' ('+done+' done, '+failed+' failed)';
+    batchRenderList(states);
+  }
+  progress();
+  var chain=Promise.resolve();
+  batchFiles.forEach(function(file,i){
+    chain=chain.then(function(){
+      if(batchCancel){states[i]='cancelled';progress();return}
+      states[i]='working…';progress();
+      log('batch '+(i+1)+'/'+batchFiles.length+' '+file.name);
+      return loadImageFile(file).then(function(im){
+        return aiMaskFor(im).then(function(m){
+          var out=exportCanvasFor(im,m,st);
+          return canvasBytes(out,st.fmt).then(function(bytes){
+            var base=file.name.replace(/\.[^.]+$/,'').replace(/[^\w\- ]+/g,'_');
+            results.push({name:('0'+(i+1)).slice(-2)+'-'+base+'-designlab.'+st.fmt,bytes:bytes});
+            states[i]='done';done++;
+            log('batch done '+file.name+' -> '+out.width+'x'+out.height);
+          });
+        });
+      }).catch(function(e){
+        states[i]='failed: '+(e&&e.message||e);failed++;
+        log('batch FAILED '+file.name+': '+(e&&e.message||e)+' (continuing)');
+      }).then(progress);
+    });
+  });
+  chain.then(function(){
+    batchRunning=false;
+    $('batchStartBtn').disabled=false;$('batchCancelBtn').disabled=true;$('batchOpenBtn').disabled=false;
+    if(results.length){
+      var zip=zipStore(results);
+      var a=document.createElement('a');a.href=URL.createObjectURL(zip);
+      a.download='design-lab-batch-'+results.length+'-photos.zip';a.click();
+      setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+      $('batchStatus').textContent='Batch '+(batchCancel?'cancelled':'finished')+': '+done+' done, '+failed+' failed. ZIP downloaded ('+results.length+' photos).';
+      log('batch zip downloaded files='+results.length+' bytes='+zip.size);
+    }else{
+      $('batchStatus').textContent='Batch finished: no photos succeeded ('+failed+' failed). See Log.';
+    }
+    log('batch ended done='+done+' failed='+failed+' cancelled='+batchCancel);
+    progress();
+  });
+}
+
 /* ---------- Wire UI ---------- */
 function init(){
   log('Design Lab v1.3 started protocol='+location.protocol);
@@ -341,6 +508,18 @@ function init(){
   $('removeBtn').onclick=removeBg;
   $('beforeBtn').onclick=function(){showBefore=!showBefore;render()};
   $('saveBtn').onclick=save;
+  $('sheetBtn').onclick=makeSheet;
+  $('saveSheetBtn').onclick=saveSheet;
+  $('batchOpenBtn').onclick=function(){$('batchInput').click()};
+  $('batchInput').onchange=function(){
+    batchFiles=Array.prototype.slice.call(this.files||[]);
+    batchRenderList(null);
+    $('batchStartBtn').disabled=!batchFiles.length;
+    $('batchStatus').textContent=batchFiles.length?batchFiles.length+' photo(s) queued. Check settings above, then Start Batch.':'';
+    log('batch queued '+batchFiles.length+' photo(s)');
+  };
+  $('batchStartBtn').onclick=runBatch;
+  $('batchCancelBtn').onclick=function(){batchCancel=true;$('batchStatus').textContent='Cancelling after current photo…';log('batch cancel requested')};
   $('bgRow').addEventListener('click',function(e){
     var b=e.target.closest('[data-bg]');if(!b)return;bg=b.getAttribute('data-bg');
     Array.prototype.forEach.call($('bgRow').querySelectorAll('.chip'),function(x){x.classList.remove('sel')});
