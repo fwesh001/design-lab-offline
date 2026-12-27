@@ -441,6 +441,7 @@ function downloadBytes(bytes,name,type){
 }
 function save(){
   if(!img)return;
+  uiSaved=true;setTimeout(uiSync,50);
   var st=currentSettings();
   var out=exportCanvasFor(img,mask,st);
   canvasBytes(out,st.fmt).then(function(bytes){
