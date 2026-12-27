@@ -1,38 +1,127 @@
-*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#FAF7F2;color:#1d2420}
-header{display:flex;align-items:center;gap:14px;background:#0B6B4F;color:#fff;padding:12px 20px}
-header h1{margin:0;font-size:24px}header p{margin:2px 0 0;opacity:.85;font-size:13px}
-.logo{background:#E8A33D;color:#2E1D05;font-weight:800;border-radius:10px;padding:10px 12px;font-size:20px}
-.spacer{flex:1}.badge{background:rgba(255,255,255,.18);padding:6px 10px;border-radius:99px;font-size:13px}
-main{display:flex;gap:16px;padding:16px;align-items:flex-start}
-.stage{flex:1;min-width:0}.panel{width:320px;background:#fff;border:1px solid #e4ddd0;border-radius:14px;padding:16px}
-.panel h3{margin:18px 0 8px;color:#0B6B4F}.panel h3:first-child{margin-top:0}
-.drop{overflow:hidden;min-height:62vh;border:2px dashed #b9ac93;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px}
-.drop.over{border-color:#0B6B4F;background:#eef7f2}
-#view{max-width:100%;max-height:72vh;touch-action:none;cursor:crosshair}
-button{font:inherit;border:1px solid #cfc6b2;background:#fff;border-radius:9px;padding:9px 14px;cursor:pointer;min-height:42px}
-button:disabled{opacity:.45;cursor:default}.primary{background:#0B6B4F;color:#fff;border-color:#0B6B4F;font-weight:700}
-.big{font-size:17px;padding:12px 22px}.stagebar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
-.status{font-size:14px;color:#555}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.chip.sel{background:#0B6B4F;color:#fff;border-color:#0B6B4F}
-.slider{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:14px}.slider input{flex:1}.slider span{width:34px;text-align:right}
-select,input[type=number]{font:inherit;padding:9px;border:1px solid #cfc6b2;border-radius:9px}
-.warn{color:#b3261e;font-size:13px;min-height:16px}.small{font-size:12px;color:#777}
-.progress{height:10px;background:#e8e0cf;border-radius:99px;margin-top:10px;overflow:hidden}
-.progress div{height:100%;width:40%;background:#E8A33D;animation:slide 1s infinite alternate}
+/* Design Lab v1.5 — dark editor UI. Win7 / Chrome 109 safe: flex, no :has, no container queries. */
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#101613;color:#e8efe9;display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;border:1px solid #3a4d40;background:#1b261f;color:#e8efe9;border-radius:9px;padding:8px 13px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){background:#223128}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #f5b921;outline-offset:1px}
+.primary{background:#0b6b4f;color:#fff;border-color:#0b6b4f;font-weight:700}
+.primary:hover:not(:disabled){background:#0d7d5c}
+.gold{background:#f5b921;color:#161006;border-color:#f5b921;font-weight:800}
+.gold:hover:not(:disabled){background:#ffc63d}
+.big{font-size:16px;padding:12px 18px}
+.spacer{flex:1}.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.small{font-size:12px;color:#8aa392;line-height:1.45}
+.warn{color:#ff9d94;font-size:13px;min-height:16px;margin:6px 0 0}
+
+/* Header */
+header{height:54px;flex:none;display:flex;align-items:center;gap:14px;background:#0b6b4f;color:#fff;padding:0 16px}
+header h1{margin:0;font-size:19px;line-height:1.1}
+header p{margin:1px 0 0;opacity:.85;font-size:11px}
+.logo{background:#f5b921;color:#161006;font-weight:800;border-radius:8px;padding:8px 10px;font-size:16px}
+.presets{display:flex;gap:7px;margin-left:10px}
+.preset{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:6px 13px;font-size:13px;min-height:34px}
+.preset:hover{background:rgba(255,255,255,.25)}
+.preset.sel{background:#f5b921;color:#161006;border-color:#f5b921;font-weight:700}
+.mode{background:rgba(0,0,0,.35);border-radius:999px;padding:3px;display:flex}
+.mode button{background:transparent;border:0;color:#cfe5d8;border-radius:999px;padding:4px 14px;font-size:13px;min-height:28px}
+.mode button.sel{background:#fff;color:#0b6b4f;font-weight:700}
+.badge{background:rgba(255,255,255,.18);padding:6px 11px;border-radius:999px;font-size:12px;white-space:nowrap}
+
+/* Steps */
+.steps{height:44px;flex:none;background:#18211c;display:flex;align-items:center;justify-content:center;gap:8px;border-bottom:1px solid #2a3830;font-size:13px}
+.step{padding:6px 14px;border-radius:999px;color:#9db3a5;white-space:nowrap}
+.step.done{color:#7fd6ae}
+.step.on{background:#0b6b4f;color:#fff;font-weight:700}
+.arrow{color:#55705f}
+
+/* Main layout */
+main{flex:1;display:flex;min-height:0}
+.rail{width:76px;flex:none;background:#151d18;border-right:1px solid #2a3830;display:flex;flex-direction:column;align-items:stretch;padding:10px 7px;gap:3px;overflow-y:auto}
+.tool{background:transparent;border:0;border-radius:10px;padding:7px 0 5px;text-align:center;font-size:10px;color:#b9cabd;min-height:0;display:flex;flex-direction:column;align-items:center;gap:1px}
+.tool svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tool kbd{opacity:.5;font-size:9px;font-family:inherit}
+.tool:hover{background:#223128}
+.tool.sel{background:#0b6b4f;color:#fff}
+
+.stage{flex:1;min-width:0;display:flex;flex-direction:column;padding:14px;gap:10px}
+.drop{flex:1;min-height:0;overflow:hidden;border:2px dashed #33463a;border-radius:14px;background:#0c100e radial-gradient(#1e2a22 1px,transparent 1px);background-size:22px 22px;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;color:#c6d4ca}
+.drop.over{border-color:#f5b921;background:#14201a}
+#view{max-width:100%;max-height:100%;touch-action:none;cursor:grab;border-radius:4px;box-shadow:0 18px 50px rgba(0,0,0,.65);transform-origin:center center}
+.stagebar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:none}
+.stagebar button{min-height:36px;padding:6px 12px}
+.zoomctl{display:inline-flex;gap:4px;align-items:center;background:#18211c;border:1px solid #2a3830;border-radius:999px;padding:3px 8px}
+.zoomctl button{border:0;background:transparent;min-height:28px;padding:2px 9px;border-radius:999px}
+.status{font-size:13px;color:#9db3a5}
+.progress{height:9px;background:#223128;border-radius:99px;overflow:hidden;flex:none}
+.progress div{height:100%;width:40%;background:#f5b921;animation:slide 1s infinite alternate}
 @keyframes slide{from{margin-left:0}to{margin-left:60%}}
-.lock{min-height:80vh;display:flex;align-items:center;justify-content:center;padding:20px}
-.lock-card{background:#fff;border:1px solid #e4ddd0;border-radius:16px;padding:28px;max-width:480px;width:100%}
-.machine{font-family:Consolas,monospace;font-size:20px;background:#FAF7F2;border:1px dashed #b9ac93;border-radius:10px;padding:14px;text-align:center;margin:14px 0;word-break:break-all}
-textarea{width:100%;font:inherit;padding:10px;border:1px solid #cfc6b2;border-radius:10px;margin:8px 0}
-.msg{color:#b3261e}footer{text-align:center;color:#888;font-size:12px;padding:14px}
-@media(max-width:900px){main{flex-direction:column}.panel{width:100%}}
-.logpanel{margin:0 16px 8px;background:#fff;border:1px solid #e4ddd0;border-radius:14px;padding:12px 16px}
-.logpanel h3{margin:0;color:#0B6B4F}
-#logBox{background:#10201a;color:#d7f0e2;border-radius:10px;padding:12px;font-family:Consolas,monospace;font-size:12px;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-word}
-#sheetView{max-width:100%;border:1px solid #e4ddd0;border-radius:8px;margin-top:8px;background:#fff}
-.batchlist{list-style:none;margin:8px 0;padding:0;font-size:13px;max-height:180px;overflow:auto}
-.batchlist li{padding:5px 8px;border:1px solid #e4ddd0;border-radius:7px;margin-bottom:5px;word-break:break-all}
-.batchlist li.done{border-color:#0B6B4F}.batchlist li.fail{border-color:#b3261e;color:#b3261e}
 #batchProgress div{animation:none;width:0;transition:width .3s}
 
-#view{transform-origin:center center}
+/* Right panel */
+.panel{width:302px;flex:none;background:#151d18;border-left:1px solid #2a3830;display:flex;flex-direction:column;min-height:0}
+.aside-scroll{flex:1;overflow-y:auto;padding:12px 12px 4px;min-height:0}
+.card{background:#1b261f;border:1px solid #2a3830;border-radius:12px;margin-bottom:10px;overflow:hidden}
+.card-head{margin:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#8fd8b4;padding:11px 13px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;user-select:none}
+.card-head:hover{color:#b8ecd0}
+.card-body{padding:0 13px 13px}
+.card.collapsed .card-body{display:none}
+body.beginner .pro-only{display:none}
+.chip{border-radius:999px;padding:6px 12px;min-height:34px;font-size:13px}
+.chip.sel{background:#0b6b4f;color:#fff;border-color:#0b6b4f;font-weight:700}
+.colorchip{display:inline-flex;align-items:center;gap:6px;border:1px solid #3a4d40;background:#1b261f;border-radius:999px;padding:4px 10px;font-size:13px;cursor:pointer;min-height:34px}
+.colorchip input[type=color]{width:30px;height:22px;border:0;background:none;padding:0;cursor:pointer}
+.slider{display:flex;align-items:center;gap:8px;margin:9px 0;font-size:13px;color:#c6d4ca}
+.slider input[type=range]{flex:1;accent-color:#22a876;min-width:0}
+.slider span{width:34px;text-align:right;color:#e8efe9}
+select,input[type=number]{font:inherit;padding:8px;border:1px solid #3a4d40;border-radius:9px;background:#101613;color:#e8efe9;max-width:100%}
+#sizeSel{width:100%}
+#sheetView{max-width:100%;border:1px solid #2a3830;border-radius:8px;margin-top:8px;background:#fff}
+.batchlist{list-style:none;margin:8px 0;padding:0;font-size:12px;max-height:160px;overflow:auto}
+.batchlist li{padding:5px 8px;border:1px solid #2a3830;border-radius:7px;margin-bottom:5px;word-break:break-all}
+.batchlist li.done{border-color:#0b6b4f}.batchlist li.fail{border-color:#b3261e;color:#ff9d94}
+
+/* Save dock pinned to panel bottom (visible at 1024x768) */
+.save-dock{flex:none;border-top:1px solid #2a3830;background:#151d18;padding:12px}
+.save-dock #removeBtn{width:100%}
+.save-row{margin-top:8px;flex-wrap:nowrap}
+.save-row #saveBtn{flex:1}
+.dock-note{text-align:center;margin:8px 0 0}
+
+/* Activation */
+.lock{flex:1;overflow-y:auto;display:flex;align-items:center;justify-content:center;padding:20px}
+.lock-card{background:#1b261f;border:1px solid #2a3830;border-radius:16px;padding:28px;max-width:480px;width:100%}
+.lock-card h2{margin-top:0}
+.machine{font-family:Consolas,monospace;font-size:20px;background:#101613;border:1px dashed #3a4d40;border-radius:10px;padding:14px;text-align:center;margin:14px 0;word-break:break-all}
+textarea{width:100%;font:inherit;padding:10px;border:1px solid #3a4d40;border-radius:10px;margin:8px 0;background:#101613;color:#e8efe9}
+.lock-card .big{width:100%}
+.msg{color:#ff9d94}
+
+/* Log drawer */
+.logpanel{position:fixed;right:14px;bottom:48px;width:min(620px,92vw);z-index:50;background:#151d18;border:1px solid #3a4d40;border-radius:14px;padding:12px 16px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+.logpanel h3{margin:0;color:#8fd8b4}
+#logBox{background:#0a120e;color:#d7f0e2;border-radius:10px;padding:12px;font-family:Consolas,monospace;font-size:12px;max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+
+footer{height:34px;flex:none;background:#18211c;border-top:1px solid #2a3830;display:flex;align-items:center;gap:16px;padding:0 16px;font-size:12px;color:#9db3a5;white-space:nowrap;overflow:hidden}
+footer kbd{background:#2a3830;border-radius:4px;padding:1px 6px;color:#e8efe9;font-family:inherit}
+
+/* Small / old monitors */
+@media(max-width:1180px){
+  .panel{width:264px}
+  .preset{padding:5px 9px;font-size:12px}
+  header p{display:none}
+  .steps{font-size:12px}.step{padding:5px 10px}
+}
+@media(max-width:900px){
+  body{overflow:auto}
+  main{flex-direction:column}
+  .rail{flex-direction:row;width:auto;overflow-x:auto;padding:7px}
+  .rail .spacer{display:none}
+  .tool{min-width:58px}
+  .stage{min-height:62vh}
+  .panel{width:100%;border-left:0;border-top:1px solid #2a3830}
+  .aside-scroll{overflow:visible}
+  .presets{display:none}
+  footer span:nth-child(-n+5){display:none}
+}
