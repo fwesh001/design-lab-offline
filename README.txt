@@ -1,4 +1,4 @@
-Design Lab v1.7 — by ZCODE Studio
+Design Lab v1.8 — by ZCODE Studio
 Offline background removal + passport/enlargement finishing for Windows 7.
 
 START (shop PC)
