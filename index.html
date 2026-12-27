@@ -197,11 +197,7 @@
               <option value="4x6" selected>4×6 in paper</option><option value="a4">A4 paper</option>
             </select>
           </div>
-          <div class="row" style="margin-top:8px">
-            <button id="sheetBtn" class="primary" disabled>Make Passport Sheet</button>
-            <button id="saveSheetBtn" disabled>Save Sheet</button>
-          </div>
-          <p class="small">Uses the passport size selected above (35×45 mm if none). Print at 100% / Actual size.</p>
+          <p class="small">Uses the passport size selected in Print Size (35×45 mm if none). Make / Save Sheet are in the action bar below. Print at 100% / Actual size.</p>
           <canvas id="sheetView" hidden></canvas>
           <p id="sheetInfo" class="small"></p>
         </div>
@@ -239,16 +235,8 @@
             <select id="batchSheetPaper" aria-label="Batch sheet paper"><option value="4x6" selected>4×6 in</option><option value="a4">A4</option></select>
           </div>
           <label class="bw-check"><input type="checkbox" id="batchTransparentToggle"> Also save transparent PNG</label>
-          <h4 class="bw-h">Run</h4>
-          <div class="row">
-            <button id="batchStartBtn" class="primary" disabled>Start Batch</button>
-            <button id="batchPauseBtn" disabled>Pause</button>
-            <button id="batchCancelBtn" disabled>Cancel</button>
-          </div>
-          <div class="row" style="margin-top:7px">
-            <button id="batchRetryBtn" disabled>Retry failed</button>
-            <button id="batchZipBtn" class="gold" disabled>Download ZIP</button>
-          </div>
+          <h4 class="bw-h">Progress</h4>
+          <p class="small">Start / Pause / Download ZIP are in the action bar below.</p>
           <div id="batchProgress" class="progress" hidden><div id="batchBar"></div></div>
           <p id="batchStatus" class="small"></p>
           <p id="batchEta" class="small"></p>
@@ -256,13 +244,33 @@
       </section>
     </div>
 
-    <div class="save-dock">
-      <button id="removeBtn" class="primary big" disabled>Remove Background</button>
-      <div class="row save-row">
-        <select id="fmtSel" aria-label="Save format"><option value="png">PNG</option><option value="jpg">JPG</option></select>
-        <button id="saveBtn" class="gold big" disabled>Save Photo</button>
+    <div class="save-dock" id="actionDock">
+      <div class="dock-group on" data-dock="editor">
+        <button id="removeBtn" class="primary big" disabled>Remove Background</button>
+        <div class="row save-row">
+          <select id="fmtSel" aria-label="Save format"><option value="png">PNG</option><option value="jpg">JPG</option></select>
+          <button id="saveBtn" class="gold big" disabled>Save Photo</button>
+        </div>
+        <p class="small dock-note">Editor actions · photos never leave this PC</p>
       </div>
-      <p class="small dock-note">Sheet 4/6/8-up · Batch ZIP · photos never leave this PC</p>
+      <div class="dock-group" data-dock="sheet">
+        <button id="sheetBtn" class="primary big" disabled>Make Passport Sheet</button>
+        <div class="row save-row">
+          <select id="fmtSelSheet" aria-label="Sheet save format"><option value="png">PNG</option><option value="jpg">JPG</option></select>
+          <button id="saveSheetBtn" class="gold big" disabled>Save Sheet</button>
+        </div>
+        <p class="small dock-note">Sheet actions · print at 100% / Actual size</p>
+      </div>
+      <div class="dock-group" data-dock="batch">
+        <button id="batchStartBtn" class="primary big" disabled>Start Batch</button>
+        <div class="row dock-row">
+          <button id="batchPauseBtn" disabled>Pause</button>
+          <button id="batchCancelBtn" disabled>Cancel</button>
+          <button id="batchRetryBtn" disabled title="Retry failed photos">Retry</button>
+        </div>
+        <button id="batchZipBtn" class="gold big" disabled>Download ZIP</button>
+        <p class="small dock-note">Batch actions · review flagged, then Download ZIP</p>
+      </div>
     </div>
   </aside>
 </main>
@@ -284,7 +292,7 @@
   <span class="step" data-step="5">5 Save</span>
   <span class="spacer"></span>
   <span class="keys"><kbd>R</kbd> Remove <kbd>E</kbd> Eraser <kbd>B</kbd> Restore <kbd>Ctrl+S</kbd> Save <kbd>Ctrl+Z</kbd> Undo</span>
-  <span class="ver">Design Lab v1.7 · ZCODE Studio · offline Win7</span>
+  <span class="ver">Design Lab v1.8 · ZCODE Studio · offline Win7</span>
 </nav>
 <script src="lib/ort.min.js"></script>
 <script src="app.js"></script>
