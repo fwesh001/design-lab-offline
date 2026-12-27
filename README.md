@@ -32,3 +32,11 @@ losing it means issuing a new build with a new public key.
 ## Licence
 
 MIT. Bundled: ONNX Runtime Web (MIT), u2netp weights (Apache-2.0).
+
+TROUBLESHOOTING
+- Always open with Start Design Lab.bat, not index.html directly.
+- The launcher uses its own .chrome-profile folder so local AI files load
+  even if Chrome is already open. First launch with new profile shows a
+  new Machine ID - send it to ZCODE Studio for a fresh activation code.
+- If Remove Background fails: click Run Check in the Log panel, then
+  Copy Log (or Download Log) and send it to ZCODE Studio.
