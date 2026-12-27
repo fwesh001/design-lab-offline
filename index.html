@@ -6,8 +6,17 @@
 </head><body>
 <header>
   <div class="logo">DL</div>
-  <div><h1>Design Lab</h1><p>Passport &amp; enlargement photo finishing · offline</p></div>
+  <div class="brand"><h1>Design Lab</h1><p>Passport &amp; enlargement · offline</p></div>
+  <div class="presets" id="presetRow" aria-label="Presets">
+    <button class="preset" data-preset="passport-white">Passport White</button>
+    <button class="preset" data-preset="passport-blue">Passport Blue</button>
+    <button class="preset" data-preset="enlargement">Enlargement</button>
+  </div>
   <div class="spacer"></div>
+  <div class="mode" id="modeRow" aria-label="Experience mode">
+    <button data-mode="beginner">Beginner</button>
+    <button data-mode="pro" class="sel">Pro</button>
+  </div>
   <span id="licenceBadge" class="badge"></span>
 </header>
 
@@ -23,7 +32,28 @@
   </div>
 </div>
 
+<nav id="stepsBar" class="steps" hidden aria-label="Progress">
+  <span class="step" data-step="1">1 Open</span><span class="arrow">→</span>
+  <span class="step" data-step="2">2 Remove</span><span class="arrow">→</span>
+  <span class="step" data-step="3">3 Fix Edges</span><span class="arrow">→</span>
+  <span class="step" data-step="4">4 Size</span><span class="arrow">→</span>
+  <span class="step" data-step="5">5 Save</span>
+</nav>
+
 <main id="app" hidden>
+  <div class="rail" aria-label="Tools">
+    <button class="tool" id="railOpen" title="Open photo (O)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 4.5-4.5 3 3L16 12l3 3"/></svg><span>Open</span><kbd>O</kbd></button>
+    <button class="tool" id="railRemove" title="Remove background (R)"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.4"/><circle cx="6" cy="18" r="2.4"/><path d="M8 7.5 20 19M8 16.5 20 5"/></svg><span>Remove</span><kbd>R</kbd></button>
+    <button class="tool" id="railErase" title="Eraser brush (E)"><svg viewBox="0 0 24 24"><path d="m7 15 8.5-8.5a2.1 2.1 0 0 1 3 0l2 2a2.1 2.1 0 0 1 0 3L13 19H8l-3-3a2.1 2.1 0 0 1 0-3z"/><path d="M5 21h15"/></svg><span>Eraser</span><kbd>E</kbd></button>
+    <button class="tool" id="railRestore" title="Restore brush (B)"><svg viewBox="0 0 24 24"><path d="m14 4 6 6-8.5 8.5H5.5V12z"/><path d="m12 6 6 6"/></svg><span>Restore</span><kbd>B</kbd></button>
+    <button class="tool" id="railPan" title="Pan / brush off (H)"><svg viewBox="0 0 24 24"><path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5v-1a1.5 1.5 0 0 1 3 0V11m0-6a1.5 1.5 0 0 1 3 0v7m0-4a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7h-1.6A7 7 0 0 1 5 13.4V11a1.5 1.5 0 0 1 3 0"/></svg><span>Pan</span><kbd>H</kbd></button>
+    <button class="tool" id="railZoom" title="Zoom in (Z)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5M11 8.5v5M8.5 11h5"/></svg><span>Zoom</span><kbd>Z</kbd></button>
+    <button class="tool" id="railUndo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M8 6 4 10l4 4"/><path d="M4 10h9a6 6 0 0 1 0 12h-3"/></svg><span>Undo</span><kbd>Ctrl+Z</kbd></button>
+    <div class="spacer"></div>
+    <button class="tool" id="railBatch" title="Batch mode"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span>Batch</span></button>
+    <button class="tool" id="railLog" title="Show / hide log"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg><span>Log</span></button>
+  </div>
+
   <section class="stage">
     <div id="drop" class="drop">
       <div id="empty">
@@ -35,129 +65,174 @@
       <canvas id="view" hidden></canvas>
     </div>
     <div class="stagebar">
-      <button id="removeBtn" class="primary" disabled>Remove Background</button>
       <button id="beforeBtn" disabled>Before / After</button>
       <button id="undoBtn" disabled>Undo</button>
       <button id="redoBtn" disabled>Redo</button>
-      <button id="zoomOutBtn" title="Zoom out">−</button>
-      <button id="zoomFitBtn">Fit</button>
-      <button id="zoomInBtn" title="Zoom in">+</button>
-      <span id="zoomVal" class="status">100%</span>
+      <span class="zoomctl">
+        <button id="zoomOutBtn" title="Zoom out">−</button>
+        <button id="zoomFitBtn">Fit</button>
+        <button id="zoomInBtn" title="Zoom in">+</button>
+        <span id="zoomVal" class="status">100%</span>
+      </span>
       <span id="status" class="status">Open a photo to start.</span>
     </div>
     <div id="progress" class="progress" hidden><div></div></div>
   </section>
 
   <aside class="panel">
-    <h3>AI Model</h3>
-    <div class="row" id="modelRow">
-      <button data-model="fast" class="chip sel">Fast</button>
-      <button data-model="quality" class="chip">Quality</button>
-    </div>
-    <p class="small">Fast (4 MB) is best for old Windows 7 PCs. Quality (25 MB, MODNet portrait matting) gives cleaner hair/edges on people — best for passport/enlargement portraits; use Fast for products/objects. Slower and needs more RAM than Fast. Remove Background again after switching.</p>
+    <div class="aside-scroll">
+      <section class="card pro-only">
+        <h3 class="card-head" data-collapse>AI Model <span class="chev">▾</span></h3>
+        <div class="card-body">
+          <div class="row" id="modelRow">
+            <button data-model="fast" class="chip sel">Fast</button>
+            <button data-model="quality" class="chip">Quality · hair</button>
+          </div>
+          <p class="small">Fast (4 MB) is best for old Windows 7 PCs. Quality (25 MB, MODNet portrait matting) gives cleaner hair/edges on people — best for passport/enlargement portraits; use Fast for products/objects. Slower and needs more RAM than Fast. Remove Background again after switching.</p>
+        </div>
+      </section>
 
-    <h3>Background</h3>
-    <div class="row" id="bgRow">
-      <button data-bg="transparent" class="chip sel">Transparent</button>
-      <button data-bg="#ffffff" class="chip">White</button>
-      <button data-bg="#2f6fd0" class="chip">Blue</button>
-      <button data-bg="#d0342c" class="chip">Red</button>
-      <label class="chip colorchip">Colour <input type="color" id="bgColor" value="#f3e5c3"></label>
-      <button id="bgImageBtn" class="chip">Image…</button>
-      <input type="file" id="bgImageInput" accept="image/*" hidden>
-    </div>
-    <p id="bgImageName" class="small"></p>
+      <section class="card">
+        <h3 class="card-head" data-collapse>Background <span class="chev">▾</span></h3>
+        <div class="card-body">
+          <div class="row" id="bgRow">
+            <button data-bg="transparent" class="chip sel">Transparent</button>
+            <button data-bg="#ffffff" class="chip">White</button>
+            <button data-bg="#2f6fd0" class="chip">Blue</button>
+            <button data-bg="#d0342c" class="chip">Red</button>
+            <label class="chip colorchip">Colour <input type="color" id="bgColor" value="#f3e5c3"></label>
+            <button id="bgImageBtn" class="chip">Image…</button>
+            <input type="file" id="bgImageInput" accept="image/*" hidden>
+          </div>
+          <p id="bgImageName" class="small"></p>
+        </div>
+      </section>
 
-    <h3>Fix Edges</h3>
-    <label class="slider">Feather <input type="range" id="feather" min="-10" max="12" value="-2"><span id="featherVal">-2</span></label>
-    <p class="small">Feather left = sharpen / shrink edge (removes faded halo). Right = soften edge.</p>
-    <div class="row">
-      <button id="eraseBtn" class="chip">Eraser</button>
-      <button id="restoreBtn" class="chip">Restore</button>
-      <button id="brushOffBtn" class="chip sel">Brush Off</button>
-    </div>
-    <label class="slider">Brush size <input type="range" id="brushSize" min="4" max="120" value="36"><span id="brushVal">36</span></label>
+      <section class="card">
+        <h3 class="card-head" data-collapse>Fix Edges <span class="chev">▾</span></h3>
+        <div class="card-body">
+          <label class="slider">Feather <input type="range" id="feather" min="-10" max="12" value="-2"><span id="featherVal">-2</span></label>
+          <p class="small">Feather left = sharpen / shrink edge (removes faded halo). Right = soften edge.</p>
+          <div class="row">
+            <button id="eraseBtn" class="chip">Eraser</button>
+            <button id="restoreBtn" class="chip">Restore</button>
+            <button id="brushOffBtn" class="chip sel">Brush Off</button>
+          </div>
+          <label class="slider">Brush size <input type="range" id="brushSize" min="4" max="120" value="36"><span id="brushVal">36</span></label>
+        </div>
+      </section>
 
-    <h3>Touch-up</h3>
-    <label class="slider">Brightness <input type="range" id="bright" min="50" max="150" value="100"><span>100</span></label>
-    <label class="slider">Contrast <input type="range" id="contrast" min="50" max="150" value="100"><span>100</span></label>
-    <label class="slider">Colour <input type="range" id="saturate" min="0" max="200" value="100"><span>100</span></label>
-    <label class="slider">Skin smooth <input type="range" id="skin" min="0" max="60" value="0"><span>0</span></label>
-    <button id="resetTouch" class="chip">Reset touch-up</button>
+      <section class="card pro-only collapsed">
+        <h3 class="card-head" data-collapse>Touch-up <span class="chev">▸</span></h3>
+        <div class="card-body">
+          <label class="slider">Brightness <input type="range" id="bright" min="50" max="150" value="100"><span>100</span></label>
+          <label class="slider">Contrast <input type="range" id="contrast" min="50" max="150" value="100"><span>100</span></label>
+          <label class="slider">Colour <input type="range" id="saturate" min="0" max="200" value="100"><span>100</span></label>
+          <label class="slider">Skin smooth <input type="range" id="skin" min="0" max="60" value="0"><span>0</span></label>
+          <button id="resetTouch" class="chip">Reset touch-up</button>
+        </div>
+      </section>
 
-    <h3>Print Size (300 DPI)</h3>
-    <select id="sizeSel">
-      <option value="0x0">Original size</option>
-      <option value="413x531">Passport 35×45 mm</option>
-      <option value="600x600">Passport 2×2 in</option>
-      <option value="1500x2100">Enlargement 5×7 in</option>
-      <option value="2400x3000">Enlargement 8×10 in</option>
-      <option value="3600x4800">Enlargement 12×16 in</option>
-      <option value="custom">Custom size…</option>
-    </select>
-    <div id="customRow" class="row" hidden>
-      <label>W in <input type="number" id="customW" value="6" min="0.5" step="0.1"></label>
-      <label>H in <input type="number" id="customH" value="8" min="0.5" step="0.1"></label>
-    </div>
-    <p id="sizeWarn" class="warn"></p>
-    <h3>Passport Crop</h3>
-    <div class="row">
-      <button id="autoFaceBtn" class="chip" disabled>Auto Face Centre</button>
-      <button id="cropResetBtn" class="chip">Centre Crop</button>
-    </div>
-    <label class="slider">Crop ↔ <input type="range" id="cropX" min="0" max="100" value="50"><span>50</span></label>
-    <label class="slider">Crop ↕ <input type="range" id="cropY" min="0" max="100" value="50"><span>50</span></label>
-    <label class="slider">Crop zoom <input type="range" id="cropZoom" min="50" max="300" value="100"><span>100</span></label>
-    <p class="small">Gold box on the photo = what will be saved at the print size above. Auto Face works after Remove Background; adjust with sliders if needed. Batch uses Auto Face per photo for passport sizes.</p>
+      <section class="card">
+        <h3 class="card-head" data-collapse>Print Size · 300 DPI <span class="chev">▾</span></h3>
+        <div class="card-body">
+          <select id="sizeSel">
+            <option value="0x0">Original size</option>
+            <option value="413x531">Passport 35×45 mm</option>
+            <option value="600x600">Passport 2×2 in</option>
+            <option value="1500x2100">Enlargement 5×7 in</option>
+            <option value="2400x3000">Enlargement 8×10 in</option>
+            <option value="3600x4800">Enlargement 12×16 in</option>
+            <option value="custom">Custom size…</option>
+          </select>
+          <div id="customRow" class="row" hidden>
+            <label>W in <input type="number" id="customW" value="6" min="0.5" step="0.1"></label>
+            <label>H in <input type="number" id="customH" value="8" min="0.5" step="0.1"></label>
+          </div>
+          <p id="sizeWarn" class="warn"></p>
+        </div>
+      </section>
 
-    <h3>Save</h3>
-    <div class="row">
-      <select id="fmtSel"><option value="png">PNG</option><option value="jpg">JPG</option></select>
-      <button id="saveBtn" class="primary big" disabled>Save Photo</button>
-    </div>
-    <p class="small">Everything runs on this computer. Photos are never uploaded.</p>
+      <section class="card pro-only">
+        <h3 class="card-head" data-collapse>Passport Crop <span class="chev">▾</span></h3>
+        <div class="card-body">
+          <div class="row">
+            <button id="autoFaceBtn" class="chip" disabled>Auto Face Centre</button>
+            <button id="cropResetBtn" class="chip">Centre Crop</button>
+          </div>
+          <label class="slider">Crop ↔ <input type="range" id="cropX" min="0" max="100" value="50"><span>50</span></label>
+          <label class="slider">Crop ↕ <input type="range" id="cropY" min="0" max="100" value="50"><span>50</span></label>
+          <label class="slider">Crop zoom <input type="range" id="cropZoom" min="50" max="300" value="100"><span>100</span></label>
+          <p class="small">Gold box on the photo = what will be saved at the print size above. Auto Face works after Remove Background; adjust with sliders if needed. Batch uses Auto Face per photo for passport sizes.</p>
+        </div>
+      </section>
 
-    <h3>Passport Sheet</h3>
-    <div class="row">
-      <select id="sheetCount" aria-label="Photos per sheet">
-        <option value="4">4-up</option><option value="6" selected>6-up</option><option value="8">8-up</option>
-      </select>
-      <select id="sheetPaper" aria-label="Sheet paper">
-        <option value="4x6" selected>4×6 in paper</option><option value="a4">A4 paper</option>
-      </select>
-    </div>
-    <div class="row" style="margin-top:8px">
-      <button id="sheetBtn" class="primary" disabled>Make Passport Sheet</button>
-      <button id="saveSheetBtn" disabled>Save Sheet</button>
-    </div>
-    <p class="small">Uses the passport size selected above (35×45 mm if none). Print at 100% / Actual size.</p>
-    <canvas id="sheetView" hidden></canvas>
-    <p id="sheetInfo" class="small"></p>
+      <section class="card" id="sheetCard">
+        <h3 class="card-head" data-collapse>Passport Sheet <span class="chev">▾</span></h3>
+        <div class="card-body">
+          <div class="row">
+            <select id="sheetCount" aria-label="Photos per sheet">
+              <option value="4">4-up</option><option value="6" selected>6-up</option><option value="8">8-up</option>
+            </select>
+            <select id="sheetPaper" aria-label="Sheet paper">
+              <option value="4x6" selected>4×6 in paper</option><option value="a4">A4 paper</option>
+            </select>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <button id="sheetBtn" class="primary" disabled>Make Passport Sheet</button>
+            <button id="saveSheetBtn" disabled>Save Sheet</button>
+          </div>
+          <p class="small">Uses the passport size selected above (35×45 mm if none). Print at 100% / Actual size.</p>
+          <canvas id="sheetView" hidden></canvas>
+          <p id="sheetInfo" class="small"></p>
+        </div>
+      </section>
 
-    <h3>Batch Mode</h3>
-    <p class="small">Many photos, same background / feather / touch-up / size settings as above. Result downloads as one ZIP.</p>
-    <div class="row">
-      <button id="batchOpenBtn">Open Batch Photos</button>
-      <input type="file" id="batchInput" accept="image/*" multiple hidden>
+      <section class="card" id="batchCard">
+        <h3 class="card-head" data-collapse>Batch Mode <span class="chev">▾</span></h3>
+        <div class="card-body">
+          <p class="small">Many photos, same background / feather / touch-up / size settings as above. Result downloads as one ZIP.</p>
+          <div class="row">
+            <button id="batchOpenBtn">Open Batch Photos</button>
+            <input type="file" id="batchInput" accept="image/*" multiple hidden>
+          </div>
+          <ul id="batchList" class="batchlist"></ul>
+          <div class="row">
+            <button id="batchStartBtn" class="primary" disabled>Start Batch</button>
+            <button id="batchCancelBtn" disabled>Cancel</button>
+          </div>
+          <div id="batchProgress" class="progress" hidden><div id="batchBar"></div></div>
+          <p id="batchStatus" class="small"></p>
+        </div>
+      </section>
     </div>
-    <ul id="batchList" class="batchlist"></ul>
-    <div class="row">
-      <button id="batchStartBtn" class="primary" disabled>Start Batch</button>
-      <button id="batchCancelBtn" disabled>Cancel</button>
+
+    <div class="save-dock">
+      <button id="removeBtn" class="primary big" disabled>Remove Background</button>
+      <div class="row save-row">
+        <select id="fmtSel" aria-label="Save format"><option value="png">PNG</option><option value="jpg">JPG</option></select>
+        <button id="saveBtn" class="gold big" disabled>Save Photo</button>
+      </div>
+      <p class="small dock-note">Sheet 4/6/8-up · Batch ZIP · photos never leave this PC</p>
     </div>
-    <div id="batchProgress" class="progress" hidden><div id="batchBar"></div></div>
-    <p id="batchStatus" class="small"></p>
   </aside>
 </main>
-<section class="logpanel">
+
+<section class="logpanel" id="logPanel" hidden>
   <div class="row"><h3>Log</h3><span class="spacer"></span>
   <button id="diagBtn">Run Check</button>
   <button id="copyLogBtn">Copy Log</button>
-  <button id="dlLogBtn">Download Log</button></div>
+  <button id="dlLogBtn">Download Log</button>
+  <button id="closeLogBtn">Close</button></div>
   <pre id="logBox">Starting…</pre>
   <p class="small">If Remove Background fails, click Run Check, then Copy Log and send it to ZCODE Studio.</p>
 </section>
-<footer>Design Lab v1.4 · by ZCODE Studio · Works offline on Windows 7</footer>
+<footer>
+  <span><kbd>R</kbd> Remove</span><span><kbd>E</kbd> Eraser</span><span><kbd>B</kbd> Restore</span>
+  <span><kbd>Ctrl+S</kbd> Save</span><span><kbd>Ctrl+Z</kbd> Undo</span>
+  <span class="spacer"></span>
+  <span>Design Lab v1.5 · by ZCODE Studio · Works offline on Windows 7</span>
+</footer>
 <script src="lib/ort.min.js"></script>
 <script src="app.js"></script>
 </body></html>
