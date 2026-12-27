@@ -3,9 +3,14 @@
 Offline background removal + passport/enlargement photo finishing for
 **Windows 7** shop PCs. By [ZCODE Studio](https://studio.zabdiel.tech).
 
-- One-click AI cutout (u2netp via ONNX Runtime Web, WASM) — fully local,
-  photos never leave the computer.
-- Background: transparent / white / blue / red / custom colour.
+- One-click AI cutout, fully local — photos never leave the computer.
+  **Fast** model (u2netp, 4 MB, default for old Win7 PCs) or **Quality**
+  model (MODNet portrait matting, 25 MB, cleaner hair on people;
+  slower, more RAM). Full U2Net/ISNet were rejected: 168 MB and far too
+  slow single-thread WASM on shop PCs.
+- Background: transparent / white / blue / red / custom colour / image.
+- Auto Face Centre passport crop (gold crop box, manual sliders;
+  batch auto-centres per photo), zoom/pan canvas (buttons, wheel, drag).
 - CS6-style fixes: feather, eraser + restore brush, undo/redo.
 - Touch-up: brightness, contrast, colour, skin smooth.
 - Print sizes at 300 DPI: passport 35×45 mm & 2×2 in, enlargement
@@ -31,7 +36,8 @@ losing it means issuing a new build with a new public key.
 
 ## Licence
 
-MIT. Bundled: ONNX Runtime Web (MIT), u2netp weights (Apache-2.0).
+MIT. Bundled: ONNX Runtime Web (MIT), u2netp weights (Apache-2.0),
+MODNet weights (Apache-2.0, via Xenova/modnet).
 
 TROUBLESHOOTING
 - Always open with Start Design Lab.bat, not index.html directly.

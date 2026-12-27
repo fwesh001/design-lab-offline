@@ -1,4 +1,4 @@
-Design Lab v1.0 — by ZCODE Studio
+Design Lab v1.4 — by ZCODE Studio
 Offline background removal + passport/enlargement finishing for Windows 7.
 
 START (shop PC)
@@ -13,7 +13,11 @@ START (shop PC)
 
 USE
 - Open Photo (or drag a photo in) -> Remove Background.
-- Pick background: Transparent / White / Blue / Red / Colour.
+- AI Model: Fast (default, old PCs) or Quality (cleaner hair on people,
+  slower). Switch, then click Remove Background again.
+- Pick background: Transparent / White / Blue / Red / Colour / Image.
+- Passport: pick Passport size, face auto-centres (gold box = saved area).
+  Adjust Crop sliders if needed. Zoom with +/- or mouse wheel, drag to pan.
 - Fix edges: Feather slider, Eraser / Restore brush (Ctrl+Z = Undo).
 - Touch-up: Brightness, Contrast, Colour, Skin smooth.
 - Print Size: Passport 35x45mm or 2x2in, Enlargement 5x7 / 8x10 / 12x16,
@@ -39,7 +43,7 @@ NOTES
 - Keep the folder together — index.html needs lib/ and model/ beside it.
 
 Open source (MIT): https://github.com/fwesh001/design-lab-offline
-AI model: u2netp (U-2-Net). Runtime: ONNX Runtime Web.
+AI models: u2netp (Fast) + MODNet (Quality). Runtime: ONNX Runtime Web.
 
 TROUBLESHOOTING
 - Always open with Start Design Lab.bat, not index.html directly.
