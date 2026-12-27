@@ -6,7 +6,7 @@ header h1{margin:0;font-size:24px}header p{margin:2px 0 0;opacity:.85;font-size:
 main{display:flex;gap:16px;padding:16px;align-items:flex-start}
 .stage{flex:1;min-width:0}.panel{width:320px;background:#fff;border:1px solid #e4ddd0;border-radius:14px;padding:16px}
 .panel h3{margin:18px 0 8px;color:#0B6B4F}.panel h3:first-child{margin-top:0}
-.drop{min-height:62vh;border:2px dashed #b9ac93;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px}
+.drop{overflow:hidden;min-height:62vh;border:2px dashed #b9ac93;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px}
 .drop.over{border-color:#0B6B4F;background:#eef7f2}
 #view{max-width:100%;max-height:72vh;touch-action:none;cursor:crosshair}
 button{font:inherit;border:1px solid #cfc6b2;background:#fff;border-radius:9px;padding:9px 14px;cursor:pointer;min-height:42px}
@@ -34,3 +34,5 @@ textarea{width:100%;font:inherit;padding:10px;border:1px solid #cfc6b2;border-ra
 .batchlist li{padding:5px 8px;border:1px solid #e4ddd0;border-radius:7px;margin-bottom:5px;word-break:break-all}
 .batchlist li.done{border-color:#0B6B4F}.batchlist li.fail{border-color:#b3261e;color:#b3261e}
 #batchProgress div{animation:none;width:0;transition:width .3s}
+
+#view{transform-origin:center center}

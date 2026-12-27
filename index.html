@@ -39,12 +39,23 @@
       <button id="beforeBtn" disabled>Before / After</button>
       <button id="undoBtn" disabled>Undo</button>
       <button id="redoBtn" disabled>Redo</button>
+      <button id="zoomOutBtn" title="Zoom out">−</button>
+      <button id="zoomFitBtn">Fit</button>
+      <button id="zoomInBtn" title="Zoom in">+</button>
+      <span id="zoomVal" class="status">100%</span>
       <span id="status" class="status">Open a photo to start.</span>
     </div>
     <div id="progress" class="progress" hidden><div></div></div>
   </section>
 
   <aside class="panel">
+    <h3>AI Model</h3>
+    <div class="row" id="modelRow">
+      <button data-model="fast" class="chip sel">Fast</button>
+      <button data-model="quality" class="chip">Quality</button>
+    </div>
+    <p class="small">Fast (4 MB) is best for old Windows 7 PCs. Quality (25 MB, MODNet portrait matting) gives cleaner hair/edges on people — best for passport/enlargement portraits; use Fast for products/objects. Slower and needs more RAM than Fast. Remove Background again after switching.</p>
+
     <h3>Background</h3>
     <div class="row" id="bgRow">
       <button data-bg="transparent" class="chip sel">Transparent</button>
@@ -52,7 +63,10 @@
       <button data-bg="#2f6fd0" class="chip">Blue</button>
       <button data-bg="#d0342c" class="chip">Red</button>
       <label class="chip colorchip">Colour <input type="color" id="bgColor" value="#f3e5c3"></label>
+      <button id="bgImageBtn" class="chip">Image…</button>
+      <input type="file" id="bgImageInput" accept="image/*" hidden>
     </div>
+    <p id="bgImageName" class="small"></p>
 
     <h3>Fix Edges</h3>
     <label class="slider">Feather <input type="range" id="feather" min="-10" max="12" value="-2"><span id="featherVal">-2</span></label>
@@ -86,6 +100,15 @@
       <label>H in <input type="number" id="customH" value="8" min="0.5" step="0.1"></label>
     </div>
     <p id="sizeWarn" class="warn"></p>
+    <h3>Passport Crop</h3>
+    <div class="row">
+      <button id="autoFaceBtn" class="chip" disabled>Auto Face Centre</button>
+      <button id="cropResetBtn" class="chip">Centre Crop</button>
+    </div>
+    <label class="slider">Crop ↔ <input type="range" id="cropX" min="0" max="100" value="50"><span>50</span></label>
+    <label class="slider">Crop ↕ <input type="range" id="cropY" min="0" max="100" value="50"><span>50</span></label>
+    <label class="slider">Crop zoom <input type="range" id="cropZoom" min="50" max="300" value="100"><span>100</span></label>
+    <p class="small">Gold box on the photo = what will be saved at the print size above. Auto Face works after Remove Background; adjust with sliders if needed. Batch uses Auto Face per photo for passport sizes.</p>
 
     <h3>Save</h3>
     <div class="row">
@@ -134,7 +157,7 @@
   <pre id="logBox">Starting…</pre>
   <p class="small">If Remove Background fails, click Run Check, then Copy Log and send it to ZCODE Studio.</p>
 </section>
-<footer>Design Lab v1.3 · by ZCODE Studio · Works offline on Windows 7</footer>
+<footer>Design Lab v1.4 · by ZCODE Studio · Works offline on Windows 7</footer>
 <script src="lib/ort.min.js"></script>
 <script src="app.js"></script>
 </body></html>
