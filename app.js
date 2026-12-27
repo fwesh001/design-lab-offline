@@ -1,5 +1,5 @@
 'use strict';
-/* Design Lab v1.0 — offline background removal for Windows 7. MIT. */
+/* Design Lab v1.7 — offline background removal for Windows 7. MIT. */
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- Log tracker ---------- */
@@ -469,6 +469,28 @@ function sheetLayout(count,paper,pw,ph){
   });
   return best;
 }
+function buildSheetCanvas(photo,count,paper,pw,ph){
+  var lay=sheetLayout(count,paper,pw,ph);if(!lay)return null;
+  var sheet=document.createElement('canvas');sheet.width=lay.paperW;sheet.height=lay.paperH;
+  var c=sheet.getContext('2d');
+  c.fillStyle='#ffffff';c.fillRect(0,0,sheet.width,sheet.height);
+  var gridW=lay.cols*pw+(lay.cols-1)*lay.gap,gridH=lay.rows*ph+(lay.rows-1)*lay.gap;
+  var x0=Math.round((sheet.width-gridW)/2),y0=Math.round((sheet.height-gridH)/2);
+  for(var i=0;i<count;i++){
+    var x=x0+(i%lay.cols)*(pw+lay.gap),y=y0+Math.floor(i/lay.cols)*(ph+lay.gap);
+    c.drawImage(photo,x,y);
+    c.strokeStyle='#bbbbbb';c.lineWidth=1;c.strokeRect(x+0.5,y+0.5,pw-1,ph-1);
+    c.strokeStyle='#888888';var m=18;
+    [[x,y,1,1],[x+pw,y,-1,1],[x,y+ph,1,-1],[x+pw,y+ph,-1,-1]].forEach(function(k){
+      c.beginPath();
+      c.moveTo(k[0]-k[2]*6,k[1]);c.lineTo(k[0]-k[2]*(6+m),k[1]);
+      c.moveTo(k[0],k[1]-k[3]*6);c.lineTo(k[0],k[1]-k[3]*(6+m));
+      c.stroke();
+    });
+  }
+  sheet._layout=lay;
+  return sheet;
+}
 function makeSheet(){
   if(!img)return;
   var st=currentSettings();
@@ -479,24 +501,9 @@ function makeSheet(){
   var lay=sheetLayout(count,paper,pw,ph);
   if(!lay){setStatus('That sheet does not fit — try A4 paper.');log('sheet FAILED no layout count='+count+' paper='+paper);return}
   st.size=[pw,ph];var photo=exportCanvasFor(img,mask,st,pw,ph);
-  var sheet=document.createElement('canvas');sheet.width=lay.paperW;sheet.height=lay.paperH;
-  var c=sheet.getContext('2d');
-  c.fillStyle='#ffffff';c.fillRect(0,0,sheet.width,sheet.height);
-  var gridW=lay.cols*pw+(lay.cols-1)*lay.gap,gridH=lay.rows*ph+(lay.rows-1)*lay.gap;
-  var x0=Math.round((sheet.width-gridW)/2),y0=Math.round((sheet.height-gridH)/2);
-  for(var i=0;i<count;i++){
-    var x=x0+(i%lay.cols)*(pw+lay.gap),y=y0+Math.floor(i/lay.cols)*(ph+lay.gap);
-    c.drawImage(photo,x,y);
-    /* cut guides: light border + corner crop marks */
-    c.strokeStyle='#bbbbbb';c.lineWidth=1;c.strokeRect(x+0.5,y+0.5,pw-1,ph-1);
-    c.strokeStyle='#888888';var m=18;
-    [[x,y,1,1],[x+pw,y,-1,1],[x,y+ph,1,-1],[x+pw,y+ph,-1,-1]].forEach(function(k){
-      c.beginPath();
-      c.moveTo(k[0]-k[2]*6,k[1]);c.lineTo(k[0]-k[2]*(6+m),k[1]);
-      c.moveTo(k[0],k[1]-k[3]*6);c.lineTo(k[0],k[1]-k[3]*(6+m));
-      c.stroke();
-    });
-  }
+  var sheet=buildSheetCanvas(photo,count,paper,pw,ph);
+  if(!sheet){setStatus('That sheet does not fit — try A4 paper.');return}
+  lay=sheet._layout;
   sheetCanvas=sheet;
   var v=$('sheetView');v.hidden=false;
   var sc=Math.min(1,560/sheet.width);
@@ -518,15 +525,353 @@ function saveSheet(){
   }).catch(function(e){log('sheet save FAILED '+(e&&e.message||e))});
 }
 
-/* ---------- Batch mode (same settings, ZIP download, offline) ---------- */
-var batchFiles=[],batchRunning=false,batchCancel=false;
+/* ---------- Batch workflow v1.7: queue, recipe, review, output ----------
+   Light on old PCs: thumbs are small data-URLs, full images are loaded one
+   at a time and released; only finished bytes are kept for the ZIP. */
+var batchItems=[],batchRunning=false,batchPaused=false,batchCancel=false,batchSeq=0;
+var batchAvgSec=0,editingBatchId=null;
+var BUILTIN_RECIPES={
+  'passport-white':{label:'Passport White',bg:'#ffffff',size:'413x531',feather:-2,bright:100,contrast:100,saturate:100,skin:0,fmt:'jpg',model:'fast'},
+  'passport-blue':{label:'Passport Blue',bg:'#2f6fd0',size:'413x531',feather:-2,bright:100,contrast:100,saturate:100,skin:0,fmt:'jpg',model:'fast'},
+  'enlargement':{label:'Enlargement 5×7',bg:'transparent',size:'1500x2100',feather:-2,bright:100,contrast:100,saturate:100,skin:0,fmt:'png',model:'fast'}
+};
+function savedRecipes(){try{return JSON.parse(localStorage.getItem('dl_recipes')||'{}')}catch(e){return{}}}
+function recipeByKey(key){
+  if(key==='current')return null;
+  return BUILTIN_RECIPES[key]||savedRecipes()[key]||null;
+}
+function refreshRecipeOptions(){
+  var sel=$('batchRecipeSel'),cur=sel.value;
+  Array.prototype.slice.call(sel.querySelectorAll('[data-saved]')).forEach(function(o){o.remove()});
+  var saved=savedRecipes();
+  Object.keys(saved).forEach(function(k){
+    var o=document.createElement('option');o.value=k;o.textContent=saved[k].label+' (saved)';o.setAttribute('data-saved','1');sel.appendChild(o);
+  });
+  sel.value=cur||'current';updateRecipeInfo();
+}
+function settingsSummary(st){
+  return 'bg '+(st.bg==='image'?'image':st.bg)+' · feather '+st.feather+' · '+
+    (st.size&&st.size[0]?st.size.join('×'):'original')+' · '+st.fmt.toUpperCase()+' · '+model;
+}
+function updateRecipeInfo(){
+  var r=recipeByKey($('batchRecipeSel').value);
+  $('batchRecipeInfo').textContent=r
+    ?r.label+': bg '+r.bg+' · feather '+r.feather+' · size '+r.size+' · '+r.fmt.toUpperCase()+' · '+r.model+' model. Apply sets the editor controls for the whole batch.'
+    :'Uses the editor settings as they are now: '+settingsSummary(currentSettings())+'.';
+}
+function applyRecipe(key){
+  var r=recipeByKey(key);if(!r){updateRecipeInfo();return}
+  var b=$('bgRow').querySelector('[data-bg="'+r.bg+'"]');if(b)b.click();else bg=r.bg;
+  $('sizeSel').value=r.size;if($('sizeSel').onchange)$('sizeSel').onchange();
+  [['feather',r.feather],['bright',r.bright],['contrast',r.contrast],['saturate',r.saturate],['skin',r.skin]].forEach(function(pair){
+    $(pair[0]).value=pair[1];var n=$(pair[0]+'Val');if(n)n.value=pair[1];
+  });
+  $('fmtSel').value=r.fmt;
+  var mb=$('modelRow').querySelector('[data-model="'+r.model+'"]');if(mb&&model!==r.model)mb.click();
+  batchItems.forEach(function(it){if(it.status==='queued'||it.status==='failed')it.recipe=r.label});
+  render();batchRender();updateRecipeInfo();
+  log('batch recipe applied '+r.label);
+  setStatus('Recipe applied to all: '+r.label);
+}
+function saveRecipe(){
+  var name=$('batchRecipeName').value.trim();
+  if(!name){setStatus('Type a recipe name first.');$('batchRecipeName').focus();return}
+  var st=currentSettings();
+  var key='saved-'+name.toLowerCase().replace(/[^\w]+/g,'-');
+  var all=savedRecipes();
+  all[key]={label:name,bg:(st.bg==='image'?'transparent':st.bg),
+    size:$('sizeSel').value==='custom'?st.size.join('x'):$('sizeSel').value,
+    feather:st.feather,bright:st.bright,contrast:st.contrast,saturate:st.saturate,skin:st.skin,fmt:st.fmt,model:model};
+  try{localStorage.setItem('dl_recipes',JSON.stringify(all))}catch(e){}
+  $('batchRecipeName').value='';refreshRecipeOptions();$('batchRecipeSel').value=key;updateRecipeInfo();
+  log('batch recipe saved '+name);setStatus('Recipe saved: '+name);
+}
 function loadImageFile(file){
   return new Promise(function(resolve,reject){
     var url=URL.createObjectURL(file),im=new Image();
-    im.onload=function(){resolve(im)};
+    im.onload=function(){im._url=url;resolve(im)};
     im.onerror=function(){URL.revokeObjectURL(url);reject(new Error('could not open image'))};
     im.src=url;
   });
+}
+function releaseImage(im){if(im&&im._url)URL.revokeObjectURL(im._url)}
+/* small thumb data-URL (max 120px) so the queue stays light */
+function thumbOf(source,w,h){
+  var sc=Math.min(1,120/Math.max(w,h));
+  var cv=document.createElement('canvas');
+  cv.width=Math.max(1,Math.round(w*sc));cv.height=Math.max(1,Math.round(h*sc));
+  cv.getContext('2d').drawImage(source,0,0,cv.width,cv.height);
+  return cv.toDataURL('image/jpeg',0.72);
+}
+function addBatchFiles(files){
+  var added=0;
+  Array.prototype.forEach.call(files||[],function(f){
+    batchItems.push({id:++batchSeq,file:f,name:f.name,size:f.size,status:'queued',flagged:false,
+      thumb:'',beforeThumb:'',afterThumb:'',error:'',seconds:0,featherOverride:'',
+      recipe:'',bytes:null,sheetBytes:null,transparentBytes:null,outName:''});
+    added++;
+  });
+  log('batch queued +'+added+' total='+batchItems.length);
+  batchRender();
+  /* thumbs one at a time, releasing each full image */
+  var chain=Promise.resolve();
+  batchItems.forEach(function(it){
+    if(it.thumb||it.thumbTried)return;it.thumbTried=true;
+    chain=chain.then(function(){
+      return loadImageFile(it.file).then(function(im){
+        it.thumb=thumbOf(im,im.naturalWidth,im.naturalHeight);
+        it.dims=im.naturalWidth+'×'+im.naturalHeight;
+        releaseImage(im);batchRender();
+      }).catch(function(){it.thumb='';batchRender()});
+    });
+  });
+}
+function batchCounts(){
+  var c={done:0,failed:0,queued:0,flagged:0};
+  batchItems.forEach(function(it){
+    if(it.status==='done')c.done++;else if(it.status==='failed')c.failed++;else if(it.status==='queued')c.queued++;
+    if(it.flagged)c.flagged++;
+  });
+  return c;
+}
+function batchRender(){
+  var body=$('batchQueueBody');if(!body)return;
+  body.innerHTML='';
+  batchItems.forEach(function(it,i){
+    var tr=document.createElement('tr');
+    if(editingBatchId===it.id)tr.className='sel';
+    var st=it.flagged&&it.status==='done'?'flagged':it.status;
+    var stText=st==='done'?'Done'+(it.seconds?' '+it.seconds.toFixed(1)+'s':'')
+      :st==='working'?'Processing':st==='failed'?'Failed':st==='flagged'?'Flagged edge':'Queued';
+    tr.innerHTML='<td>'+(it.thumb?'<img class="bw-thumb" alt="">':'<span class="bw-thumb"></span>')+'</td>'+
+      '<td class="bw-name"></td><td class="bw-recipe"></td>'+
+      '<td><input type="number" class="bw-feather" min="-10" max="12" placeholder="—" aria-label="Feather override"></td>'+
+      '<td><span class="bw-st '+st+'">'+stText+'</span></td>'+
+      '<td><span class="bw-act">'+
+      '<button data-act="preview">Preview</button><button data-act="edit">Edit</button>'+
+      (it.status==='failed'?'<button data-act="retry">Retry</button>':'<button data-act="redo">Redo</button>')+
+      '<button data-act="remove">Remove</button></span></td>';
+    if(it.thumb)tr.querySelector('img').src=it.thumb;
+    tr.querySelector('.bw-name').innerHTML='';
+    tr.querySelector('.bw-name').appendChild(document.createTextNode((i+1)+'. '+it.name));
+    var small=document.createElement('small');
+    small.textContent=(it.dims?it.dims+' · ':'')+Math.round(it.size/1024)+' KB'+(it.error?' · '+it.error:'');
+    tr.querySelector('.bw-name').appendChild(small);
+    tr.querySelector('.bw-recipe').textContent=it.recipe||'Current';
+    var fIn=tr.querySelector('.bw-feather');fIn.value=it.featherOverride;
+    fIn.onchange=function(){
+      it.featherOverride=fIn.value===''?'':Math.max(-10,Math.min(12,Math.round(+fIn.value)||0));
+      fIn.value=it.featherOverride;
+      log('batch feather override '+it.name+' = '+(it.featherOverride===''?'recipe':it.featherOverride));
+    };
+    tr.querySelector('.bw-act').addEventListener('click',function(e){
+      var b=e.target.closest('[data-act]');if(!b)return;
+      batchRowAction(it,b.getAttribute('data-act'));
+    });
+    body.appendChild(tr);
+  });
+  var c=batchCounts();
+  $('batchQueueInfo').textContent=batchItems.length
+    ?batchItems.length+' photo(s) · '+c.done+' done · '+c.failed+' failed · '+c.flagged+' flagged'
+    :'No photos yet — open batch photos on the right.';
+  $('batchStartBtn').disabled=batchRunning||!batchItems.some(function(it){return it.status==='queued'||it.status==='failed'});
+  $('batchRetryBtn').disabled=batchRunning||!c.failed;
+  $('batchZipBtn').disabled=batchRunning||!c.done;
+  $('batchZipBtn').textContent='Download ZIP'+(c.done?' ('+c.done+')':'');
+  $('batchRedoFlaggedBtn').disabled=batchRunning||!c.flagged;
+  $('batchRedoFlaggedBtn').textContent='Redo flagged ('+c.flagged+')';
+  batchRenderReview();
+}
+function batchRenderReview(){
+  var grid=$('batchReview');if(!grid)return;
+  var done=batchItems.filter(function(it){return it.status==='done'});
+  grid.innerHTML=done.length?'':'<p class="small">Finished photos appear here for checking before you download the ZIP.</p>';
+  done.forEach(function(it){
+    var card=document.createElement('div');
+    card.className='bw-rev'+(it.flagged?' flagged':'');
+    card.innerHTML='<div class="bw-ba">'+
+      '<figure class="before"><img alt=""><figcaption>Before</figcaption></figure>'+
+      '<figure class="after"><img alt=""><figcaption>After</figcaption></figure></div>'+
+      '<footer><b></b><button data-r="ok">OK</button><button data-r="flag" class="warn">Flag</button></footer>';
+    card.querySelector('.before img').src=it.beforeThumb||it.thumb;
+    card.querySelector('.after img').src=it.afterThumb||it.thumb;
+    card.querySelector('b').textContent=it.name;
+    card.querySelector('footer').addEventListener('click',function(e){
+      var b=e.target.closest('[data-r]');if(!b)return;
+      it.flagged=b.getAttribute('data-r')==='flag';
+      log('batch review '+it.name+' '+(it.flagged?'FLAGGED':'ok'));
+      batchRender();
+    });
+    grid.appendChild(card);
+  });
+}
+function batchRowAction(it,act){
+  if(act==='remove'){
+    if(batchRunning){setStatus('Pause or cancel the batch before removing photos.');return}
+    batchItems=batchItems.filter(function(x){return x.id!==it.id});
+    it.bytes=it.sheetBytes=it.transparentBytes=null; /* release memory */
+    log('batch removed '+it.name);batchRender();return;
+  }
+  if(act==='preview'||act==='edit'){
+    editingBatchId=it.id;
+    loadFile(it.file);
+    showPanel('fix');
+    $('batchEditBackBtn').hidden=false;
+    setStatus((act==='edit'?'Editing ':'Previewing ')+it.name+' — Remove Background, fix, then “Save edit back to batch”.');
+    log('batch '+act+' '+it.name);
+    return;
+  }
+  if(act==='redo'||act==='retry'){
+    if(batchRunning)return;
+    it.status='queued';it.flagged=false;it.error='';
+    runBatch([it]);
+  }
+}
+function outputName(it,index,st,suffix,fmt){
+  var pattern=$('batchNamePattern').value||'{name}_passport';
+  var base=it.name.replace(/\.[^.]+$/,'');
+  var name=pattern.replace(/\{name\}/g,base)
+    .replace(/\{n\}/g,('0'+(index+1)).slice(-2))
+    .replace(/\{size\}/g,st.size&&st.size[0]?st.size.join('x'):'original');
+  name=name.replace(/[^\w\- ]+/g,'_').trim()||base;
+  return name+(suffix||'')+'.'+fmt;
+}
+function processBatchItem(it,st,index){
+  var t0=Date.now();
+  var itemSt={};for(var k in st)itemSt[k]=st[k];
+  if(it.featherOverride!=='')itemSt.feather=+it.featherOverride;
+  return loadImageFile(it.file).then(function(im){
+    it.beforeThumb=thumbOf(im,im.naturalWidth,im.naturalHeight);
+    it.dims=im.naturalWidth+'×'+im.naturalHeight;
+    return aiMaskFor(im).then(function(m){
+      itemSt.autoFaceMask=m;
+      var out=exportCanvasFor(im,m,itemSt);
+      itemSt.autoFaceMask=null;
+      it.afterThumb=thumbOf(out,out.width,out.height);
+      it.outName=outputName(it,index,itemSt,'',itemSt.fmt);
+      var jobs=[canvasBytes(out,itemSt.fmt).then(function(b){it.bytes=b})];
+      if($('batchSheetToggle').checked){
+        var pw=413,ph=531;
+        if(itemSt.size[0]===600&&itemSt.size[1]===600){pw=600;ph=600}
+        var sheetSt={};for(var k2 in itemSt)sheetSt[k2]=itemSt[k2];
+        if(sheetSt.bg==='transparent')sheetSt.bg='#ffffff';
+        sheetSt.size=[pw,ph];sheetSt.autoFaceMask=m;
+        var photo=exportCanvasFor(im,m,sheetSt,pw,ph);sheetSt.autoFaceMask=null;
+        var sheet=buildSheetCanvas(photo,+$('batchSheetCount').value,$('batchSheetPaper').value,pw,ph);
+        if(sheet)jobs.push(canvasBytes(sheet,itemSt.fmt).then(function(b){
+          it.sheetBytes=b;it.sheetName=outputName(it,index,itemSt,'-sheet',itemSt.fmt);
+        }));
+      }else it.sheetBytes=null;
+      if($('batchTransparentToggle').checked){
+        var tSt={};for(var k3 in itemSt)tSt[k3]=itemSt[k3];
+        tSt.bg='transparent';tSt.fmt='png';tSt.autoFaceMask=m;
+        var tOut=exportCanvasFor(im,m,tSt);tSt.autoFaceMask=null;
+        jobs.push(canvasBytes(tOut,'png').then(function(b){
+          it.transparentBytes=b;it.transparentName=outputName(it,index,itemSt,'-transparent','png');
+        }));
+      }else it.transparentBytes=null;
+      return Promise.all(jobs).then(function(){
+        it.status='done';it.error='';it.seconds=(Date.now()-t0)/1000;
+        batchAvgSec=batchAvgSec?batchAvgSec*0.6+it.seconds*0.4:it.seconds;
+        log('batch done '+it.name+' -> '+out.width+'x'+out.height+' '+it.outName+' in '+it.seconds.toFixed(1)+'s');
+        releaseImage(im);
+      });
+    }).catch(function(e){releaseImage(im);throw e});
+  });
+}
+function batchProgressUI(queue){
+  var c=batchCounts(),total=batchItems.length;
+  var finished=batchItems.filter(function(it){return it.status==='done'||it.status==='failed'}).length;
+  $('batchBar').style.width=(total?Math.round(finished/total*100):0)+'%';
+  var remaining=queue?queue.filter(function(it){return it.status==='queued'||it.status==='working'}).length:0;
+  $('batchEta').textContent=batchRunning&&remaining
+    ?'ETA ~'+Math.max(1,Math.round(remaining*(batchAvgSec||3)))+'s · '+remaining+' left'+(batchPaused?' · PAUSED':'')
+    :'';
+  $('batchStatus').textContent='Batch: '+c.done+' done, '+c.failed+' failed, '+c.queued+' queued'+(c.flagged?', '+c.flagged+' flagged':'')+'.';
+  batchRender();
+}
+function runBatch(only){
+  if(batchRunning)return;
+  var queue=only||batchItems.filter(function(it){return it.status==='queued'||it.status==='failed'});
+  if(!queue.length){setStatus('No queued photos. Open batch photos first.');return}
+  var st=currentSettings();
+  if(st.size[0]&&(st.size[0]===413||st.size[0]===600))st.crop={cx:0.5,cy:0.5,zoom:1,auto:true};
+  batchRunning=true;batchPaused=false;batchCancel=false;
+  $('batchPauseBtn').disabled=false;$('batchPauseBtn').textContent='Pause';
+  $('batchCancelBtn').disabled=false;$('batchOpenBtn').disabled=true;
+  $('batchProgress').hidden=false;
+  log('batch started count='+queue.length+' recipe='+$('batchRecipeSel').value+' '+settingsSummary(st)+
+    ' pattern='+$('batchNamePattern').value+' sheet='+$('batchSheetToggle').checked+' transparent='+$('batchTransparentToggle').checked);
+  var idx=0;
+  function waitWhilePaused(){
+    return new Promise(function(resolve){
+      (function check(){if(!batchPaused||batchCancel)resolve();else setTimeout(check,250)})();
+    });
+  }
+  function next(){
+    if(batchCancel||idx>=queue.length)return finish();
+    return waitWhilePaused().then(function(){
+      if(batchCancel)return finish();
+      var it=queue[idx++];
+      it.status='working';it.error='';
+      log('batch '+(batchItems.indexOf(it)+1)+'/'+batchItems.length+' '+it.name);
+      batchProgressUI(queue);
+      return processBatchItem(it,st,batchItems.indexOf(it)).catch(function(e){
+        it.status='failed';it.error=(e&&e.message||e);it.bytes=null;
+        log('batch FAILED '+it.name+': '+it.error+' (continuing)');
+      }).then(function(){batchProgressUI(queue);return next()});
+    });
+  }
+  function finish(){
+    batchRunning=false;batchPaused=false;
+    $('batchPauseBtn').disabled=true;$('batchCancelBtn').disabled=true;$('batchOpenBtn').disabled=false;
+    var c=batchCounts();
+    $('batchEta').textContent='';
+    $('batchStatus').textContent='Batch '+(batchCancel?'cancelled':'finished')+': '+c.done+' done, '+c.failed+' failed'+
+      (c.done?'. Review below, flag bad edges, then Download ZIP.':'');
+    log('batch ended done='+c.done+' failed='+c.failed+' cancelled='+batchCancel);
+    batchRender();
+  }
+  batchProgressUI(queue);
+  next();
+}
+function downloadBatchZip(){
+  var files=[],used={};
+  function push(name,bytes){
+    if(!bytes)return;
+    var n=name,i=2;
+    while(used[n]){n=name.replace(/(\.[^.]+)$/,'-'+(i++)+'$1')}
+    used[n]=1;files.push({name:n,bytes:bytes});
+  }
+  batchItems.forEach(function(it){
+    if(it.status!=='done')return;
+    push(it.outName||outputName(it,batchItems.indexOf(it),currentSettings(),'',currentSettings().fmt),it.bytes);
+    push(it.sheetName,it.sheetBytes);
+    push(it.transparentName,it.transparentBytes);
+  });
+  if(!files.length){setStatus('No finished photos to zip yet.');return}
+  var zip=zipStore(files);
+  var a=document.createElement('a');a.href=URL.createObjectURL(zip);
+  a.download='design-lab-batch-'+files.length+'-files.zip';a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+  $('batchStatus').textContent='ZIP downloaded ('+files.length+' files).';
+  log('batch zip downloaded files='+files.length+' bytes='+zip.size);
+}
+function saveEditBackToBatch(){
+  var it=batchItems.filter(function(x){return x.id===editingBatchId})[0];
+  if(!it||!img)return;
+  var st=currentSettings();
+  var out=exportCanvasFor(img,mask,st);
+  canvasBytes(out,st.fmt).then(function(bytes){
+    it.bytes=bytes;it.status='done';it.flagged=false;it.error='';
+    it.outName=outputName(it,batchItems.indexOf(it),st,'',st.fmt);
+    it.afterThumb=thumbOf(out,out.width,out.height);
+    if(!it.beforeThumb)it.beforeThumb=thumbOf(img,img.naturalWidth,img.naturalHeight);
+    editingBatchId=null;$('batchEditBackBtn').hidden=true;
+    log('batch edit saved back '+it.name+' -> '+it.outName);
+    showPanel('batch');batchRender();
+    setStatus('Edit saved back to batch: '+it.name);
+  }).catch(function(e){log('batch edit save FAILED '+(e&&e.message||e))});
 }
 /* Store-only ZIP writer (photos are already compressed; no library needed) */
 function zipStore(files){
@@ -553,75 +898,11 @@ function zipStore(files){
   end.setUint32(12,cenSize,true);end.setUint32(16,offset,true);
   return new Blob(chunks.concat(central,[new Uint8Array(end.buffer)]),{type:'application/zip'});
 }
-function batchRenderList(states){
-  var ul=$('batchList');ul.innerHTML='';
-  batchFiles.forEach(function(f,i){
-    var li=document.createElement('li');
-    li.textContent=(i+1)+'. '+f.name+(states&&states[i]?' — '+states[i]:'');
-    if(states&&states[i]==='done')li.className='done';
-    if(states&&/^failed/.test(states[i]||''))li.className='fail';
-    ul.appendChild(li);
-  });
-}
-function runBatch(){
-  if(batchRunning||!batchFiles.length)return;
-  var st=currentSettings();
-  batchRunning=true;batchCancel=false;
-  $('batchStartBtn').disabled=true;$('batchCancelBtn').disabled=false;$('batchOpenBtn').disabled=true;
-  $('batchProgress').hidden=false;
-  var states=batchFiles.map(function(){return 'waiting'}),results=[],done=0,failed=0;
-  if(st.size[0]&&(st.size[0]===413||st.size[0]===600))st.crop.auto=true;
-  log('batch started count='+batchFiles.length+' model='+model+' bg='+st.bg+' feather='+st.feather+' size='+(st.size[0]?st.size.join('x'):'original')+' fmt='+st.fmt+' autoFace='+!!st.crop.auto);
-  function progress(){
-    var pct=Math.round((done+failed)/batchFiles.length*100);
-    $('batchBar').style.width=pct+'%';
-    $('batchStatus').textContent='Batch: '+(done+failed)+' / '+batchFiles.length+' ('+done+' done, '+failed+' failed)';
-    batchRenderList(states);
-  }
-  progress();
-  var chain=Promise.resolve();
-  batchFiles.forEach(function(file,i){
-    chain=chain.then(function(){
-      if(batchCancel){states[i]='cancelled';progress();return}
-      states[i]='working…';progress();
-      log('batch '+(i+1)+'/'+batchFiles.length+' '+file.name);
-      return loadImageFile(file).then(function(im){
-        return aiMaskFor(im).then(function(m){
-          st.autoFaceMask=m;var out=exportCanvasFor(im,m,st);st.autoFaceMask=null;
-          return canvasBytes(out,st.fmt).then(function(bytes){
-            var base=file.name.replace(/\.[^.]+$/,'').replace(/[^\w\- ]+/g,'_');
-            results.push({name:('0'+(i+1)).slice(-2)+'-'+base+'-designlab.'+st.fmt,bytes:bytes});
-            states[i]='done';done++;
-            log('batch done '+file.name+' -> '+out.width+'x'+out.height);
-          });
-        });
-      }).catch(function(e){
-        states[i]='failed: '+(e&&e.message||e);failed++;
-        log('batch FAILED '+file.name+': '+(e&&e.message||e)+' (continuing)');
-      }).then(progress);
-    });
-  });
-  chain.then(function(){
-    batchRunning=false;
-    $('batchStartBtn').disabled=false;$('batchCancelBtn').disabled=true;$('batchOpenBtn').disabled=false;
-    if(results.length){
-      var zip=zipStore(results);
-      var a=document.createElement('a');a.href=URL.createObjectURL(zip);
-      a.download='design-lab-batch-'+results.length+'-photos.zip';a.click();
-      setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
-      $('batchStatus').textContent='Batch '+(batchCancel?'cancelled':'finished')+': '+done+' done, '+failed+' failed. ZIP downloaded ('+results.length+' photos).';
-      log('batch zip downloaded files='+results.length+' bytes='+zip.size);
-    }else{
-      $('batchStatus').textContent='Batch finished: no photos succeeded ('+failed+' failed). See Log.';
-    }
-    log('batch ended done='+done+' failed='+failed+' cancelled='+batchCancel);
-    batchRenderList(states); /* final status text above must not be overwritten */
-  });
-}
+
 
 /* ---------- Wire UI ---------- */
 function init(){
-  log('Design Lab v1.6 started protocol='+location.protocol);
+  log('Design Lab v1.7 started protocol='+location.protocol);
   log('browser='+navigator.userAgent);
   log('href='+location.href);
   $('diagBtn').onclick=runDiagnostics;
@@ -647,15 +928,31 @@ function init(){
   $('sheetBtn').onclick=makeSheet;
   $('saveSheetBtn').onclick=saveSheet;
   $('batchOpenBtn').onclick=function(){$('batchInput').click()};
-  $('batchInput').onchange=function(){
-    batchFiles=Array.prototype.slice.call(this.files||[]);
-    batchRenderList(null);
-    $('batchStartBtn').disabled=!batchFiles.length;
-    $('batchStatus').textContent=batchFiles.length?batchFiles.length+' photo(s) queued. Check settings above, then Start Batch.':'';
-    log('batch queued '+batchFiles.length+' photo(s)');
+  $('batchInput').onchange=function(){addBatchFiles(this.files);this.value=''};
+  $('batchStartBtn').onclick=function(){runBatch()};
+  $('batchPauseBtn').onclick=function(){
+    batchPaused=!batchPaused;
+    this.textContent=batchPaused?'Resume':'Pause';
+    log('batch '+(batchPaused?'paused':'resumed'));
+    $('batchEta').textContent=batchPaused?'PAUSED — current photo finishes, then waiting.':'';
   };
-  $('batchStartBtn').onclick=runBatch;
-  $('batchCancelBtn').onclick=function(){batchCancel=true;$('batchStatus').textContent='Cancelling after current photo…';log('batch cancel requested')};
+  $('batchCancelBtn').onclick=function(){batchCancel=true;batchPaused=false;$('batchStatus').textContent='Cancelling after current photo…';log('batch cancel requested')};
+  $('batchRetryBtn').onclick=function(){
+    batchItems.forEach(function(it){if(it.status==='failed'){it.status='queued';it.error=''}});
+    runBatch();
+  };
+  $('batchZipBtn').onclick=downloadBatchZip;
+  $('batchRedoFlaggedBtn').onclick=function(){
+    var flagged=batchItems.filter(function(it){return it.flagged&&it.status==='done'});
+    flagged.forEach(function(it){it.status='queued';it.flagged=false});
+    log('batch redo flagged count='+flagged.length);
+    runBatch(flagged);
+  };
+  $('batchRecipeSel').onchange=updateRecipeInfo;
+  $('batchApplyRecipeBtn').onclick=function(){applyRecipe($('batchRecipeSel').value)};
+  $('batchSaveRecipeBtn').onclick=saveRecipe;
+  $('batchEditBackBtn').onclick=saveEditBackToBatch;
+  refreshRecipeOptions();batchRender();
   $('bgRow').addEventListener('click',function(e){
     var b=e.target.closest('[data-bg]');if(!b)return;bg=b.getAttribute('data-bg');
     Array.prototype.forEach.call($('bgRow').querySelectorAll('.chip'),function(x){x.classList.remove('sel')});
@@ -784,6 +1081,9 @@ function showPanel(name){
     var ch=c.querySelector('.chev');if(ch)ch.textContent='▾';
   });
   $('panelTitle').textContent=PANEL_TITLES[name]||name;
+  var bw=name==='batch';
+  $('batchWorkspace').hidden=!bw;$('drop').hidden=bw;$('stageBar').hidden=bw;
+  if(bw)batchRender();
   log('panel '+name);
 }
 function initUI(){
