@@ -283,9 +283,10 @@ function exportCanvasFor(srcImg,srcMask,st,W,H){
   var out=document.createElement('canvas');out.width=W;out.height=H;
   var c=out.getContext('2d');
   if(st.bg!=='transparent'||st.fmt==='jpg'){c.fillStyle=st.bg==='transparent'?'#ffffff':st.bg;c.fillRect(0,0,W,H)}
-  var src=cutoutCanvas(srcImg.naturalWidth,srcImg.naturalHeight,srcImg,srcMask,st);
   var scale=Math.max(W/srcImg.naturalWidth,H/srcImg.naturalHeight);
-  var dw=srcImg.naturalWidth*scale,dh=srcImg.naturalHeight*scale;
+  var dw=Math.round(srcImg.naturalWidth*scale),dh=Math.round(srcImg.naturalHeight*scale);
+  /* render cutout at print size, not full photo size — keeps old PCs fast */
+  var src=cutoutCanvas(dw,dh,srcImg,srcMask,st);
   c.drawImage(src,(W-dw)/2,(H-dh)/2,dw,dh);
   return out;
 }
@@ -322,13 +323,14 @@ var sheetCanvas=null;
 function sheetLayout(count,paper,pw,ph){
   var papers=paper==='a4'?[[2480,3508],[3508,2480]]:[[1200,1800],[1800,1200]];
   var gap=24,margin=36,best=null;
-  papers.forEach(function(p){
+  papers.forEach(function(p,pi){
     for(var cols=1;cols<=count;cols++){
       var rows=Math.ceil(count/cols);
       var w=cols*pw+(cols-1)*gap,h=rows*ph+(rows-1)*gap;
       if(w<=p[0]-2*margin&&h<=p[1]-2*margin){
-        var waste=(p[0]-w)+(p[1]-h);
-        if(!best||waste<best.waste)best={paperW:p[0],paperH:p[1],cols:cols,rows:rows,gap:gap,waste:waste};
+        /* prefer portrait paper and a balanced grid over a long strip */
+        var score=pi*100000+Math.abs(cols-rows)*1000+((p[0]-w)+(p[1]-h));
+        if(!best||score<best.waste)best={paperW:p[0],paperH:p[1],cols:cols,rows:rows,gap:gap,waste:score};
       }
     }
   });
