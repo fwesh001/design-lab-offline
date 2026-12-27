@@ -952,6 +952,9 @@ function init(){
   $('batchApplyRecipeBtn').onclick=function(){applyRecipe($('batchRecipeSel').value)};
   $('batchSaveRecipeBtn').onclick=saveRecipe;
   $('batchEditBackBtn').onclick=saveEditBackToBatch;
+  ['batchNamePattern','batchRecipeName'].forEach(function(id){
+    $(id).addEventListener('focus',function(){this.select()});
+  });
   refreshRecipeOptions();batchRender();
   $('bgRow').addEventListener('click',function(e){
     var b=e.target.closest('[data-bg]');if(!b)return;bg=b.getAttribute('data-bg');
