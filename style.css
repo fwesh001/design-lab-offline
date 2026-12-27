@@ -29,3 +29,8 @@ textarea{width:100%;font:inherit;padding:10px;border:1px solid #cfc6b2;border-ra
 .logpanel{margin:0 16px 8px;background:#fff;border:1px solid #e4ddd0;border-radius:14px;padding:12px 16px}
 .logpanel h3{margin:0;color:#0B6B4F}
 #logBox{background:#10201a;color:#d7f0e2;border-radius:10px;padding:12px;font-family:Consolas,monospace;font-size:12px;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+#sheetView{max-width:100%;border:1px solid #e4ddd0;border-radius:8px;margin-top:8px;background:#fff}
+.batchlist{list-style:none;margin:8px 0;padding:0;font-size:13px;max-height:180px;overflow:auto}
+.batchlist li{padding:5px 8px;border:1px solid #e4ddd0;border-radius:7px;margin-bottom:5px;word-break:break-all}
+.batchlist li.done{border-color:#0B6B4F}.batchlist li.fail{border-color:#b3261e;color:#b3261e}
+#batchProgress div{animation:none;width:0;transition:width .3s}
