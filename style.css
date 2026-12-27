@@ -196,3 +196,25 @@ body.beginner .card.pro-only.open{display:none}
 .bw-h{margin:14px 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#8fd8b4}
 .bw-check{display:flex;gap:8px;align-items:center;font-size:13px;margin:9px 0;cursor:pointer}
 .bw-check input{width:18px;height:18px;accent-color:#22a876}
+
+
+/* v1.8 dynamic action dock + dark thin scrollbars + overflow guard */
+.dock-group{display:none;flex-direction:column;gap:8px;min-width:0}
+.dock-group.on{display:flex}
+.dock-group>button{width:100%;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dock-row{flex-wrap:nowrap}
+.dock-row button{flex:1 1 0;min-width:0;padding:8px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.save-row select{flex:none}
+.save-row button{min-width:0}
+.panel,.aside-scroll,.card,.card-body,.save-dock{min-width:0;max-width:100%}
+.aside-scroll{overflow-x:hidden}
+.card-body .row>*{min-width:0;max-width:100%}
+.progress{max-width:100%}
+#batchProgress{width:100%}
+.aside-scroll,#batchWorkspace,.bw-tablewrap,.rail,#logBox,.lock{scrollbar-width:thin;scrollbar-color:#3a4d40 #121a14}
+.aside-scroll::-webkit-scrollbar,#batchWorkspace::-webkit-scrollbar,.bw-tablewrap::-webkit-scrollbar,.rail::-webkit-scrollbar,#logBox::-webkit-scrollbar,.lock::-webkit-scrollbar{width:10px;height:10px}
+.aside-scroll::-webkit-scrollbar-track,#batchWorkspace::-webkit-scrollbar-track,.bw-tablewrap::-webkit-scrollbar-track,.rail::-webkit-scrollbar-track,#logBox::-webkit-scrollbar-track,.lock::-webkit-scrollbar-track{background:#121a14}
+.aside-scroll::-webkit-scrollbar-thumb,#batchWorkspace::-webkit-scrollbar-thumb,.bw-tablewrap::-webkit-scrollbar-thumb,.rail::-webkit-scrollbar-thumb,#logBox::-webkit-scrollbar-thumb,.lock::-webkit-scrollbar-thumb{background:#3a4d40;border-radius:99px;border:2px solid #121a14}
+.aside-scroll::-webkit-scrollbar-thumb:hover,#batchWorkspace::-webkit-scrollbar-thumb:hover,.bw-tablewrap::-webkit-scrollbar-thumb:hover{background:#0b6b4f}
+
+.dock-row button{font-size:13px}
