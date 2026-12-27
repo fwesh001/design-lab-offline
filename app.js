@@ -1,5 +1,5 @@
 'use strict';
-/* Design Lab v1.7 — offline background removal for Windows 7. MIT. */
+/* Design Lab v1.8 — offline background removal for Windows 7. MIT. */
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- Log tracker ---------- */
@@ -902,7 +902,7 @@ function zipStore(files){
 
 /* ---------- Wire UI ---------- */
 function init(){
-  log('Design Lab v1.7 started protocol='+location.protocol);
+  log('Design Lab v1.8 started protocol='+location.protocol);
   log('browser='+navigator.userAgent);
   log('href='+location.href);
   $('diagBtn').onclick=runDiagnostics;
@@ -1072,6 +1072,7 @@ function setMode(m){
   var cur=document.querySelector('#adjustBar .adj.sel');
   if(m==='beginner'&&cur&&cur.getAttribute('data-panel')==='touchup')showPanel('fix');
 }
+var currentPanel='fix';
 var PANEL_TITLES={background:'Background',fix:'Fix Edges',touchup:'Touch-up',size:'Print Size',sheet:'Passport Sheet',batch:'Batch Mode'};
 function showPanel(name){
   if(document.body.classList.contains('beginner')&&name==='touchup')name='fix';
@@ -1084,6 +1085,12 @@ function showPanel(name){
     var ch=c.querySelector('.chev');if(ch)ch.textContent='▾';
   });
   $('panelTitle').textContent=PANEL_TITLES[name]||name;
+  currentPanel=name;
+  var dock=name==='batch'?'batch':(name==='sheet'?'sheet':'editor');
+  Array.prototype.forEach.call(document.querySelectorAll('.dock-group'),function(g){
+    g.classList.toggle('on',g.getAttribute('data-dock')===dock);
+  });
+  log('dock '+dock);
   var bw=name==='batch';
   $('batchWorkspace').hidden=!bw;$('drop').hidden=bw;$('stageBar').hidden=bw;
   if(bw)batchRender();
@@ -1140,13 +1147,15 @@ function initUI(){
   $('railLog').onclick=function(){$('logPanel').hidden=!$('logPanel').hidden;$('railLog').classList.toggle('sel',!$('logPanel').hidden)};
   $('closeLogBtn').onclick=function(){$('logPanel').hidden=true;$('railLog').classList.remove('sel')};
   $('saveBtn').addEventListener('click',function(){uiSaved=true;setTimeout(uiSync,50)});
+  $('fmtSel').addEventListener('change',function(){$('fmtSelSheet').value=this.value});
+  $('fmtSelSheet').addEventListener('change',function(){$('fmtSel').value=this.value});
   /* keyboard shortcuts (ignore while typing) */
   document.addEventListener('keydown',function(e){
     var t=e.target,tag=t&&t.tagName;
     if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(t&&t.isContentEditable))return;
     if($('app').hidden)return;
     var k=(e.key||'').toLowerCase();
-    if((e.ctrlKey||e.metaKey)&&k==='s'){e.preventDefault();if(!$('saveBtn').disabled)save();return}
+    if((e.ctrlKey||e.metaKey)&&k==='s'){e.preventDefault();if(currentPanel==='batch'){if(!$('batchZipBtn').disabled)downloadBatchZip()}else if(currentPanel==='sheet'){if(!$('saveSheetBtn').disabled)saveSheet()}else if(!$('saveBtn').disabled)save();return}
     if(e.ctrlKey||e.metaKey||e.altKey)return; /* Ctrl+Z handled in init */
     if(k==='o'){$('fileInput').click()}
     else if(k==='r'){if(img&&!$('removeBtn').disabled)removeBg()}
