@@ -608,7 +608,7 @@ function addBatchFiles(files){
   Array.prototype.forEach.call(files||[],function(f){
     batchItems.push({id:++batchSeq,file:f,name:f.name,size:f.size,status:'queued',flagged:false,
       thumb:'',beforeThumb:'',afterThumb:'',error:'',seconds:0,featherOverride:'',
-      recipe:'',bytes:null,sheetBytes:null,transparentBytes:null,outName:''});
+      recipe:(function(){var r=recipeByKey($('batchRecipeSel').value);return r?r.label:''})(),bytes:null,sheetBytes:null,transparentBytes:null,outName:''});
     added++;
   });
   log('batch queued +'+added+' total='+batchItems.length);
