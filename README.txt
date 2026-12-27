@@ -1,0 +1,32 @@
+Design Lab v1.0 — by ZCODE Studio
+Offline background removal + passport/enlargement finishing for Windows 7.
+
+START (shop PC)
+1. Copy the whole "design-lab" folder to the desktop (USB is fine).
+2. Double-click "Start Design Lab.bat".
+   - It opens the app in Chrome. Chrome 109 is the last version for Windows 7.
+   - The .bat lets Chrome load the AI model files from this folder.
+     Without it, Chrome blocks local files and Remove Background will fail.
+3. First run: the app shows a Machine ID. Send it to ZCODE Studio,
+   paste the activation code you receive, click Activate.
+   Codes expire and work on one desktop only.
+
+USE
+- Open Photo (or drag a photo in) -> Remove Background.
+- Pick background: Transparent / White / Blue / Red / Colour.
+- Fix edges: Feather slider, Eraser / Restore brush (Ctrl+Z = Undo).
+- Touch-up: Brightness, Contrast, Colour, Skin smooth.
+- Print Size: Passport 35x45mm or 2x2in, Enlargement 5x7 / 8x10 / 12x16,
+  or Custom. Exports are 300 DPI.
+- Save Photo as PNG or JPG.
+
+NOTES
+- Fully offline. Photos never leave this computer. No account.
+- Activation/settings live in Chrome's site data for this folder.
+  Clearing Chrome data may require a new activation code.
+- Updates: replace the folder from USB; activation usually survives
+  if the folder path stays the same.
+- Keep the folder together — index.html needs lib/ and model/ beside it.
+
+Open source (MIT): https://github.com/fwesh001/design-lab
+AI model: u2netp (U-2-Net). Runtime: ONNX Runtime Web.
