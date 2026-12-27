@@ -59,7 +59,7 @@ function checkLicence(){
     }).catch(function(){return null});
 }
 function showApp(lic){
-  $('lockScreen').hidden=true;$('app').hidden=false;
+  $('lockScreen').hidden=true;$('app').hidden=false;$('stepsBar').hidden=false;
   var days=Math.ceil((lic.expiry-Date.now())/864e5);
   $('licenceBadge').textContent='Licensed · '+days+' day'+(days===1?'':'s')+' left';
 }
@@ -620,7 +620,7 @@ function runBatch(){
 
 /* ---------- Wire UI ---------- */
 function init(){
-  log('Design Lab v1.4 started protocol='+location.protocol);
+  log('Design Lab v1.5 started protocol='+location.protocol);
   log('browser='+navigator.userAgent);
   log('href='+location.href);
   $('diagBtn').onclick=runDiagnostics;
@@ -724,6 +724,101 @@ function init(){
   $('zoomInBtn').onclick=function(){setViewZoom(viewZoom*1.25)};
   $('zoomOutBtn').onclick=function(){setViewZoom(viewZoom/1.25)};
   $('zoomFitBtn').onclick=function(){setViewZoom(1,0,0);log('view zoom fit')};
-  $('sizeSel').onchange=function(){updateSizeWarn();render();if(hasCut)applyAutoFaceIfPassport()};$('customW').oninput=updateSizeWarn;$('customH').oninput=updateSizeWarn;
+  $('sizeSel').onchange=function(){updateSizeWarn();render();if(hasCut)applyAutoFaceIfPassport();uiSync()};$('customW').oninput=updateSizeWarn;$('customH').oninput=updateSizeWarn;
+  initUI();
+}
+
+/* ---------- v1.5 editor UI: rail, presets, mode, steps, shortcuts ---------- */
+var uiSaved=false,uiLastImg=null;
+function uiSync(){
+  /* steps: 1 Open, 2 Remove, 3 Fix, 4 Size, 5 Save */
+  if(img!==uiLastImg){uiLastImg=img;uiSaved=false}
+  var cur=!img?1:!hasCut?2:($('sizeSel').value==='0x0'?3:uiSaved?5:4);
+  Array.prototype.forEach.call(document.querySelectorAll('.step'),function(s){
+    var n=+s.getAttribute('data-step');
+    s.classList.toggle('done',n<cur||(n===5&&uiSaved));
+    s.classList.toggle('on',n===cur&&!(n===5&&uiSaved));
+    s.textContent=(n<cur||(n===5&&uiSaved)?'✓ ':'')+['','1 Open','2 Remove','3 Fix Edges','4 Size','5 Save'][n];
+  });
+  /* rail active states mirror real tool state */
+  $('railErase').classList.toggle('sel',brush==='erase');
+  $('railRestore').classList.toggle('sel',brush==='restore');
+  $('railPan').classList.toggle('sel',brush==='off'&&!!img);
+  $('railRemove').classList.toggle('sel',!!hasCut);
+  $('railUndo').disabled=!undoStack.length;
+  $('railRemove').disabled=!img||$('removeBtn').disabled;
+}
+function applyPreset(name){
+  Array.prototype.forEach.call($('presetRow').querySelectorAll('.preset'),function(b){
+    b.classList.toggle('sel',b.getAttribute('data-preset')===name);
+  });
+  function pickBg(v){var b=$('bgRow').querySelector('[data-bg="'+v+'"]');if(b)b.click()}
+  function pickSize(v){$('sizeSel').value=v;$('sizeSel').onchange()}
+  if(name==='passport-white'){pickBg('#ffffff');pickSize('413x531')}
+  else if(name==='passport-blue'){pickBg('#2f6fd0');pickSize('413x531')}
+  else if(name==='enlargement'){pickBg('transparent');pickSize('1500x2100')}
+  log('preset '+name+' bg='+bg+' size='+$('sizeSel').value);
+  setStatus('Preset: '+name.replace('-',' ')+'. '+(img?(hasCut?'Adjust, then Save Photo.':'Click Remove Background.'):'Open a photo to start.'));
+  uiSync();
+}
+function setMode(m){
+  document.body.classList.toggle('beginner',m==='beginner');
+  Array.prototype.forEach.call($('modeRow').querySelectorAll('[data-mode]'),function(b){
+    b.classList.toggle('sel',b.getAttribute('data-mode')===m);
+  });
+  try{localStorage.setItem('dl_mode',m)}catch(e){}
+  log('mode '+m);
+}
+function initUI(){
+  /* collapsible panels */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-collapse]'),function(h){
+    h.onclick=function(){
+      var card=h.parentNode;card.classList.toggle('collapsed');
+      h.querySelector('.chev').textContent=card.classList.contains('collapsed')?'▸':'▾';
+    };
+  });
+  /* presets + mode */
+  $('presetRow').addEventListener('click',function(e){
+    var b=e.target.closest('[data-preset]');if(b)applyPreset(b.getAttribute('data-preset'));
+  });
+  $('modeRow').addEventListener('click',function(e){
+    var b=e.target.closest('[data-mode]');if(b)setMode(b.getAttribute('data-mode'));
+  });
+  var savedMode='pro';try{savedMode=localStorage.getItem('dl_mode')||'pro'}catch(e){}
+  setMode(savedMode==='beginner'?'beginner':'pro');
+  /* rail proxies existing controls — single source of truth */
+  $('railOpen').onclick=function(){$('fileInput').click()};
+  $('railRemove').onclick=function(){if(!$('removeBtn').disabled)removeBg()};
+  $('railErase').onclick=function(){$('eraseBtn').click();uiSync()};
+  $('railRestore').onclick=function(){$('restoreBtn').click();uiSync()};
+  $('railPan').onclick=function(){$('brushOffBtn').click();uiSync()};
+  $('railZoom').onclick=function(){$('zoomInBtn').click()};
+  $('railUndo').onclick=function(){$('undoBtn').click();uiSync()};
+  $('railBatch').onclick=function(){
+    var card=$('batchCard');card.classList.remove('collapsed');
+    card.querySelector('.chev').textContent='▾';
+    card.scrollIntoView({behavior:'smooth',block:'start'});
+    $('batchOpenBtn').focus();
+  };
+  $('railLog').onclick=function(){$('logPanel').hidden=!$('logPanel').hidden;$('railLog').classList.toggle('sel',!$('logPanel').hidden)};
+  $('closeLogBtn').onclick=function(){$('logPanel').hidden=true;$('railLog').classList.remove('sel')};
+  $('saveBtn').addEventListener('click',function(){uiSaved=true;setTimeout(uiSync,50)});
+  /* keyboard shortcuts (ignore while typing) */
+  document.addEventListener('keydown',function(e){
+    var t=e.target,tag=t&&t.tagName;
+    if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(t&&t.isContentEditable))return;
+    if($('app').hidden)return;
+    var k=(e.key||'').toLowerCase();
+    if((e.ctrlKey||e.metaKey)&&k==='s'){e.preventDefault();if(!$('saveBtn').disabled)save();return}
+    if(e.ctrlKey||e.metaKey||e.altKey)return; /* Ctrl+Z handled in init */
+    if(k==='o'){$('fileInput').click()}
+    else if(k==='r'){if(img&&!$('removeBtn').disabled)removeBg()}
+    else if(k==='e'){$('eraseBtn').click();uiSync()}
+    else if(k==='b'){$('restoreBtn').click();uiSync()}
+    else if(k==='h'){$('brushOffBtn').click();uiSync()}
+    else if(k==='z'){$('zoomInBtn').click()}
+  });
+  setInterval(uiSync,600);
+  uiSync();
 }
 document.addEventListener('DOMContentLoaded',init);
