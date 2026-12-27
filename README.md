@@ -12,9 +12,12 @@ Offline background removal + passport/enlargement photo finishing for
 - Auto Face Centre passport crop (gold crop box, manual sliders;
   batch auto-centres per photo), zoom/pan canvas (buttons, wheel, drag).
 - CS6-style fixes: feather, eraser + restore brush, undo/redo.
-- Dark editor UI: left tools rail, steps bar, Passport White/Blue +
-  Enlargement presets, Beginner/Pro mode, collapsible panels, Save
-  pinned bottom (fits 1024×768), shortcuts R/E/B/H/Z, Ctrl+S, Ctrl+Z.
+- Dark editor UI (v1.6): CS6-style top adjustment bar (Background /
+  Fix Edges / Touch-up / Print Size / Sheet / Batch) opening one panel
+  at a time in the right column, steps bar at the bottom, left tools
+  rail, Passport White/Blue + Enlargement presets, Beginner/Pro mode,
+  Save pinned bottom (fits 1024×768), shortcuts R/E/B/H/Z, Ctrl+S,
+  Ctrl+Z. Every slider value is also a type-in number box.
 - Touch-up: brightness, contrast, colour, skin smooth.
 - Print sizes at 300 DPI: passport 35×45 mm & 2×2 in, enlargement
   5×7 / 8×10 / 12×16 in + custom.
