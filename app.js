@@ -27,7 +27,7 @@ function runDiagnostics(){
   log('browser='+navigator.userAgent);
   log('ort loaded='+(typeof ort!=='undefined'));
   if(typeof ort!=='undefined')log('ort wasmPaths='+(ort.env.wasm.wasmPaths||'(default)'));
-  return fetchTest('model/u2netp.onnx')
+  return fetchTest('model/'+MODELS[model].file)
     .then(function(){return fetchTest('lib/ort-wasm-simd.wasm')})
     .then(function(){return fetchTest('lib/ort-wasm.wasm')})
     .then(function(){
@@ -84,13 +84,26 @@ function initLicence(){
 
 /* ---------- Image state ---------- */
 var img=null,imgName='photo',mask=null,hasCut=false,showBefore=false,bg='transparent',brush='off';
+var model='fast',bgImage=null,bgImageName='';
+var MODELS={fast:{file:'u2netp.onnx',label:'Fast (u2netp, 4 MB)'},quality:{file:'modnet.onnx',label:'Quality (MODNet portrait matting, 25 MB)'}};
+var crop={cx:0.5,cy:0.5,zoom:1,auto:false};
+var viewZoom=1,panX=0,panY=0;
 var maskVersion=0,maskCache={key:'',canvas:null};
 var undoStack=[],redoStack=[];
 function currentSettings(){
-  return {bg:bg,feather:+$('feather').value,bright:+$('bright').value,contrast:+$('contrast').value,
-    saturate:+$('saturate').value,skin:+$('skin').value,fmt:$('fmtSel').value,size:exportSize()};
+  return {bg:bg,bgImage:bgImage,model:model,feather:+$('feather').value,bright:+$('bright').value,contrast:+$('contrast').value,
+    saturate:+$('saturate').value,skin:+$('skin').value,fmt:$('fmtSel').value,size:exportSize(),
+    crop:{cx:crop.cx,cy:crop.cy,zoom:crop.zoom,auto:crop.auto}};
 }
 function setStatus(t){$('status').textContent=t}
+function setViewZoom(z,px,py){
+  viewZoom=Math.min(6,Math.max(0.25,z));
+  if(px!==undefined)panX=px;if(py!==undefined)panY=py;
+  if(viewZoom<=1){/* keep pan so user can still inspect edges */}
+  var v=$('view');
+  v.style.transform='translate('+panX+'px,'+panY+'px) scale('+viewZoom+')';
+  $('zoomVal').textContent=Math.round(viewZoom*100)+'%';
+}
 function loadFile(file){
   if(!file)return;
   imgName=file.name.replace(/\.[^.]+$/,'');
@@ -101,7 +114,7 @@ function loadFile(file){
     var c=mask.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,mask.width,mask.height);
     undoStack=[];redoStack=[];
     $('empty').hidden=true;$('view').hidden=false;
-    $('removeBtn').disabled=false;$('beforeBtn').disabled=false;$('saveBtn').disabled=false;$('sheetBtn').disabled=false;
+    $('removeBtn').disabled=false;$('beforeBtn').disabled=false;$('saveBtn').disabled=false;$('sheetBtn').disabled=false;$('autoFaceBtn').disabled=false;setCrop(0.5,0.5,1,false);setViewZoom(1,0,0);
     setStatus(file.name+' · '+im.naturalWidth+'×'+im.naturalHeight);log('photo loaded '+file.name+' '+im.naturalWidth+'x'+im.naturalHeight);
     render();updateSizeWarn();
   };
@@ -149,16 +162,21 @@ function processedMask(w,h,srcMask,feather){
   if(srcMask===mask)maskCache={key:key,canvas:out};
   return out;
 }
-function cutoutCanvas(w,h,srcImg,srcMask,st){
+function cutoutCanvas(w,h,srcImg,srcMask,st,rect){
   srcImg=srcImg||img;srcMask=srcMask||mask;st=st||currentSettings();
   var out=document.createElement('canvas');out.width=w;out.height=h;
   var c=out.getContext('2d');
   var filt='brightness('+st.bright+'%) contrast('+st.contrast+'%) saturate('+st.saturate+'%)';
+  var sx=rect?rect.x:0,sy=rect?rect.y:0,sw=rect?rect.w:srcImg.naturalWidth,sh=rect?rect.h:srcImg.naturalHeight;
   c.filter=filt;
-  c.drawImage(srcImg,0,0,w,h);c.filter='none';
-  if(st.skin>0){c.globalAlpha=st.skin/100;c.filter=filt+' blur(3px)';c.drawImage(srcImg,0,0,w,h);c.filter='none';c.globalAlpha=1}
+  c.drawImage(srcImg,sx,sy,sw,sh,0,0,w,h);c.filter='none';
+  if(st.skin>0){c.globalAlpha=st.skin/100;c.filter=filt+' blur(3px)';c.drawImage(srcImg,sx,sy,sw,sh,0,0,w,h);c.filter='none';c.globalAlpha=1}
   c.globalCompositeOperation='destination-in';
-  c.drawImage(processedMask(w,h,srcMask,st.feather),0,0);
+  if(rect){
+    var mc=document.createElement('canvas');mc.width=Math.max(1,Math.round(sw));mc.height=Math.max(1,Math.round(sh));
+    mc.getContext('2d').drawImage(srcMask,sx,sy,sw,sh,0,0,mc.width,mc.height);
+    c.drawImage(processedMask(w,h,mc,st.feather),0,0);
+  }else c.drawImage(processedMask(w,h,srcMask,st.feather),0,0);
   c.globalCompositeOperation='source-over';
   return out;
 }
@@ -167,45 +185,143 @@ function render(){
   var v=$('view'),maxW=1400,scale=Math.min(1,maxW/img.naturalWidth);
   v.width=Math.round(img.naturalWidth*scale);v.height=Math.round(img.naturalHeight*scale);
   var c=v.getContext('2d');
-  if(showBefore){c.drawImage(img,0,0,v.width,v.height);return}
+  if(showBefore){c.drawImage(img,0,0,v.width,v.height);drawCropOverlay(c,v.width,v.height);return}
   /* touch-up sliders apply even before Remove Background (mask is all-white) */
-  if(!hasCut){c.drawImage(cutoutCanvas(v.width,v.height),0,0);return}
+  if(!hasCut){c.drawImage(cutoutCanvas(v.width,v.height),0,0);drawCropOverlay(c,v.width,v.height);return}
   if(bg==='transparent')checker(c,v.width,v.height);
-  else{c.fillStyle=bg;c.fillRect(0,0,v.width,v.height)}
+  else if(bg==='image'&&bgImage)drawCover(c,bgImage,v.width,v.height);
+  else{c.fillStyle=bg==='image'?'#ffffff':bg;c.fillRect(0,0,v.width,v.height)}
   c.drawImage(cutoutCanvas(v.width,v.height),0,0);
+  drawCropOverlay(c,v.width,v.height);
+}
+function drawCover(c,im,w,h){
+  var sc=Math.max(w/im.naturalWidth,h/im.naturalHeight);
+  var dw=im.naturalWidth*sc,dh=im.naturalHeight*sc;
+  c.drawImage(im,(w-dw)/2,(h-dh)/2,dw,dh);
+}
+/* Crop rectangle in source-photo coordinates for target aspect */
+function cropRect(srcW,srcH,aspect,cr){
+  cr=cr||crop;
+  var baseW=Math.min(srcW,srcH*aspect),w=baseW/Math.max(0.2,cr.zoom),h=w/aspect;
+  if(h>srcH){h=srcH/Math.max(0.2,cr.zoom);w=h*aspect}
+  var x=Math.min(Math.max(cr.cx*srcW-w/2,0),srcW-w);
+  var y=Math.min(Math.max(cr.cy*srcH-h/2,0),srcH-h);
+  return {x:x,y:y,w:w,h:h};
+}
+function drawCropOverlay(c,vw,vh){
+  var sz=exportSize();if(!sz[0])return;
+  var r=cropRect(img.naturalWidth,img.naturalHeight,sz[0]/sz[1]);
+  var kx=vw/img.naturalWidth,ky=vh/img.naturalHeight;
+  c.strokeStyle='#E8A33D';c.lineWidth=Math.max(2,vw/400);
+  c.setLineDash([10,7]);c.strokeRect(r.x*kx,r.y*ky,r.w*kx,r.h*ky);c.setLineDash([]);
+}
+function setCrop(cx,cy,zoom,auto){
+  crop={cx:Math.min(1,Math.max(0,cx)),cy:Math.min(1,Math.max(0,cy)),zoom:Math.min(3,Math.max(0.5,zoom)),auto:!!auto};
+  $('cropX').value=Math.round(crop.cx*100);$('cropX').nextElementSibling.textContent=Math.round(crop.cx*100);
+  $('cropY').value=Math.round(crop.cy*100);$('cropY').nextElementSibling.textContent=Math.round(crop.cy*100);
+  $('cropZoom').value=Math.round(crop.zoom*100);$('cropZoom').nextElementSibling.textContent=Math.round(crop.zoom*100);
+}
+/* Lightweight offline face estimate from the AI mask: head = top of subject,
+   neck = first width narrowing below the head, shoulders widen after.
+   Falls back to subject-bbox top-centre. Manual sliders always available. */
+function detectFace(srcMask){
+  var W=160,H=Math.max(1,Math.round(160*srcMask.height/srcMask.width));
+  var cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  var c=cv.getContext('2d');c.drawImage(srcMask,0,0,W,H);
+  var d=c.getImageData(0,0,W,H).data;
+  var rows=[],top=-1,bottom=-1,left=W,right=-1;
+  for(var y=0;y<H;y++){
+    var n=0,sx=0,l=W,r=-1;
+    for(var x=0;x<W;x++)if(d[(y*W+x)*4+3]>128){n++;sx+=x;if(x<l)l=x;if(x>r)r=x}
+    rows.push({n:n,cx:n?sx/n:W/2,l:l,r:r});
+    if(n>2){if(top<0)top=y;bottom=y;if(l<left)left=l;if(r>right)right=r}
+  }
+  if(top<0)return null;
+  var subjH=bottom-top+1,subjW=right-left+1;
+  /* smooth width profile */
+  var prof=rows.map(function(rw,i){
+    var s=0,k=0;for(var j=-2;j<=2;j++){var q=rows[i+j];if(q){s+=q.n;k++}}return s/k;
+  });
+  var headPeak=top,peak=0,limit=top+Math.round(subjH*0.4);
+  for(var i=top;i<Math.min(limit,H);i++)if(prof[i]>peak){peak=prof[i];headPeak=i}
+  var neck=-1;
+  for(var i2=headPeak+2;i2<Math.min(limit,H);i2++){
+    if(prof[i2]<peak*0.62){neck=i2;break}
+  }
+  var headH=neck>top?neck-top:Math.round(subjH*0.22);
+  headH=Math.max(headH,Math.round(subjH*0.08));
+  /* face centre x: centroid over head rows */
+  var fx=0,fn=0;
+  for(var y2=top;y2<Math.min(top+headH,H);y2++){fx+=rows[y2].cx*rows[y2].n;fn+=rows[y2].n}
+  fx=fn?fx/fn:(left+right)/2;
+  return {cx:fx/W,top:top/H,headH:headH/H,subjH:subjH/H,neckFound:neck>top,subjW:subjW/W};
+}
+function autoFaceCrop(srcMask,srcW,srcH,aspect){
+  var f=detectFace(srcMask);
+  if(!f)return null;
+  /* head should fill ~72% of passport frame height */
+  var cropHfrac=Math.min(1,f.headH/0.72);
+  var baseWfrac=Math.min(1,(srcH/srcW)*aspect); /* base crop width as frac of imgW at zoom 1... in height terms below */
+  var baseHfrac=Math.min(1,(srcW/srcH)/aspect);
+  var zoom=baseHfrac/Math.max(0.05,cropHfrac);
+  var cy=f.top+cropHfrac/2-0.02;
+  return {cx:f.cx,cy:cy,zoom:Math.min(3,Math.max(0.5,zoom)),face:f};
+}
+function applyAutoFace(){
+  if(!img)return;
+  if(!hasCut){setStatus('Remove Background first, then Auto Face Centre.');return}
+  var sz=exportSize(),aspect=sz[0]?sz[0]/sz[1]:413/531;
+  var r=autoFaceCrop(mask,img.naturalWidth,img.naturalHeight,aspect);
+  if(!r){setStatus('No face found — use crop sliders.');log('auto face: none found');return}
+  setCrop(r.cx,r.cy,r.zoom,true);render();
+  setStatus('Face centred'+(r.face.neckFound?'':' (estimate)')+' — adjust crop sliders if needed.');
+  log('auto face cx='+r.cx.toFixed(3)+' cy='+r.cy.toFixed(3)+' zoom='+r.zoom.toFixed(2)+' neck='+r.face.neckFound);
 }
 
 /* ---------- AI cutout (u2netp via ONNX Runtime Web, WASM) ---------- */
-var session=null;
+var session=null,sessionModel=null;
 function getSession(){
-  if(session)return Promise.resolve(session);
+  if(session&&sessionModel===model)return Promise.resolve(session);
+  if(session&&session.release){try{session.release()}catch(e){}}
+  session=null;sessionModel=model;
   ort.env.wasm.numThreads=1;ort.env.wasm.simd=true;
   ort.env.wasm.wasmPaths=baseUrl()+'lib/';
   log('ORT wasmPaths='+ort.env.wasm.wasmPaths);
-  log('ORT model='+baseUrl()+'model/u2netp.onnx');
-  return ort.InferenceSession.create(baseUrl()+'model/u2netp.onnx',{executionProviders:['wasm']})
-    .then(function(s){session=s;log('ORT session ready, inputs='+s.inputNames.join(','));return s});
+  log('ORT model='+MODELS[model].label+' '+baseUrl()+'model/'+MODELS[model].file);
+  var t0=Date.now();
+  return ort.InferenceSession.create(baseUrl()+'model/'+MODELS[model].file,{executionProviders:['wasm'],graphOptimizationLevel:'basic'})
+    .then(function(s){session=s;log('ORT session ready ('+model+') in '+(Date.now()-t0)+'ms, inputs='+s.inputNames.join(','));return s});
 }
 function aiMaskFor(srcImg){
-  var S=320,cv=document.createElement('canvas');cv.width=S;cv.height=S;
-  var c=cv.getContext('2d');c.drawImage(srcImg,0,0,S,S);
-  var d=c.getImageData(0,0,S,S).data;
-  var mean=[0.485,0.456,0.406],std=[0.229,0.224,0.225],input=new Float32Array(3*S*S);
+  var quality=model==='quality';
+  /* Fast: u2netp 320x320. Quality: MODNet portrait matting, aspect kept,
+     long edge 512, dims multiple of 32 — cleaner hair, still light. */
+  var W=320,H=320;
+  if(quality){
+    var sc=512/Math.max(srcImg.naturalWidth,srcImg.naturalHeight);
+    W=Math.max(32,Math.round(srcImg.naturalWidth*sc/32)*32);
+    H=Math.max(32,Math.round(srcImg.naturalHeight*sc/32)*32);
+  }
+  var cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  var c=cv.getContext('2d');c.drawImage(srcImg,0,0,W,H);
+  var d=c.getImageData(0,0,W,H).data;
+  var mean=quality?[0.5,0.5,0.5]:[0.485,0.456,0.406],std=quality?[0.5,0.5,0.5]:[0.229,0.224,0.225];
+  var input=new Float32Array(3*W*H);
   var max=0,i;for(i=0;i<d.length;i+=4){var m=Math.max(d[i],d[i+1],d[i+2])/255;if(m>max)max=m}
-  if(!max)max=1;
-  for(var y=0;y<S;y++)for(var x=0;x<S;x++){
-    var p=(y*S+x)*4;
-    for(var ch=0;ch<3;ch++)input[ch*S*S+y*S+x]=((d[p+ch]/255/max)-mean[ch])/std[ch];
+  if(!max||quality)max=1;
+  for(var y=0;y<H;y++)for(var x=0;x<W;x++){
+    var p=(y*W+x)*4;
+    for(var ch=0;ch<3;ch++)input[ch*W*H+y*W+x]=((d[p+ch]/255/max)-mean[ch])/std[ch];
   }
   return getSession().then(function(s){
-    var feeds={};feeds[s.inputNames[0]]=new ort.Tensor('float32',input,[1,3,S,S]);
+    var feeds={};feeds[s.inputNames[0]]=new ort.Tensor('float32',input,[1,3,H,W]);
     return s.run(feeds);
   }).then(function(out){
     var o=out[Object.keys(out)[0]].data,mn=1e9,mx=-1e9;
-    for(i=0;i<o.length;i++){if(o[i]<mn)mn=o[i];if(o[i]>mx)mx=o[i]}
-    var mc=document.createElement('canvas');mc.width=S;mc.height=S;
-    var mctx=mc.getContext('2d'),id=mctx.createImageData(S,S);
-    for(i=0;i<S*S;i++){var v=Math.round(255*(o[i]-mn)/(mx-mn||1));id.data[i*4]=id.data[i*4+1]=id.data[i*4+2]=255;id.data[i*4+3]=v}
+    if(quality){mn=0;mx=1}else for(i=0;i<o.length;i++){if(o[i]<mn)mn=o[i];if(o[i]>mx)mx=o[i]}
+    var mc=document.createElement('canvas');mc.width=W;mc.height=H;
+    var mctx=mc.getContext('2d'),id=mctx.createImageData(W,H);
+    for(i=0;i<W*H;i++){var v=Math.round(255*Math.min(1,Math.max(0,(o[i]-mn)/(mx-mn||1))));id.data[i*4]=id.data[i*4+1]=id.data[i*4+2]=255;id.data[i*4+3]=v}
     mctx.putImageData(id,0,0);
     var full=document.createElement('canvas');full.width=srcImg.naturalWidth;full.height=srcImg.naturalHeight;
     var fc=full.getContext('2d');fc.imageSmoothingEnabled=true;fc.drawImage(mc,0,0,full.width,full.height);
@@ -214,17 +330,21 @@ function aiMaskFor(srcImg){
 }
 function removeBg(){
   if(!img)return;
-  $('progress').hidden=false;$('removeBtn').disabled=true;setStatus('Removing background… first run loads the AI model.');log('remove background started');
+  $('progress').hidden=false;$('removeBtn').disabled=true;setStatus('Removing background… first run loads the AI model.');log('remove background started model='+model);
   aiMaskFor(img).then(function(full){
     pushUndo();
     var m=mask.getContext('2d');m.clearRect(0,0,mask.width,mask.height);m.drawImage(full,0,0);
     maskVersion++;hasCut=true;showBefore=false;render();
-    setStatus('Background removed. Fix edges with feather / eraser if needed.');log('remove background DONE');
+    setStatus('Background removed ('+model+'). Fix edges with feather / eraser if needed.');log('remove background DONE model='+model);applyAutoFaceIfPassport();
   }).catch(function(e){
     log('AI FAILED: '+(e&&e.message||e));setStatus('AI failed: '+e.message+' — click Run Check below, then Copy Log. Reopen via Start Design Lab.bat.');
   }).then(function(){$('progress').hidden=true;$('removeBtn').disabled=false});
 }
 
+function applyAutoFaceIfPassport(){
+  var sz=exportSize();
+  if(sz[0]&&(sz[0]===413||sz[0]===600))applyAutoFace();
+}
 /* ---------- Brush + undo ---------- */
 function pushUndo(){
   undoStack.push(mask.toDataURL());if(undoStack.length>12)undoStack.shift();
@@ -282,10 +402,22 @@ function exportCanvasFor(srcImg,srcMask,st,W,H){
   W=W||st.size[0]||srcImg.naturalWidth;H=H||st.size[1]||srcImg.naturalHeight;
   var out=document.createElement('canvas');out.width=W;out.height=H;
   var c=out.getContext('2d');
-  if(st.bg!=='transparent'||st.fmt==='jpg'){c.fillStyle=st.bg==='transparent'?'#ffffff':st.bg;c.fillRect(0,0,W,H)}
+  if(st.bg==='image'&&st.bgImage)drawCover(c,st.bgImage,W,H);
+  else if(st.bg!=='transparent'||st.fmt==='jpg'){c.fillStyle=(st.bg==='transparent'||st.bg==='image')?'#ffffff':st.bg;c.fillRect(0,0,W,H)}
+  var sized=!!(st.size&&st.size[0]);
+  if(sized){
+    /* crop rectangle (face/manual) fills the print frame exactly */
+    var cr=st.crop||{cx:0.5,cy:0.5,zoom:1};
+    if(cr.auto&&st.autoFaceMask){
+      var af=autoFaceCrop(st.autoFaceMask,srcImg.naturalWidth,srcImg.naturalHeight,W/H);
+      if(af)cr=af;
+    }
+    var rect=cropRect(srcImg.naturalWidth,srcImg.naturalHeight,W/H,cr);
+    c.drawImage(cutoutCanvas(W,H,srcImg,srcMask,st,rect),0,0);
+    return out;
+  }
   var scale=Math.max(W/srcImg.naturalWidth,H/srcImg.naturalHeight);
   var dw=Math.round(srcImg.naturalWidth*scale),dh=Math.round(srcImg.naturalHeight*scale);
-  /* render cutout at print size, not full photo size — keeps old PCs fast */
   var src=cutoutCanvas(dw,dh,srcImg,srcMask,st);
   c.drawImage(src,(W-dw)/2,(H-dh)/2,dw,dh);
   return out;
@@ -345,7 +477,7 @@ function makeSheet(){
   var count=+$('sheetCount').value,paper=$('sheetPaper').value;
   var lay=sheetLayout(count,paper,pw,ph);
   if(!lay){setStatus('That sheet does not fit — try A4 paper.');log('sheet FAILED no layout count='+count+' paper='+paper);return}
-  var photo=exportCanvasFor(img,mask,st,pw,ph);
+  st.size=[pw,ph];var photo=exportCanvasFor(img,mask,st,pw,ph);
   var sheet=document.createElement('canvas');sheet.width=lay.paperW;sheet.height=lay.paperH;
   var c=sheet.getContext('2d');
   c.fillStyle='#ffffff';c.fillRect(0,0,sheet.width,sheet.height);
@@ -437,7 +569,8 @@ function runBatch(){
   $('batchStartBtn').disabled=true;$('batchCancelBtn').disabled=false;$('batchOpenBtn').disabled=true;
   $('batchProgress').hidden=false;
   var states=batchFiles.map(function(){return 'waiting'}),results=[],done=0,failed=0;
-  log('batch started count='+batchFiles.length+' bg='+st.bg+' feather='+st.feather+' size='+(st.size[0]?st.size.join('x'):'original')+' fmt='+st.fmt);
+  if(st.size[0]&&(st.size[0]===413||st.size[0]===600))st.crop.auto=true;
+  log('batch started count='+batchFiles.length+' model='+model+' bg='+st.bg+' feather='+st.feather+' size='+(st.size[0]?st.size.join('x'):'original')+' fmt='+st.fmt+' autoFace='+!!st.crop.auto);
   function progress(){
     var pct=Math.round((done+failed)/batchFiles.length*100);
     $('batchBar').style.width=pct+'%';
@@ -453,7 +586,7 @@ function runBatch(){
       log('batch '+(i+1)+'/'+batchFiles.length+' '+file.name);
       return loadImageFile(file).then(function(im){
         return aiMaskFor(im).then(function(m){
-          var out=exportCanvasFor(im,m,st);
+          st.autoFaceMask=m;var out=exportCanvasFor(im,m,st);st.autoFaceMask=null;
           return canvasBytes(out,st.fmt).then(function(bytes){
             var base=file.name.replace(/\.[^.]+$/,'').replace(/[^\w\- ]+/g,'_');
             results.push({name:('0'+(i+1)).slice(-2)+'-'+base+'-designlab.'+st.fmt,bytes:bytes});
@@ -487,7 +620,7 @@ function runBatch(){
 
 /* ---------- Wire UI ---------- */
 function init(){
-  log('Design Lab v1.3 started protocol='+location.protocol);
+  log('Design Lab v1.4 started protocol='+location.protocol);
   log('browser='+navigator.userAgent);
   log('href='+location.href);
   $('diagBtn').onclick=runDiagnostics;
@@ -528,12 +661,40 @@ function init(){
     b.classList.add('sel');render();
   });
   $('bgColor').oninput=function(){bg=this.value;render()};
+  $('modelRow').addEventListener('click',function(e){
+    var b=e.target.closest('[data-model]');if(!b)return;
+    model=b.getAttribute('data-model');
+    Array.prototype.forEach.call($('modelRow').querySelectorAll('.chip'),function(x){x.classList.toggle('sel',x===b)});
+    log('model selected='+model+' '+MODELS[model].label);
+    setStatus(model==='quality'?'Quality model selected (25 MB, best for people/passport hair). Click Remove Background.':'Fast model selected. Click Remove Background.');
+  });
+  $('bgImageBtn').onclick=function(){$('bgImageInput').click()};
+  $('bgImageInput').onchange=function(){
+    var f=this.files[0];if(!f)return;
+    loadImageFile(f).then(function(im){
+      bgImage=im;bgImageName=f.name;bg='image';
+      Array.prototype.forEach.call($('bgRow').querySelectorAll('.chip'),function(x){x.classList.remove('sel')});
+      $('bgImageBtn').classList.add('sel');
+      $('bgImageName').textContent='Background image: '+f.name+' ('+im.naturalWidth+'×'+im.naturalHeight+')';
+      log('background image set '+f.name+' '+im.naturalWidth+'x'+im.naturalHeight);
+      render();
+    }).catch(function(e){log('background image FAILED '+(e&&e.message||e));setStatus('Could not open that background image.')});
+  };
+  $('autoFaceBtn').onclick=applyAutoFace;
+  $('cropResetBtn').onclick=function(){setCrop(0.5,0.5,1,false);render();log('crop reset centre')};
+  [['cropX','cx'],['cropY','cy'],['cropZoom','zoom']].forEach(function(pair){
+    $(pair[0]).oninput=function(){
+      this.nextElementSibling.textContent=this.value;
+      crop[pair[1]]=+this.value/100;crop.auto=false;render();
+    };
+    $(pair[0]).onchange=function(){log('crop '+pair[1]+'='+crop[pair[1]].toFixed(2))};
+  });
   ['feather','bright','contrast','saturate','skin'].forEach(function(id){
     $(id).oninput=function(){this.nextElementSibling.textContent=this.value;render()};
     $(id).onchange=function(){log('control '+id+'='+this.value)};
   });
   $('brushSize').oninput=function(){$('brushVal').textContent=this.value};
-  function setBrush(b){brush=b;$('eraseBtn').classList.toggle('sel',b==='erase');$('restoreBtn').classList.toggle('sel',b==='restore');$('brushOffBtn').classList.toggle('sel',b==='off');$('view').style.cursor=b==='off'?'default':'crosshair'}
+  function setBrush(b){brush=b;$('eraseBtn').classList.toggle('sel',b==='erase');$('restoreBtn').classList.toggle('sel',b==='restore');$('brushOffBtn').classList.toggle('sel',b==='off');$('view').style.cursor=b==='off'?'grab':'crosshair'}
   setBrush('off');
   $('eraseBtn').onclick=function(){setBrush('erase')};
   $('restoreBtn').onclick=function(){setBrush('restore')};
@@ -545,9 +706,24 @@ function init(){
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();(e.shiftKey?$('redoBtn'):$('undoBtn')).click()}
   });
   var v=$('view');
-  v.addEventListener('pointerdown',function(e){if(brush==='off'||!hasCut)return;painting=true;pushUndo();brushAt(e)});
-  v.addEventListener('pointermove',function(e){if(painting)brushAt(e)});
-  window.addEventListener('pointerup',function(){painting=false});
-  $('sizeSel').onchange=updateSizeWarn;$('customW').oninput=updateSizeWarn;$('customH').oninput=updateSizeWarn;
+  var panning=null;
+  v.addEventListener('pointerdown',function(e){
+    if(brush!=='off'&&hasCut){painting=true;pushUndo();brushAt(e);return}
+    panning={x:e.clientX,y:e.clientY,panX:panX,panY:panY};
+    v.style.cursor='grabbing';
+  });
+  window.addEventListener('pointermove',function(e){
+    if(painting){brushAt(e);return}
+    if(panning)setViewZoom(viewZoom,panning.panX+(e.clientX-panning.x),panning.panY+(e.clientY-panning.y));
+  });
+  window.addEventListener('pointerup',function(){painting=false;panning=null;v.style.cursor=brush==='off'?'grab':'crosshair'});
+  $('drop').addEventListener('wheel',function(e){
+    if(!img)return;e.preventDefault();
+    setViewZoom(viewZoom*(e.deltaY<0?1.15:0.87));
+  },{passive:false});
+  $('zoomInBtn').onclick=function(){setViewZoom(viewZoom*1.25)};
+  $('zoomOutBtn').onclick=function(){setViewZoom(viewZoom/1.25)};
+  $('zoomFitBtn').onclick=function(){setViewZoom(1,0,0);log('view zoom fit')};
+  $('sizeSel').onchange=function(){updateSizeWarn();render();if(hasCut)applyAutoFaceIfPassport()};$('customW').oninput=updateSizeWarn;$('customH').oninput=updateSizeWarn;
 }
 document.addEventListener('DOMContentLoaded',init);
