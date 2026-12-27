@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design Lab — by ZCODE Studio</title>
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header>
+  <div class="logo">DL</div>
+  <div><h1>Design Lab</h1><p>Passport &amp; enlargement photo finishing · offline</p></div>
+  <div class="spacer"></div>
+  <span id="licenceBadge" class="badge"></span>
+</header>
+
+<div id="lockScreen" class="lock" hidden>
+  <div class="lock-card">
+    <h2>Activate Design Lab</h2>
+    <p>Send this Machine ID to ZCODE Studio to get your activation code.</p>
+    <div class="machine" id="machineId"></div>
+    <label>Activation code<textarea id="codeInput" rows="3" placeholder="Paste activation code"></textarea></label>
+    <button id="activateBtn" class="primary big">Activate</button>
+    <p id="lockMsg" class="msg"></p>
+    <p class="small">Codes expire and work on one desktop only.</p>
+  </div>
+</div>
+
+<main id="app" hidden>
+  <section class="stage">
+    <div id="drop" class="drop">
+      <div id="empty">
+        <svg viewBox="0 0 24 24" width="54" height="54" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>
+        <h2>Drop a photo here</h2><p>or</p>
+        <button id="openBtn" class="primary big">Open Photo</button>
+        <input type="file" id="fileInput" accept="image/*" hidden>
+      </div>
+      <canvas id="view" hidden></canvas>
+    </div>
+    <div class="stagebar">
+      <button id="removeBtn" class="primary" disabled>Remove Background</button>
+      <button id="beforeBtn" disabled>Before / After</button>
+      <button id="undoBtn" disabled>Undo</button>
+      <button id="redoBtn" disabled>Redo</button>
+      <span id="status" class="status">Open a photo to start.</span>
+    </div>
+    <div id="progress" class="progress" hidden><div></div></div>
+  </section>
+
+  <aside class="panel">
+    <h3>Background</h3>
+    <div class="row" id="bgRow">
+      <button data-bg="transparent" class="chip sel">Transparent</button>
+      <button data-bg="#ffffff" class="chip">White</button>
+      <button data-bg="#2f6fd0" class="chip">Blue</button>
+      <button data-bg="#d0342c" class="chip">Red</button>
+      <label class="chip colorchip">Colour <input type="color" id="bgColor" value="#f3e5c3"></label>
+    </div>
+
+    <h3>Fix Edges</h3>
+    <label class="slider">Feather <input type="range" id="feather" min="0" max="12" value="1"><span id="featherVal">1</span></label>
+    <div class="row">
+      <button id="eraseBtn" class="chip">Eraser</button>
+      <button id="restoreBtn" class="chip">Restore</button>
+      <button id="brushOffBtn" class="chip sel">Brush Off</button>
+    </div>
+    <label class="slider">Brush size <input type="range" id="brushSize" min="4" max="120" value="36"><span id="brushVal">36</span></label>
+
+    <h3>Touch-up</h3>
+    <label class="slider">Brightness <input type="range" id="bright" min="50" max="150" value="100"><span>100</span></label>
+    <label class="slider">Contrast <input type="range" id="contrast" min="50" max="150" value="100"><span>100</span></label>
+    <label class="slider">Colour <input type="range" id="saturate" min="0" max="200" value="100"><span>100</span></label>
+    <label class="slider">Skin smooth <input type="range" id="skin" min="0" max="60" value="0"><span>0</span></label>
+    <button id="resetTouch" class="chip">Reset touch-up</button>
+
+    <h3>Print Size (300 DPI)</h3>
+    <select id="sizeSel">
+      <option value="0x0">Original size</option>
+      <option value="413x531">Passport 35×45 mm</option>
+      <option value="600x600">Passport 2×2 in</option>
+      <option value="1500x2100">Enlargement 5×7 in</option>
+      <option value="2400x3000">Enlargement 8×10 in</option>
+      <option value="3600x4800">Enlargement 12×16 in</option>
+      <option value="custom">Custom size…</option>
+    </select>
+    <div id="customRow" class="row" hidden>
+      <label>W in <input type="number" id="customW" value="6" min="0.5" step="0.1"></label>
+      <label>H in <input type="number" id="customH" value="8" min="0.5" step="0.1"></label>
+    </div>
+    <p id="sizeWarn" class="warn"></p>
+
+    <h3>Save</h3>
+    <div class="row">
+      <select id="fmtSel"><option value="png">PNG</option><option value="jpg">JPG</option></select>
+      <button id="saveBtn" class="primary big" disabled>Save Photo</button>
+    </div>
+    <p class="small">Everything runs on this computer. Photos are never uploaded.</p>
+  </aside>
+</main>
+<footer>Design Lab v1.0 · by ZCODE Studio · Works offline on Windows 7</footer>
+<script src="lib/ort.min.js"></script>
+<script src="app.js"></script>
+</body></html>
