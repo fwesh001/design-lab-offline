@@ -84,6 +84,7 @@ function initLicence(){
 
 /* ---------- Image state ---------- */
 var img=null,imgName='photo',mask=null,hasCut=false,showBefore=false,bg='transparent',brush='off';
+var maskVersion=0,maskCache={key:'',canvas:null};
 var undoStack=[],redoStack=[];
 function setStatus(t){$('status').textContent=t}
 function loadFile(file){
@@ -91,7 +92,7 @@ function loadFile(file){
   imgName=file.name.replace(/\.[^.]+$/,'');
   var url=URL.createObjectURL(file),im=new Image();
   im.onload=function(){
-    img=im;hasCut=false;mask=document.createElement('canvas');
+    img=im;hasCut=false;maskVersion++;mask=document.createElement('canvas');
     mask.width=im.naturalWidth;mask.height=im.naturalHeight;
     var c=mask.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,mask.width,mask.height);
     undoStack=[];redoStack=[];
@@ -107,17 +108,53 @@ function checker(c,w,h){
   var s=16;c.fillStyle='#fff';c.fillRect(0,0,w,h);c.fillStyle='#cfcfcf';
   for(var y=0;y<h;y+=s)for(var x=((y/s)%2)*s;x<w;x+=s*2)c.fillRect(x,y,s,s);
 }
+/* Feather: negative = sharpen/contract edge (erode + steepen alpha, kills
+   the faded halo in the raw AI mask); positive = soften (blur).
+   Cached so brightness/bg sliders don't recompute the mask. */
+function processedMask(w,h){
+  var f=+$('feather').value;
+  var key=f+'|'+maskVersion+'|'+w+'x'+h;
+  if(maskCache.key===key)return maskCache.canvas;
+  var out=document.createElement('canvas');out.width=w;out.height=h;
+  var c=out.getContext('2d');
+  var unit=Math.max(0.5,w/720); /* feather units scale with image size */
+  if(f>0){
+    c.filter='blur('+(f*unit)+'px)';
+    c.drawImage(mask,0,0,w,h);c.filter='none';
+  }else if(f<0){
+    c.drawImage(mask,0,0,w,h);
+    /* erode: intersect mask with copies shifted in 8 directions */
+    var r=Math.max(1,Math.round(-f*unit*0.6));
+    var tmp=document.createElement('canvas');tmp.width=w;tmp.height=h;
+    tmp.getContext('2d').drawImage(mask,0,0,w,h);
+    c.globalCompositeOperation='destination-in';
+    var dirs=[[r,0],[-r,0],[0,r],[0,-r],[r,r],[r,-r],[-r,r],[-r,-r]];
+    for(var i=0;i<dirs.length;i++)c.drawImage(tmp,dirs[i][0],dirs[i][1]);
+    c.globalCompositeOperation='source-over';
+    /* steepen alpha curve so semi-transparent edge pixels snap in/out */
+    var t=Math.min(0.45,-f*0.045),id=c.getImageData(0,0,w,h),d=id.data;
+    for(var p=3;p<d.length;p+=4){
+      var a=(d[p]/255-t)/(1-2*t);
+      d[p]=a<=0?0:a>=1?255:Math.round(a*255);
+    }
+    c.putImageData(id,0,0);
+  }else{
+    c.drawImage(mask,0,0,w,h);
+  }
+  maskCache={key:key,canvas:out};
+  return out;
+}
 function cutoutCanvas(w,h){
   var out=document.createElement('canvas');out.width=w;out.height=h;
   var c=out.getContext('2d');
-  c.filter='brightness('+$('bright').value+'%) contrast('+$('contrast').value+'%) saturate('+$('saturate').value+'%)';
+  var filt='brightness('+$('bright').value+'%) contrast('+$('contrast').value+'%) saturate('+$('saturate').value+'%)';
+  c.filter=filt;
   c.drawImage(img,0,0,w,h);c.filter='none';
   var skin=+$('skin').value;
-  if(skin>0){c.globalAlpha=skin/100;c.filter='blur(3px)';c.drawImage(img,0,0,w,h);c.filter='none';c.globalAlpha=1}
+  if(skin>0){c.globalAlpha=skin/100;c.filter=filt+' blur(3px)';c.drawImage(img,0,0,w,h);c.filter='none';c.globalAlpha=1}
   c.globalCompositeOperation='destination-in';
-  var f=+$('feather').value;
-  if(f>0)c.filter='blur('+f+'px)';
-  c.drawImage(mask,0,0,w,h);c.filter='none';
+  c.drawImage(processedMask(w,h),0,0);
+  c.globalCompositeOperation='source-over';
   return out;
 }
 function render(){
@@ -125,7 +162,9 @@ function render(){
   var v=$('view'),maxW=1400,scale=Math.min(1,maxW/img.naturalWidth);
   v.width=Math.round(img.naturalWidth*scale);v.height=Math.round(img.naturalHeight*scale);
   var c=v.getContext('2d');
-  if(showBefore||!hasCut){c.drawImage(img,0,0,v.width,v.height);return}
+  if(showBefore){c.drawImage(img,0,0,v.width,v.height);return}
+  /* touch-up sliders apply even before Remove Background (mask is all-white) */
+  if(!hasCut){c.drawImage(cutoutCanvas(v.width,v.height),0,0);return}
   if(bg==='transparent')checker(c,v.width,v.height);
   else{c.fillStyle=bg;c.fillRect(0,0,v.width,v.height)}
   c.drawImage(cutoutCanvas(v.width,v.height),0,0);
@@ -169,7 +208,7 @@ function removeBg(){
     pushUndo();
     var m=mask.getContext('2d');m.clearRect(0,0,mask.width,mask.height);
     m.imageSmoothingEnabled=true;m.drawImage(mc,0,0,mask.width,mask.height);
-    hasCut=true;showBefore=false;render();
+    maskVersion++;hasCut=true;showBefore=false;render();
     setStatus('Background removed. Fix edges with feather / eraser if needed.');log('remove background DONE');
   }).catch(function(e){
     log('AI FAILED: '+(e&&e.message||e));setStatus('AI failed: '+e.message+' — click Run Check below, then Copy Log. Reopen via Start Design Lab.bat.');
@@ -182,7 +221,7 @@ function pushUndo(){
   redoStack=[];syncUndo();
 }
 function restoreMask(url){
-  var im=new Image();im.onload=function(){var c=mask.getContext('2d');c.clearRect(0,0,mask.width,mask.height);c.drawImage(im,0,0);render()};im.src=url;
+  var im=new Image();im.onload=function(){var c=mask.getContext('2d');c.clearRect(0,0,mask.width,mask.height);c.drawImage(im,0,0);maskVersion++;render()};im.src=url;
 }
 function syncUndo(){$('undoBtn').disabled=!undoStack.length;$('redoBtn').disabled=!redoStack.length}
 var painting=false;
@@ -194,7 +233,7 @@ function brushAt(e){
   c.globalCompositeOperation=brush==='erase'?'destination-out':'source-over';
   c.fillStyle='#fff';
   c.beginPath();c.arc(x,y,size/2,0,7);c.fill();
-  c.globalCompositeOperation='source-over';render();
+  c.globalCompositeOperation='source-over';maskVersion++;render();
 }
 
 /* ---------- Export with 300 DPI ---------- */
@@ -236,7 +275,7 @@ function save(){
   var c=out.getContext('2d'),fmt=$('fmtSel').value;
   if(bg!=='transparent'||fmt==='jpg'){c.fillStyle=bg==='transparent'?'#ffffff':bg;c.fillRect(0,0,W,H)}
   /* cover-crop cutout into print size */
-  var src=hasCut?cutoutCanvas(img.naturalWidth,img.naturalHeight):img;
+  var src=cutoutCanvas(img.naturalWidth,img.naturalHeight); /* filters+feather always in export */
   var scale=Math.max(W/img.naturalWidth,H/img.naturalHeight);
   var dw=img.naturalWidth*scale,dh=img.naturalHeight*scale;
   c.drawImage(src,(W-dw)/2,(H-dh)/2,dw,dh);
@@ -254,7 +293,7 @@ function save(){
 
 /* ---------- Wire UI ---------- */
 function init(){
-  log('Design Lab v1.1 started protocol='+location.protocol);
+  log('Design Lab v1.2 started protocol='+location.protocol);
   log('browser='+navigator.userAgent);
   log('href='+location.href);
   $('diagBtn').onclick=runDiagnostics;
@@ -285,9 +324,11 @@ function init(){
   $('bgColor').oninput=function(){bg=this.value;render()};
   ['feather','bright','contrast','saturate','skin'].forEach(function(id){
     $(id).oninput=function(){this.nextElementSibling.textContent=this.value;render()};
+    $(id).onchange=function(){log('control '+id+'='+this.value)};
   });
   $('brushSize').oninput=function(){$('brushVal').textContent=this.value};
-  function setBrush(b){brush=b;$('eraseBtn').classList.toggle('sel',b==='erase');$('restoreBtn').classList.toggle('sel',b==='restore');$('brushOffBtn').classList.toggle('sel',b==='off')}
+  function setBrush(b){brush=b;$('eraseBtn').classList.toggle('sel',b==='erase');$('restoreBtn').classList.toggle('sel',b==='restore');$('brushOffBtn').classList.toggle('sel',b==='off');$('view').style.cursor=b==='off'?'default':'crosshair'}
+  setBrush('off');
   $('eraseBtn').onclick=function(){setBrush('erase')};
   $('restoreBtn').onclick=function(){setBrush('restore')};
   $('brushOffBtn').onclick=function(){setBrush('off')};
