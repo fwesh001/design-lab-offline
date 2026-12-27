@@ -66,10 +66,26 @@
       </div>
       <canvas id="view" hidden></canvas>
     </div>
-    <div class="stagebar">
+    <section id="batchWorkspace" hidden aria-label="Batch workspace">
+      <div class="bw-card">
+        <h2>Batch queue <span id="batchQueueInfo">No photos yet — open batch photos on the right.</span></h2>
+        <div class="bw-tablewrap"><table class="bw-table">
+          <thead><tr><th></th><th>Photo</th><th>Recipe</th><th>Feather*</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="batchQueueBody"></tbody>
+        </table></div>
+        <p class="small">* Feather override for that photo only — leave blank to use the recipe. Preview/Edit opens the photo in the editor.</p>
+      </div>
+      <div class="bw-card">
+        <h2>Review <span>before / after — flag bad edges, then redo only flagged</span>
+          <button id="batchRedoFlaggedBtn" disabled>Redo flagged (0)</button></h2>
+        <div id="batchReview" class="bw-review"><p class="small">Finished photos appear here for checking before you download the ZIP.</p></div>
+      </div>
+    </section>
+    <div class="stagebar" id="stageBar">
       <button id="beforeBtn" disabled>Before / After</button>
       <button id="undoBtn" disabled>Undo</button>
       <button id="redoBtn" disabled>Redo</button>
+      <button id="batchEditBackBtn" class="primary" hidden>Save edit back to batch</button>
       <span class="zoomctl">
         <button id="zoomOutBtn" title="Zoom out">−</button>
         <button id="zoomFitBtn">Fit</button>
@@ -194,18 +210,48 @@
       <section class="card" id="batchCard" data-panel="batch">
         <h3 class="card-head" data-collapse>Batch Mode <span class="chev">▾</span></h3>
         <div class="card-body">
-          <p class="small">Many photos, same background / feather / touch-up / size settings as above. Result downloads as one ZIP.</p>
           <div class="row">
-            <button id="batchOpenBtn">Open Batch Photos</button>
+            <button id="batchOpenBtn" class="primary">Open Batch Photos</button>
             <input type="file" id="batchInput" accept="image/*" multiple hidden>
           </div>
-          <ul id="batchList" class="batchlist"></ul>
+          <label class="bw-label">Recipe
+            <select id="batchRecipeSel">
+              <option value="current">Current settings</option>
+              <option value="passport-white">Passport White</option>
+              <option value="passport-blue">Passport Blue</option>
+              <option value="enlargement">Enlargement 5×7</option>
+            </select></label>
+          <p id="batchRecipeInfo" class="small"></p>
+          <div class="row">
+            <button id="batchApplyRecipeBtn">Apply recipe to all</button>
+          </div>
+          <div class="row" style="margin-top:7px">
+            <input type="text" id="batchRecipeName" placeholder="New recipe name" aria-label="New recipe name">
+            <button id="batchSaveRecipeBtn">Save recipe</button>
+          </div>
+          <h4 class="bw-h">Output</h4>
+          <label class="bw-label">Filename pattern
+            <input type="text" id="batchNamePattern" value="{name}_passport"></label>
+          <p class="small">{name} photo name · {n} number · {size} print size</p>
+          <label class="bw-check"><input type="checkbox" id="batchSheetToggle"> Passport sheet per person</label>
+          <div class="row">
+            <select id="batchSheetCount" aria-label="Batch sheet photos"><option value="4">4-up</option><option value="6" selected>6-up</option><option value="8">8-up</option></select>
+            <select id="batchSheetPaper" aria-label="Batch sheet paper"><option value="4x6" selected>4×6 in</option><option value="a4">A4</option></select>
+          </div>
+          <label class="bw-check"><input type="checkbox" id="batchTransparentToggle"> Also save transparent PNG</label>
+          <h4 class="bw-h">Run</h4>
           <div class="row">
             <button id="batchStartBtn" class="primary" disabled>Start Batch</button>
+            <button id="batchPauseBtn" disabled>Pause</button>
             <button id="batchCancelBtn" disabled>Cancel</button>
+          </div>
+          <div class="row" style="margin-top:7px">
+            <button id="batchRetryBtn" disabled>Retry failed</button>
+            <button id="batchZipBtn" class="gold" disabled>Download ZIP</button>
           </div>
           <div id="batchProgress" class="progress" hidden><div id="batchBar"></div></div>
           <p id="batchStatus" class="small"></p>
+          <p id="batchEta" class="small"></p>
         </div>
       </section>
     </div>
@@ -238,7 +284,7 @@
   <span class="step" data-step="5">5 Save</span>
   <span class="spacer"></span>
   <span class="keys"><kbd>R</kbd> Remove <kbd>E</kbd> Eraser <kbd>B</kbd> Restore <kbd>Ctrl+S</kbd> Save <kbd>Ctrl+Z</kbd> Undo</span>
-  <span class="ver">Design Lab v1.6 · ZCODE Studio · offline Win7</span>
+  <span class="ver">Design Lab v1.7 · ZCODE Studio · offline Win7</span>
 </nav>
 <script src="lib/ort.min.js"></script>
 <script src="app.js"></script>
