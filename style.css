@@ -218,3 +218,68 @@ body.beginner .card.pro-only.open{display:none}
 .aside-scroll::-webkit-scrollbar-thumb:hover,#batchWorkspace::-webkit-scrollbar-thumb:hover,.bw-tablewrap::-webkit-scrollbar-thumb:hover{background:#0b6b4f}
 
 .dock-row button{font-size:13px}
+
+
+/* v1.9 custom components: select, toast, modal, sliders, toggles, tooltips, focus, kbd.
+   CSS + tiny JS only — no libraries, Win7/Chrome 109 safe, negligible speed cost. */
+:focus-visible{outline:2px solid #f5b921!important;outline-offset:2px}
+kbd{background:#2a3830;border:1px solid #3a4d40;border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:#e8efe9;font-family:inherit;font-size:10px;white-space:nowrap}
+.tool kbd{opacity:.85}
+/* custom select (native select kept hidden as source of truth) */
+.csel{position:relative;display:inline-block;min-width:0}
+.csel>select{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;left:0;bottom:0}
+.csel-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#101613;border:1px solid #3a4d40;border-radius:9px;padding:8px 11px;color:#e8efe9;text-align:left;white-space:nowrap}
+.csel-btn:hover:not(:disabled){background:#16211a;border-color:#4a6352}
+.csel-btn .chev{color:#f5b921;font-size:11px;flex:none;transition:transform .15s}
+.csel.open .csel-btn{border-color:#f5b921}
+.csel.open .csel-btn .chev{transform:rotate(180deg)}
+.csel-list{position:absolute;left:0;right:0;top:calc(100% + 5px);z-index:80;background:#1b261f;border:1px solid #3a4d40;border-radius:11px;padding:5px;box-shadow:0 18px 44px rgba(0,0,0,.65);max-height:264px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#3a4d40 #121a14}
+.csel-list::-webkit-scrollbar{width:9px}.csel-list::-webkit-scrollbar-thumb{background:#3a4d40;border-radius:99px}
+.csel-opt{padding:8px 10px;border-radius:7px;font-size:13px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;color:#c6d4ca}
+.csel-opt .hint{color:#7e9484;font-size:11px}
+.csel-opt.active{background:#223128;color:#fff}
+.csel-opt[aria-selected="true"]{background:#0b6b4f;color:#fff;font-weight:700}
+.csel-opt[aria-selected="true"] .hint{color:#bfe9d4}
+#sizeSel-wrap,#batchRecipeSel-wrap{display:block;width:100%}
+.bw-label .csel{display:block;width:100%;margin-top:4px}
+.save-row .csel{flex:none}
+.card-body .row .csel{flex:1 1 0}
+/* toasts */
+.toast-box{position:fixed;top:122px;right:16px;z-index:200;display:flex;flex-direction:column;gap:9px;width:min(340px,92vw);pointer-events:none}
+.toast{pointer-events:none;background:#1b261f;border:1px solid #3a4d40;border-left:5px solid #8aa392;border-radius:12px;padding:11px 13px;box-shadow:0 16px 40px rgba(0,0,0,.6);display:flex;gap:10px;align-items:flex-start;animation:toastIn .22s ease;position:relative;overflow:hidden}
+.toast.success{border-left-color:#22a876}.toast.error{border-left-color:#e0524d}.toast.info{border-left-color:#f5b921}
+.toast .ticon{flex:none;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;background:#2a3830;color:#fff}
+.toast.success .ticon{background:#0b6b4f}.toast.error .ticon{background:#b3261e}.toast.info .ticon{background:#f5b921;color:#161006}
+.toast b{display:block;font-size:13px}.toast p{margin:2px 0 0;font-size:12px;color:#9db3a5;line-height:1.4}
+.toast .tx{pointer-events:auto;margin-left:auto;background:none;border:0;min-height:0;padding:2px 5px;color:#9db3a5;font-size:15px}
+.toast .tbar{position:absolute;left:0;bottom:0;height:3px;background:#22a876;animation:tbar linear forwards}
+.toast.error .tbar{background:#e0524d}.toast.info .tbar{background:#f5b921}
+@keyframes toastIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes tbar{from{width:100%}to{width:0}}
+/* modal */
+.modal-backdrop{position:fixed;inset:0;z-index:300;background:rgba(5,10,7,.72);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:#1b261f;border:1px solid #3a4d40;border-radius:16px;padding:24px;max-width:430px;width:100%;box-shadow:0 26px 70px rgba(0,0,0,.75);animation:toastIn .18s ease}
+.modal h2{margin:0 0 8px;font-size:19px}.modal p{color:#9db3a5;line-height:1.5;margin:0 0 20px}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end}
+.danger{background:#b3261e;color:#fff;border-color:#b3261e;font-weight:800}
+.danger:hover:not(:disabled){background:#c93a33}
+/* sliders */
+input[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:99px;background:#2a3830;cursor:pointer;outline-offset:4px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;height:19px;border-radius:50%;background:#fff;border:3px solid #0b6b4f;box-shadow:0 2px 8px rgba(0,0,0,.55);cursor:grab}
+input[type=range]::-webkit-slider-thumb:hover{border-color:#f5b921}
+input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:#fff;border:3px solid #0b6b4f;cursor:grab}
+input[type=range]::-moz-range-track{height:6px;border-radius:99px;background:#2a3830}
+/* toggle switches (checkboxes) */
+.bw-check input[type=checkbox]{-webkit-appearance:none;appearance:none;width:42px;height:23px;flex:none;border-radius:99px;background:#2a3830;border:1px solid #3a4d40;position:relative;cursor:pointer;transition:background .15s;margin:0}
+.bw-check input[type=checkbox]:after{content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:#c6d4ca;transition:left .15s,background .15s}
+.bw-check input[type=checkbox]:checked{background:#0b6b4f;border-color:#159a6d}
+.bw-check input[type=checkbox]:checked:after{left:21px;background:#fff}
+/* tooltips (data-tip set from title in JS) */
+[data-tip]{position:relative}
+[data-tip]:hover:after,[data-tip]:focus-visible:after{content:attr(data-tip);position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);z-index:120;background:#f5b921;color:#161006;font-size:11px;font-weight:700;padding:5px 9px;border-radius:7px;white-space:nowrap;pointer-events:none;box-shadow:0 8px 22px rgba(0,0,0,.5)}
+.dock-group [data-tip]:hover:after,.dock-group [data-tip]:focus-visible:after{left:auto;right:0;top:auto;bottom:calc(100% + 8px);transform:none}
+.zoomctl [data-tip]:hover:after,.zoomctl [data-tip]:focus-visible:after{left:50%;top:auto;bottom:calc(100% + 8px);transform:translateX(-50%)}
+@media (prefers-reduced-motion:reduce){.toast,.modal{animation:none}.csel-btn .chev{transition:none}}
+
+.save-dock .csel-list{top:auto;bottom:calc(100% + 5px)}
+.card.csel-open{overflow:visible;position:relative;z-index:90}
