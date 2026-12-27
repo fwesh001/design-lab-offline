@@ -1,4 +1,4 @@
-Design Lab v1.6 — by ZCODE Studio
+Design Lab v1.7 — by ZCODE Studio
 Offline background removal + passport/enlargement finishing for Windows 7.
 
 START (shop PC)
@@ -24,6 +24,12 @@ USE
 - Pick background: Transparent / White / Blue / Red / Colour / Image.
 - Passport: pick Passport size, face auto-centres (gold box = saved area).
   Adjust Crop sliders if needed. Zoom with +/- or mouse wheel, drag to pan.
+- Batch: Batch tab -> Open Batch Photos. Pick a Recipe (or Current
+  settings), Apply recipe to all, set filename pattern, optional sheet
+  per person / transparent copy, Start Batch. Pause/Resume anytime.
+  Check the Review grid, Flag bad edges, Redo flagged, Retry failed,
+  then Download ZIP. Preview/Edit opens one photo in the editor;
+  "Save edit back to batch" returns it to the queue.
 - Fix edges: Feather slider, Eraser / Restore brush (Ctrl+Z = Undo).
 - Touch-up: Brightness, Contrast, Colour, Skin smooth.
 - Print Size: Passport 35x45mm or 2x2in, Enlargement 5x7 / 8x10 / 12x16,
