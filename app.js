@@ -481,7 +481,7 @@ function runBatch(){
       $('batchStatus').textContent='Batch finished: no photos succeeded ('+failed+' failed). See Log.';
     }
     log('batch ended done='+done+' failed='+failed+' cancelled='+batchCancel);
-    progress();
+    batchRenderList(states); /* final status text above must not be overwritten */
   });
 }
 

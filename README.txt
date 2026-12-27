@@ -20,6 +20,16 @@ USE
   or Custom. Exports are 300 DPI.
 - Save Photo as PNG or JPG.
 
+PASSPORT SHEET
+- Remove background, pick White/Blue background and Passport size,
+  choose 4/6/8-up and 4x6 or A4 paper, Make Passport Sheet, Save Sheet.
+  Print at 100% / Actual size and cut on the guides.
+
+BATCH MODE
+- Set background/feather/touch-up/size first, then Open Batch Photos,
+  Start Batch. Same settings apply to all; a bad photo is skipped and
+  listed, the rest continue. Result downloads as one ZIP file.
+
 NOTES
 - Fully offline. Photos never leave this computer. No account.
 - Activation/settings live in Chrome's site data for this folder.
