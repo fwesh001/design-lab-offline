@@ -12,15 +12,50 @@ Offline background removal + passport/enlargement photo finishing for
 - Auto Face Centre passport crop (gold crop box, manual sliders;
   batch auto-centres per photo), zoom/pan canvas (buttons, wheel, drag).
 - CS6-style fixes: feather, eraser + restore brush, undo/redo.
-- Polish (v2.11, audit Batch C): Help topic pictures, music mini-player stays visible with Stop once music used, named slider inputs, focus ring with dark offset, global reduced-motion, light-theme pass.
-- Shop safety (v2.11, audit Batch B): large-batch warning + confirm over 30 photos / ~150 MB, Quality slower/strong-PC warning + first-select toast, licence-expiry badge/toast at 30/7/1 days, very-large-photo warning (>12 MP or >15 MB), undo stack capped by mask size, activation-screen Copy computer ID / WhatsApp message buttons, bottom steps open their panel.
-- Readability (v2.9, audit Batch A): integer type scale 11/12/13/14/16/19 (rail/sub-labels/captions bumped, no fractional or sub-11px text), click targets ≥32px in batch/review/zoom/mode and 36px chips/presets, plain labels (edge softness for feather, saved settings for recipe, download all as one ZIP file, this computer’s ID, checkerboard pattern for see-through), flagged = amber vs failed = red.
-- Draggable adjustment column (v2.8: drag its left edge 260–520px, double-click or Home to reset, arrow keys when focused, width remembered per desktop, canvas flexes, safe at 1024×768). Batch icons + lightbox (v2.7: icon buttons Preview/Edit/Redo/Remove, click thumbnail or review card for before/after compare modal with drag handle, prev/next, Edit/Flag/Redo/OK-Next). Batch centre progress (v2.6: progress card centre screen while a batch runs — big percent, striped bar, current photo/stage, Done/Failed/Left/Elapsed, ETA, Pause/Minimise-to-corner/Cancel; corner mini pill with pause/expand so you can keep editing; adjustment column keeps settings only; card hides on finish/cancel into Review + Download ZIP). Detailed Help (v2.5: Settings → Help, 9 horizontal topic tabs — Start/Remove/Fix/Touch/Print/Batch/Settings/Shortcuts/Troubleshoot — search with highlighted results and per-tab hit counts, each topic what-it-does/steps/tips/common-mistake, Next-topic flow). Custom tool cursors (v2.4: gold pointer, brush-size ring — gold eraser / green restore, capped at 96px with true-size label — pan hand, zoom magnifier click/Alt-click, crop crosshair, working cursor; Appearance toggle restores Windows cursors; toasts float above Settings at z-600). Editor UI with Settings modal (v2.1 Sound tab: generated click/success/error tones tied to buttons/toasts, built-in ambient loop or own MP3/WAV streamed, volumes/ducking/M-mute, off by default ~0 MB; v2.0: dark/light/system theme applied pre-paint with no flash, accent colours, interface size, checkerboard toggle, Beginner default, Help/About/Updates tabs, persisted per desktop; v1.9 custom components — custom dropdowns, toasts, confirm modal, styled sliders/toggles/tooltips; v1.8 dynamic action dock: Editor=Remove/Save, Sheet=Make/Save Sheet, Batch=Start/Pause/Cancel/Retry/Download ZIP): CS6-style top adjustment bar (Background /
-  Fix Edges / Touch-up / Print Size / Sheet / Batch) opening one panel
-  at a time in the right column, steps bar at the bottom, left tools
-  rail, Passport White/Blue + Enlargement presets, Beginner/Pro mode,
-  Save pinned bottom (fits 1024×768), shortcuts R/E/B/H/Z, Ctrl+S,
-  Ctrl+Z. Every slider value is also a type-in number box.
+- Maintainability (v2.12, audit Batch D): single `VERSION` source
+  (DOM + log injected), `tools/smoke.mjs` automated smoke test,
+  `tools/bump-version.mjs`, `STRUCTURE.md` release checklist.
+- Polish (v2.11, audit Batch C): Help topic pictures, music
+  mini-player stays visible with Stop once music used, named slider
+  inputs, focus ring with dark offset, global reduced-motion,
+  light-theme pass.
+- Shop safety (v2.10, audit Batch B): large-batch warning + confirm
+  over 30 photos / ~150 MB, Quality slower/strong-PC warning +
+  first-select toast, licence-expiry badge/toast at 30/7/1 days,
+  very-large-photo warning (>12 MP or >15 MB), undo stack capped by
+  mask size, activation-screen Copy computer ID / WhatsApp buttons,
+  bottom steps open their panel.
+- Readability (v2.9, audit Batch A): integer type scale
+  11/12/13/14/16/19, click targets >=32px, plain labels (edge
+  softness, saved settings, download all as one ZIP file),
+  flagged = amber vs failed = red.
+- Draggable adjustment column (v2.8): drag left edge 260-520px,
+  double-click/Home reset, arrow keys, width remembered, 1024-safe.
+- Batch icons + lightbox (v2.7): Preview/Edit/Redo/Remove icon
+  buttons; click thumbnail/review card for before/after compare
+  modal (drag handle, Flag/Redo/OK-Next).
+- Batch centre progress (v2.6): centre progress card (percent,
+  current photo/stage, Done/Failed/Left/Elapsed, ETA,
+  Pause/Minimise/Cancel) + corner mini pill; column keeps settings.
+- Detailed Help (v2.5): Settings -> Help, 9 topic tabs, search with
+  highlights, steps/tips/common-mistake per topic.
+- Custom cursors (v2.4): gold pointer, brush-size ring (gold eraser
+  / green restore), pan hand, zoom magnifier, crop crosshair;
+  Appearance toggle; toasts above Settings (z-600).
+- Sound (v2.1): generated click/success/error tones, built-in
+  ambient loop or own MP3/WAV, ducking, M-mute, off by default.
+- Settings + themes (v2.0): dark/light/system pre-paint, accents,
+  interface size, checkerboard, Beginner default, About/Updates.
+- Custom components (v1.9): dropdowns, toasts, confirm modal,
+  styled sliders/toggles/tooltips.
+- Dynamic action dock (v1.8): Editor=Remove/Save,
+  Sheet=Make/Save Sheet, Batch=Start/Pause/Cancel/Retry/ZIP.
+- Editor UI: CS6-style top adjustment bar (Background / Fix Edges /
+  Touch-up / Print Size / Sheet / Batch), one panel at a time in the
+  right column, steps bar bottom, left tools rail, Passport
+  White/Blue + Enlargement presets, Beginner/Pro, Save pinned
+  bottom (fits 1024x768), shortcuts R/E/B/H/Z, Ctrl+S, Ctrl+Z,
+  type-in slider values.
 - Batch workflow (v1.7): queue table with thumbnails/status and
   Preview/Edit/Redo/Retry/Remove per photo, per-photo feather override,
   recipe presets (Passport White/Blue, Enlargement) + save your own
@@ -39,6 +74,14 @@ Offline background removal + passport/enlargement photo finishing for
 Copy the folder to the PC and double-click **`Start Design Lab.bat`**
 (Chrome 109, the last Windows 7 version). The launcher lets Chrome load
 the bundled model files from disk. See `README.txt` for shop steps.
+
+## Develop / release
+
+See `STRUCTURE.md`. Short version: bump with
+`node tools/bump-version.mjs X.Y`, run
+`DESIGN_LAB_KEY=... node tools/smoke.mjs`, small commits, push
+(Pages test site auto-updates), rebuild the shop zip excluding
+`tools/`.
 
 ## Activation codes (owner)
 
