@@ -16,7 +16,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=2.8">
+<link rel="stylesheet" href="style.css?v=2.9">
 </head><body>
 <header>
   <img class="logo" src="logo.svg" alt="Design Lab logo" width="38" height="38">
@@ -38,7 +38,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
   <div class="lock-card">
     <img class="lock-logo" src="logo.svg" alt="Design Lab logo" width="72" height="72">
     <h2>Activate Design Lab</h2>
-    <p>Send this Machine ID to ZCODE Studio to get your activation code.</p>
+    <p>Send this computer’s ID (Machine ID) to ZCODE Studio to get your activation code.</p>
     <div class="machine" id="machineId"></div>
     <label>Activation code<textarea id="codeInput" rows="3" placeholder="Paste activation code"></textarea></label>
     <button id="activateBtn" class="primary big">Activate</button>
@@ -50,11 +50,11 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
 
 <nav id="adjustBar" class="adjustbar" hidden aria-label="Adjustment tools">
   <button class="adj" data-panel="background" title="Background · colour, image, model"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="10" r="3.2"/><path d="M5 20c1.5-3 4-4.5 7-4.5s5.5 1.5 7 4.5"/></svg><span>Background<small>colour · image · model</small></span></button>
-  <button class="adj sel" data-panel="fix" title="Fix Edges · feather & brush"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5"/></svg><span>Fix Edges<small>feather · brush</small></span></button>
+  <button class="adj sel" data-panel="fix" title="Fix Edges · edge softness (feather) & brush"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5"/></svg><span>Fix Edges<small>edge softness · brush</small></span></button>
   <button class="adj pro-only" data-panel="touchup" title="Touch-up · light & skin"><svg viewBox="0 0 24 24"><path d="M4 20 14.5 9.5M12 4l2 2M17 3l1.6 1.6M20 8l-1.6 1.6M15.5 6.5l2 2"/><path d="M13 11l-6.5 6.5L4 20l2.5-2.5L13 11z"/></svg><span>Touch-up<small>light · skin</small></span></button>
   <button class="adj" data-panel="size" title="Print Size · passport & enlargement"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg><span>Print Size<small>passport · enlargement</small></span></button>
   <button class="adj" data-panel="sheet" title="Sheet · 4 / 6 / 8-up"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span>Sheet<small>4 / 6 / 8-up</small></span></button>
-  <button class="adj" data-panel="batch" title="Batch · many photos, ZIP"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg><span>Batch<small>many photos · ZIP</small></span></button>
+  <button class="adj" data-panel="batch" title="Batch · many photos, download all as one ZIP file"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg><span>Batch<small>many photos · one file</small></span></button>
 </nav>
 
 <main id="app" hidden>
@@ -86,15 +86,15 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
       <div class="bw-card">
         <h2>Batch queue <span id="batchQueueInfo">No photos yet — open batch photos on the right.</span></h2>
         <div class="bw-tablewrap"><table class="bw-table">
-          <thead><tr><th></th><th>Photo</th><th>Recipe</th><th>Feather*</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead><tr><th></th><th>Photo</th><th>Saved settings</th><th>Edge*</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody id="batchQueueBody"></tbody>
         </table></div>
-        <p class="small">* Feather override for that photo only — leave blank to use the recipe. Click a thumbnail or review card to compare before/after. Edit opens the photo in the editor.</p>
+        <p class="small">* Edge softness (feather) for that photo only — leave blank to use the saved settings. Click a thumbnail or review card to compare before/after. Edit opens the photo in the editor.</p>
       </div>
       <div class="bw-card">
         <h2>Review <span>before / after — flag bad edges, then redo only flagged</span>
           <button id="batchRedoFlaggedBtn" disabled>Redo flagged (0)</button><button id="batchClearBtn" disabled>Clear queue</button></h2>
-        <div id="batchReview" class="bw-review"><p class="small">Finished photos appear here for checking before you download the ZIP.</p></div>
+        <div id="batchReview" class="bw-review"><p class="small">Finished photos appear here for checking before you download them all as one ZIP file.</p></div>
       </div>
     </section>
     <div class="stagebar" id="stageBar">
@@ -147,8 +147,8 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
       <section class="card" data-panel="fix">
         <h3 class="card-head" data-collapse>Fix Edges <span class="chev">▾</span></h3>
         <div class="card-body">
-          <label class="slider">Feather <input type="range" id="feather" min="-10" max="12" value="-2"><input type="number" class="num" id="featherVal" value="-2" min="-10" max="12" step="1" aria-label="Type value"></label>
-          <p class="small">Feather left = sharpen / shrink edge (removes faded halo). Right = soften edge.</p>
+          <label class="slider">Feather (edge softness) <input type="range" id="feather" min="-10" max="12" value="-2"><input type="number" class="num" id="featherVal" value="-2" min="-10" max="12" step="1" aria-label="Type value"></label>
+          <p class="small">Drag left = sharpen / shrink edge (removes faded halo). Drag right = soften edge.</p>
           <div class="row">
             <button id="eraseBtn" class="chip">Eraser</button>
             <button id="restoreBtn" class="chip">Restore</button>
@@ -170,7 +170,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
       </section>
 
       <section class="card" data-panel="size">
-        <h3 class="card-head" data-collapse>Print Size · 300 DPI <span class="chev">▾</span></h3>
+        <h3 class="card-head" data-collapse>Print Size · print quality (300 DPI) <span class="chev">▾</span></h3>
         <div class="card-body">
           <select id="sizeSel">
             <option value="0x0">Original size</option>
@@ -227,7 +227,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
             <button id="batchOpenBtn" class="primary">Open Batch Photos</button>
             <input type="file" id="batchInput" accept="image/*" multiple hidden>
           </div>
-          <label class="bw-label">Recipe
+          <label class="bw-label">Saved settings (recipe)
             <select id="batchRecipeSel">
               <option value="current">Current settings</option>
               <option value="passport-white">Passport White</option>
@@ -236,11 +236,11 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
             </select></label>
           <p id="batchRecipeInfo" class="small"></p>
           <div class="row">
-            <button id="batchApplyRecipeBtn">Apply recipe to all</button>
+            <button id="batchApplyRecipeBtn">Apply saved settings to all</button>
           </div>
           <div class="row" style="margin-top:7px">
-            <input type="text" id="batchRecipeName" placeholder="New recipe name" aria-label="New recipe name">
-            <button id="batchSaveRecipeBtn">Save recipe</button>
+            <input type="text" id="batchRecipeName" placeholder="Name for these settings" aria-label="Name for these saved settings">
+            <button id="batchSaveRecipeBtn">Save settings</button>
           </div>
           <h4 class="bw-h">Output</h4>
           <label class="bw-label">Filename pattern
@@ -283,8 +283,8 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
           <button id="batchCancelBtn" disabled>Cancel</button>
           <button id="batchRetryBtn" disabled title="Retry failed photos">Retry</button>
         </div>
-        <button id="batchZipBtn" class="gold big" disabled>Download ZIP</button>
-        <p class="small dock-note">Batch actions · review flagged, then Download ZIP</p>
+        <button id="batchZipBtn" class="gold big" disabled>Download all (ZIP)</button>
+        <p class="small dock-note">Batch actions · review flagged, then download all as one ZIP file</p>
       </div>
     </div>
   </aside>
@@ -307,7 +307,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
   <span class="step" data-step="5">5 Save</span>
   <span class="spacer"></span>
   <span class="keys"><kbd>R</kbd> Remove <kbd>E</kbd> Eraser <kbd>B</kbd> Restore <kbd>Ctrl+S</kbd> Save <kbd>Ctrl+Z</kbd> Undo</span>
-  <span class="ver">Design Lab v2.8 · ZCODE Studio · offline Win7</span>
+  <span class="ver">Design Lab v2.9 · ZCODE Studio · offline Win7</span>
 </nav>
 <div id="miniPlayer" class="mini-player" hidden>
   <button id="miniPauseBtn" class="mini-pause" aria-label="Pause music" title="Pause / resume music">❚❚</button>
@@ -403,7 +403,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
       <button class="stab" role="tab" aria-selected="false" data-stab="about">About</button>
       <button class="stab" role="tab" aria-selected="false" data-stab="updates">Updates</button>
       <span class="spacer"></span>
-      <p class="small">Design Lab v2.8<br>by ZCODE Studio</p>
+      <p class="small">Design Lab v2.9<br>by ZCODE Studio</p>
     </div>
     <div class="settings-body">
       <section class="spanel on" data-spanel="appearance" role="tabpanel">
@@ -429,7 +429,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
           <button class="chip" data-uiscale-pick="large" aria-pressed="false">Large</button>
         </div>
         <label class="bw-check"><input type="checkbox" id="setBeginner"> Start in Beginner mode <span class="small">(hides Touch-up &amp; pro panels)</span></label>
-        <label class="bw-check"><input type="checkbox" id="setChecker" checked> Checkerboard for transparent background</label>
+        <label class="bw-check"><input type="checkbox" id="setChecker" checked> Checkerboard pattern for see-through (transparent) background</label>
         <label class="bw-check"><input type="checkbox" id="setCursors" checked> Custom cursors <span class="small">(gold pointer, brush ring, zoom &amp; crop cursors — off = Windows cursors)</span></label>
         <p class="small">Changes save automatically on this desktop and apply instantly — no restart.</p>
       </section>
@@ -465,7 +465,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
       </section>
       <section class="spanel" data-spanel="help" role="tabpanel">
         <div class="help-search">
-          <input type="text" id="helpSearch" placeholder="Search help — try hair, passport size, batch zip" aria-label="Search help">
+          <input type="text" id="helpSearch" placeholder="Search help — try hair, passport size, batch download" aria-label="Search help">
           <button id="helpSearchClear" class="chip" hidden>Clear</button>
         </div>
         <p class="small" id="helpSearchInfo">9 topics · every topic: what it does, steps, tips, common mistake.</p>
@@ -474,10 +474,10 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
         <div class="row" style="margin-top:14px"><button id="settingsLogBtn">Open Log</button></div>
       </section>
       <section class="spanel" data-spanel="about" role="tabpanel">
-        <div class="about-head"><img class="logo" src="logo.svg" alt="Design Lab logo" width="38" height="38"><div><h3>Design Lab v2.8</h3><p class="small">Passport &amp; enlargement photo finishing, fully offline.<br>Built by <b>ZCODE Studio</b> · studio.zabdiel.tech</p></div></div>
+        <div class="about-head"><img class="logo" src="logo.svg" alt="Design Lab logo" width="38" height="38"><div><h3>Design Lab v2.9</h3><p class="small">Passport &amp; enlargement photo finishing, fully offline.<br>Built by <b>ZCODE Studio</b> · studio.zabdiel.tech</p></div></div>
         <dl class="about-list">
           <dt>Licence</dt><dd id="aboutLicence">—</dd>
-          <dt>Machine ID</dt><dd><code id="aboutMachine">—</code> <button id="copyMachineBtn" class="chip">Copy</button></dd>
+          <dt>This computer’s ID (Machine ID)</dt><dd><code id="aboutMachine">—</code> <button id="copyMachineBtn" class="chip">Copy</button></dd>
           <dt>Privacy</dt><dd>Photos never leave this PC. No internet needed after install.</dd>
           <dt>Models</dt><dd>Fast: u2netp (4 MB) · Quality: MODNet portrait matting (25 MB), bundled.</dd>
           <dt>Licence of code</dt><dd>MIT open source — github.com/fwesh001/design-lab-offline</dd>
@@ -488,11 +488,11 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
         <ol class="help-list">
           <li>Copy the new <b>Design Lab</b> folder from USB.</li>
           <li>Replace the old folder <b>in the same location</b> — keep the <code>.chrome-profile</code> folder if asked, so licence &amp; settings carry over.</li>
-          <li>Open with <b>Start Design Lab.bat</b> (never index.html directly) and check the version at the bottom: <b>v2.8</b>.</li>
+          <li>Open with <b>Start Design Lab.bat</b> (never index.html directly) and check the version at the bottom: <b>v2.9</b>.</li>
         </ol>
-        <p class="small">This PC is offline, so Design Lab cannot check for updates itself. Ask ZCODE Studio for the latest folder. Your activation code, recipes and settings stay on this desktop.</p>
-        <h3>What's new in v2.8</h3>
-        <p class="small">Drag the left edge of the adjustment column to resize it (260–520px, remembered on this desktop; double-click the edge to reset). Batch rows have icon buttons, and clicking a thumbnail or review card opens a before/after compare lightbox (drag handle, Flag/Redo/OK-Next). Batch progress shows centre screen while a batch runs — big percent, current photo, time left, Pause / Minimise to corner / Cancel; minimise and keep editing, tap the corner pill to bring the card back. Plus v2.5 detailed Help (9 topics + search), v2.4 custom cursors and v2.0 themes.</p>
+        <p class="small">This PC is offline, so Design Lab cannot check for updates itself. Ask ZCODE Studio for the latest folder. Your activation code, saved settings and preferences stay on this desktop.</p>
+        <h3>What's new in v2.9</h3>
+        <p class="small">Easier to read: bigger labels and buttons, plain words (edge softness, saved settings, download all as one ZIP file), and flagged photos now show amber while failed stay red. Plus: drag the left edge of the adjustment column to resize it (260–520px, remembered on this desktop; double-click the edge to reset). Batch rows have icon buttons, and clicking a thumbnail or review card opens a before/after compare lightbox (drag handle, Flag/Redo/OK-Next). Batch progress shows centre screen while a batch runs — big percent, current photo, time left, Pause / Minimise to corner / Cancel; minimise and keep editing, tap the corner pill to bring the card back. Plus v2.5 detailed Help (9 topics + search), v2.4 custom cursors and v2.0 themes.</p>
       </section>
       <div class="settings-actions">
         <button id="settingsReset">Reset to defaults</button>
@@ -503,5 +503,5 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
   </div>
 </div>
 <script src="lib/ort.min.js"></script>
-<script src="app.js?v=2.8"></script>
+<script src="app.js?v=2.9"></script>
 </body></html>
