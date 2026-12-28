@@ -9,7 +9,7 @@ rem offline installer when no browser is found (Windows 7 PCs).
 set "APP=%~dp0index.html"
 set "PROFILE=%~dp0.chrome-profile"
 set "ARGS=--allow-file-access-from-files --user-data-dir="%PROFILE%" --no-first-run --no-default-browser-check --disable-extensions --disable-sync"
-set "URL=file:///%APP:\=/%"
+set "URL=file:///%APP:\=/%?via=launcher"
 set "BROWSER="
 
 rem 1) Portable browser shipped beside the app (optional)

@@ -3,3 +3,5 @@ activation-private-key.json
 .chrome-profile/
 MicrosoftEdge*.exe
 browser/
+
+model/birefnet-lite-512-fp16.onnx
