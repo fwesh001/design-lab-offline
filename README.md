@@ -12,7 +12,7 @@ Offline background removal + passport/enlargement photo finishing for
 - Auto Face Centre passport crop (gold crop box, manual sliders;
   batch auto-centres per photo), zoom/pan canvas (buttons, wheel, drag).
 - CS6-style fixes: feather, eraser + restore brush, undo/redo.
-- Editor UI with Settings modal (v2.0: dark/light/system theme applied pre-paint with no flash, accent colours, interface size, checkerboard toggle, Beginner default, Help/About/Updates tabs, persisted per desktop; v1.9 custom components — custom dropdowns, toasts, confirm modal, styled sliders/toggles/tooltips; v1.8 dynamic action dock: Editor=Remove/Save, Sheet=Make/Save Sheet, Batch=Start/Pause/Cancel/Retry/Download ZIP): CS6-style top adjustment bar (Background /
+- Editor UI with Settings modal (v2.1 Sound tab: generated click/success/error tones tied to buttons/toasts, built-in ambient loop or own MP3/WAV streamed, volumes/ducking/M-mute, off by default ~0 MB; v2.0: dark/light/system theme applied pre-paint with no flash, accent colours, interface size, checkerboard toggle, Beginner default, Help/About/Updates tabs, persisted per desktop; v1.9 custom components — custom dropdowns, toasts, confirm modal, styled sliders/toggles/tooltips; v1.8 dynamic action dock: Editor=Remove/Save, Sheet=Make/Save Sheet, Batch=Start/Pause/Cancel/Retry/Download ZIP): CS6-style top adjustment bar (Background /
   Fix Edges / Touch-up / Print Size / Sheet / Batch) opening one panel
   at a time in the right column, steps bar at the bottom, left tools
   rail, Passport White/Blue + Enlargement presets, Beginner/Pro mode,
