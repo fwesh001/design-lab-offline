@@ -15,7 +15,7 @@ document.documentElement.setAttribute('data-cursors',_s.cursors===false?'off':'o
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=2.4">
+<link rel="stylesheet" href="style.css?v=2.5">
 </head><body>
 <header>
   <img class="logo" src="logo.svg" alt="Design Lab logo" width="38" height="38">
@@ -307,7 +307,7 @@ document.documentElement.setAttribute('data-cursors',_s.cursors===false?'off':'o
   <span class="step" data-step="5">5 Save</span>
   <span class="spacer"></span>
   <span class="keys"><kbd>R</kbd> Remove <kbd>E</kbd> Eraser <kbd>B</kbd> Restore <kbd>Ctrl+S</kbd> Save <kbd>Ctrl+Z</kbd> Undo</span>
-  <span class="ver">Design Lab v2.4 · ZCODE Studio · offline Win7</span>
+  <span class="ver">Design Lab v2.5 · ZCODE Studio · offline Win7</span>
 </nav>
 <div id="miniPlayer" class="mini-player" hidden>
   <button id="miniPauseBtn" class="mini-pause" aria-label="Pause music" title="Pause / resume music">❚❚</button>
@@ -339,7 +339,7 @@ document.documentElement.setAttribute('data-cursors',_s.cursors===false?'off':'o
       <button class="stab" role="tab" aria-selected="false" data-stab="about">About</button>
       <button class="stab" role="tab" aria-selected="false" data-stab="updates">Updates</button>
       <span class="spacer"></span>
-      <p class="small">Design Lab v2.4<br>by ZCODE Studio</p>
+      <p class="small">Design Lab v2.5<br>by ZCODE Studio</p>
     </div>
     <div class="settings-body">
       <section class="spanel on" data-spanel="appearance" role="tabpanel">
@@ -400,28 +400,17 @@ document.documentElement.setAttribute('data-cursors',_s.cursors===false?'off':'o
         <p class="small snd-note">Press <kbd>M</kbd> anywhere to mute / unmute everything. Music dips briefly when a success or error sound plays. Tones are generated (~0 MB) and music is streamed, so old shop PCs stay fast. A chosen music file must be picked again after restarting the app (browser security) — everything else is remembered.</p>
       </section>
       <section class="spanel" data-spanel="help" role="tabpanel">
-        <h3>Keyboard shortcuts</h3>
-        <div class="keys-grid">
-          <span><kbd>O</kbd> Open photo</span><span><kbd>R</kbd> Remove background</span>
-          <span><kbd>E</kbd> Eraser</span><span><kbd>B</kbd> Restore brush</span>
-          <span><kbd>H</kbd> Pan / brush off</span><span><kbd>Z</kbd> Zoom tool (click photo; Alt/right-click zooms out)</span>
-          <span><kbd>Ctrl+S</kbd> Save (photo / sheet / ZIP)</span><span><kbd>Ctrl+Z</kbd> Undo</span>
-          <span><kbd>Ctrl+,</kbd> Settings</span><span><kbd>M</kbd> Mute / unmute sound</span><span><kbd>Esc</kbd> Close dialog</span>
+        <div class="help-search">
+          <input type="text" id="helpSearch" placeholder="Search help — try hair, passport size, batch zip" aria-label="Search help">
+          <button id="helpSearchClear" class="chip" hidden>Clear</button>
         </div>
-        <h3>Workflow</h3>
-        <ol class="help-list">
-          <li><b>Open</b> a photo (or pick a preset first: Passport White / Blue / Enlargement).</li>
-          <li><b>Remove</b> background — Fast model for old PCs, Quality for hair on portraits.</li>
-          <li><b>Fix Edges</b> — feather left sharpens, right softens; eraser/restore brush for leftovers.</li>
-          <li><b>Size</b> — passport auto-centres the face; adjust the gold crop box if needed.</li>
-          <li><b>Save</b> at 300 DPI, or make a 4/6/8-up sheet. Many photos? Use <b>Batch</b>.</li>
-        </ol>
-        <h3>Something wrong?</h3>
-        <p class="small">Open the Log, click Run Check, then Copy Log and send it to ZCODE Studio.</p>
-        <button id="settingsLogBtn">Open Log</button>
+        <p class="small" id="helpSearchInfo">9 topics · every topic: what it does, steps, tips, common mistake.</p>
+        <div class="help-tabs" id="helpTabs" role="tablist" aria-label="Help topics"></div>
+        <div id="helpTopic"></div>
+        <div class="row" style="margin-top:14px"><button id="settingsLogBtn">Open Log</button></div>
       </section>
       <section class="spanel" data-spanel="about" role="tabpanel">
-        <div class="about-head"><img class="logo" src="logo.svg" alt="Design Lab logo" width="38" height="38"><div><h3>Design Lab v2.4</h3><p class="small">Passport &amp; enlargement photo finishing, fully offline.<br>Built by <b>ZCODE Studio</b> · studio.zabdiel.tech</p></div></div>
+        <div class="about-head"><img class="logo" src="logo.svg" alt="Design Lab logo" width="38" height="38"><div><h3>Design Lab v2.5</h3><p class="small">Passport &amp; enlargement photo finishing, fully offline.<br>Built by <b>ZCODE Studio</b> · studio.zabdiel.tech</p></div></div>
         <dl class="about-list">
           <dt>Licence</dt><dd id="aboutLicence">—</dd>
           <dt>Machine ID</dt><dd><code id="aboutMachine">—</code> <button id="copyMachineBtn" class="chip">Copy</button></dd>
@@ -435,11 +424,11 @@ document.documentElement.setAttribute('data-cursors',_s.cursors===false?'off':'o
         <ol class="help-list">
           <li>Copy the new <b>Design Lab</b> folder from USB.</li>
           <li>Replace the old folder <b>in the same location</b> — keep the <code>.chrome-profile</code> folder if asked, so licence &amp; settings carry over.</li>
-          <li>Open with <b>Start Design Lab.bat</b> (never index.html directly) and check the version at the bottom: <b>v2.4</b>.</li>
+          <li>Open with <b>Start Design Lab.bat</b> (never index.html directly) and check the version at the bottom: <b>v2.5</b>.</li>
         </ol>
         <p class="small">This PC is offline, so Design Lab cannot check for updates itself. Ask ZCODE Studio for the latest folder. Your activation code, recipes and settings stay on this desktop.</p>
-        <h3>What's new in v2.4</h3>
-        <p class="small">Custom tool cursors (gold pointer, brush-size ring, pan/zoom/crop) with an Appearance toggle, and toasts now float above Settings. Plus v2.3 cutout-portrait logo + favicon, tooltips float above the top bar, dashboard mini music player, sound/music defaults 10/20. Plus v2.2 sound fix: louder tones, audio unlocks on tap, test result shown in Settings → Sound, and fresh-file loading so an old cached copy cannot leave buttons dead. Plus v2.1 Sound tab (tones, ambient loop or your MP3/WAV, M to mute, off by default) and v2.0 themes.</p>
+        <h3>What's new in v2.5</h3>
+        <p class="small">Detailed Help: 9 topics (Start, Remove, Fix, Touch, Print, Batch, Settings, Shortcuts, Troubleshoot) with search and highlighting — every topic has what it does, steps, tips and the common mistake. Plus v2.4 custom cursors and toasts above Settings, v2.3 logo/tooltips/mini player, v2.1 Sound tab and v2.0 themes.</p>
       </section>
       <div class="settings-actions">
         <button id="settingsReset">Reset to defaults</button>
@@ -450,5 +439,5 @@ document.documentElement.setAttribute('data-cursors',_s.cursors===false?'off':'o
   </div>
 </div>
 <script src="lib/ort.min.js"></script>
-<script src="app.js?v=2.4"></script>
+<script src="app.js?v=2.5"></script>
 </body></html>
