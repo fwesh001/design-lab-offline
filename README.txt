@@ -1,4 +1,4 @@
-Design Lab v2.4 — by ZCODE Studio
+Design Lab v2.5 — by ZCODE Studio
 Offline background removal + passport/enlargement finishing for Windows 7.
 
 START (shop PC)
@@ -37,7 +37,7 @@ USE
 - Save Photo as PNG or JPG.
 - Settings (gear in left rail, or Ctrl+,): Dark / Light / Match Windows
   theme, accent colour, interface size, Beginner-mode default,
-  checkerboard toggle, Help & shortcuts, About (licence + Machine ID),
+  checkerboard toggle, Help (9 topics + search), About (licence + Machine ID),
   and USB update steps. Settings save on this desktop automatically.
 
 PASSPORT SHEET
