@@ -1,5 +1,5 @@
 'use strict';
-/* Design Lab v2.7 — offline background removal for Windows 7. MIT. */
+/* Design Lab v2.8 — offline background removal for Windows 7. MIT. */
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- Log tracker ---------- */
@@ -64,6 +64,7 @@ function showApp(lic){
   $('lockScreen').hidden=true;$('app').hidden=false;$('stepsBar').hidden=false;$('adjustBar').hidden=false;
   var days=Math.ceil((lic.expiry-Date.now())/864e5);
   $('licenceBadge').textContent='Licensed · '+days+' day'+(days===1?'':'s')+' left';
+  if(typeof syncPanelResizeAria==='function')syncPanelResizeAria();
 }
 function initLicence(){
   $('machineId').textContent=machineId();
@@ -1445,8 +1446,60 @@ function initComponents(){
 }
 
 
+/* ---------- v2.8 draggable adjustment column ---------- */
+function clampPanelW(w){
+  var cap=Math.min(520,Math.max(260,window.innerWidth-76-360)); /* keep canvas usable at 1024 */
+  return Math.round(Math.max(260,Math.min(cap,w)));
+}
+function syncPanelResizeAria(){
+  var hd=$('panelResize'),pn=$('adjustPanel');if(!hd||!pn)return;
+  hd.setAttribute('aria-valuenow',Math.round(pn.getBoundingClientRect().width));
+}
+function setPanelW(w,save){
+  w=clampPanelW(w);
+  document.documentElement.style.setProperty('--panel-w',w+'px');
+  dlSettings.panelW=w;syncPanelResizeAria();
+  if(save){saveSettings(true);log('panel width='+w)}
+  return w;
+}
+function resetPanelW(){
+  dlSettings.panelW=null;
+  document.documentElement.style.removeProperty('--panel-w');
+  saveSettings(true);syncPanelResizeAria();
+  log('panel width reset');toast('info','Column width reset','Back to the default adjustment column width.');
+}
+function initPanelResize(){
+  var hd=$('panelResize'),pn=$('adjustPanel');if(!hd||!pn)return;
+  syncPanelResizeAria();
+  hd.addEventListener('pointerdown',function(e){
+    if(window.innerWidth<=900)return;
+    e.preventDefault();
+    var startX=e.clientX,startW=pn.getBoundingClientRect().width,moved=false;
+    document.body.classList.add('panel-dragging');
+    try{hd.setPointerCapture(e.pointerId)}catch(err){}
+    function mv(ev){moved=true;setPanelW(startW-(ev.clientX-startX),false)}
+    function up(ev){
+      hd.removeEventListener('pointermove',mv);hd.removeEventListener('pointerup',up);hd.removeEventListener('pointercancel',up);
+      document.body.classList.remove('panel-dragging');
+      if(moved){saveSettings(true);log('panel width='+dlSettings.panelW+' (dragged)')}
+    }
+    hd.addEventListener('pointermove',mv);hd.addEventListener('pointerup',up);hd.addEventListener('pointercancel',up);
+  });
+  hd.addEventListener('dblclick',function(e){e.preventDefault();resetPanelW()});
+  hd.addEventListener('keydown',function(e){
+    var cur=pn.getBoundingClientRect().width,step=e.shiftKey?40:10;
+    if(e.key==='ArrowLeft'){e.preventDefault();setPanelW(cur+step,true)}
+    else if(e.key==='ArrowRight'){e.preventDefault();setPanelW(cur-step,true)}
+    else if(e.key==='Home'){e.preventDefault();resetPanelW()}
+  });
+  window.addEventListener('resize',function(){
+    if(dlSettings.panelW&&window.innerWidth>900)setPanelW(dlSettings.panelW,false);
+    syncPanelResizeAria();
+  });
+}
+
 /* ---------- v2.0 settings: theme/accent/size/checker/help/about/updates ---------- */
-var DL_DEFAULTS={theme:'dark',accent:'green',uiscale:'normal',checker:true,cursors:true,beginner:false,sound:false,soundVol:10,music:false,musicVol:20,musicSource:'builtin',musicFileName:'',muted:false};
+var DL_DEFAULTS={theme:'dark',accent:'green',uiscale:'normal',checker:true,cursors:true,beginner:false,sound:false,soundVol:10,music:false,musicVol:20,musicSource:'builtin',musicFileName:'',muted:false,panelW:null};
 var dlSettings=(function(){
   var out=Object.assign({},DL_DEFAULTS);
   try{var raw=JSON.parse(localStorage.getItem('dl_settings')||'{}');
@@ -1464,6 +1517,9 @@ function applySettings(){
   h.setAttribute('data-theme',resolvedTheme());
   h.setAttribute('data-accent',dlSettings.accent);
   h.setAttribute('data-uiscale',dlSettings.uiscale);
+  if(dlSettings.panelW)h.style.setProperty('--panel-w',clampPanelW(dlSettings.panelW)+'px');
+  else h.style.removeProperty('--panel-w');
+  syncPanelResizeAria();
   /* sync controls */
   Array.prototype.forEach.call(document.querySelectorAll('[data-theme-pick]'),function(b){
     var on=b.getAttribute('data-theme-pick')===dlSettings.theme;
@@ -1554,7 +1610,7 @@ var HELP_TOPICS=[
 {id:'settings',label:'Settings',title:'Settings, sound and licence',key:'Ctrl+,',
  what:'Settings (gear on the left rail, or Ctrl+,) has Appearance, Sound, Help, About and Updates. Changes save automatically on this desktop. About shows your licence days left and Machine ID; Updates explains USB updating.',
  steps:['Appearance: Dark, Light or Match Windows theme, accent colour, interface size, Start in Beginner mode, checkerboard and custom cursors on/off.','Sound: app tones (click, success, error) and background music — built-in loop or your own MP3/WAV file. Everything is off by default; press M to mute. A mini player appears on the dashboard while music plays.','About: check licence expiry and copy the Machine ID when asking ZCODE Studio for a new activation code.','Updates: copy the new folder from USB, replace the old folder in the same location, keep .chrome-profile so licence and settings carry over.'],
- tips:['Sound defaults are quiet (sound 10, music 20). Test buttons in the Sound tab play even while app sounds are off.','A chosen music file must be picked again after restarting the app — that is browser security, not a fault.','Reset to defaults only resets settings. Licence, recipes and photos are not affected.'],
+ tips:['Sound defaults are quiet (sound 10, music 20). Test buttons in the Sound tab play even while app sounds are off.','A chosen music file must be picked again after restarting the app — that is browser security, not a fault.','Drag the left edge of the adjustment column to resize it (260-520px); double-click the edge to reset. The width is remembered on this desktop.','Reset to defaults only resets settings. Licence, recipes and photos are not affected.'],
  mistake:'Replacing the app folder in a different location or deleting .chrome-profile. The licence then looks lost and a new activation code is needed.'},
 {id:'shortcuts',label:'Shortcuts',title:'Keyboard shortcuts',key:'',
  what:'Shortcuts speed up repeated shop work. They work when you are not typing in a box.',
@@ -1750,7 +1806,7 @@ function initSettings(){
 
 /* ---------- Wire UI ---------- */
 function init(){
-  log('Design Lab v2.7 started protocol='+location.protocol);
+  log('Design Lab v2.8 started protocol='+location.protocol);
   log('browser='+navigator.userAgent);
   log('href='+location.href);
   $('diagBtn').onclick=runDiagnostics;
@@ -1766,6 +1822,7 @@ function init(){
     a.download='design-lab-log.txt';a.click();log('log downloaded');
   };
   initLicence();
+  initPanelResize();
   $('openBtn').onclick=function(){$('fileInput').click()};
   $('fileInput').onchange=function(){loadFile(this.files[0])};
   var drop=$('drop');
