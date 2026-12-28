@@ -68,7 +68,7 @@ main{flex:1;display:flex;min-height:0}
 #batchProgress div{animation:none;width:0;transition:width .3s}
 
 /* Right panel */
-.panel{width:302px;flex:none;background:#151d18;border-left:1px solid #2a3830;display:flex;flex-direction:column;min-height:0}
+.panel{position:relative;width:var(--panel-w,302px);flex:none;background:#151d18;border-left:1px solid #2a3830;display:flex;flex-direction:column;min-height:0}
 .aside-scroll{flex:1;overflow-y:auto;padding:12px 12px 4px;min-height:0}
 .card{background:#1b261f;border:1px solid #2a3830;border-radius:12px;margin-bottom:10px;overflow:hidden}
 .card-head{margin:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#8fd8b4;padding:11px 13px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;user-select:none}
@@ -116,7 +116,7 @@ footer kbd{background:#2a3830;border-radius:4px;padding:1px 6px;color:#e8efe9;fo
 
 /* Small / old monitors */
 @media(max-width:1180px){
-  .panel{width:264px}
+  .panel{width:var(--panel-w,264px)}
   .preset{padding:5px 9px;font-size:12px}
   header p{display:none}
   .steps{font-size:12px}.step{padding:5px 10px}
@@ -326,9 +326,9 @@ input[type=range]::-moz-range-track{height:6px;border-radius:99px;background:#2a
 @media(max-width:640px){.settings-modal{flex-direction:column}.settings-tabs{width:auto;flex-direction:row;flex-wrap:wrap;align-items:center}.settings-tabs h2{margin:0 8px 0 0}.settings-tabs .small{display:none}.keys-grid{grid-template-columns:1fr}}
 /* interface size */
 html[data-uiscale="small"] body{font-size:13px}
-html[data-uiscale="small"] .panel{width:272px}html[data-uiscale="small"] .rail{width:66px}
+html[data-uiscale="small"]{--panel-w:272px}html[data-uiscale="small"] .rail{width:66px}
 html[data-uiscale="large"] body{font-size:17px}
-html[data-uiscale="large"] .panel{width:336px}html[data-uiscale="large"] .rail{width:88px}
+html[data-uiscale="large"]{--panel-w:336px}html[data-uiscale="large"] .rail{width:88px}
 html[data-uiscale="large"] button{min-height:46px}html[data-uiscale="large"] .tool{font-size:11px}
 /* light theme */
 html[data-theme="light"] body{background:#f4f1e8;color:#1d2a20}
@@ -573,3 +573,14 @@ html[data-theme="light"] .lightbox{background:#fdfcf7;border-color:#c9d4c6;color
 html[data-theme="light"] .lb-titles span,html[data-theme="light"] .lb-caption{color:#5d7263}
 html[data-theme="light"] .lb-stage{background:repeating-conic-gradient(#e3e8dc 0 25%,#f2f0e6 0 50%) 0 0/18px 18px}
 html[data-theme="light"] .bw-thumbbtn:hover{background:none}
+
+/* v2.8 draggable adjustment column */
+#panelResize{position:absolute;left:-6px;top:0;bottom:0;width:12px;z-index:30;cursor:ew-resize;touch-action:none;display:flex;align-items:center;justify-content:center}
+#panelResize span{width:4px;height:56px;border-radius:99px;background:#3a4d40;transition:background .15s,height .15s}
+#panelResize:hover span,#panelResize:focus-visible span,body.panel-dragging #panelResize span{background:#f5b921;height:84px}
+#panelResize:focus-visible{outline:none}
+body.panel-dragging{cursor:ew-resize!important;user-select:none}
+body.panel-dragging *{cursor:ew-resize!important}
+html[data-theme="light"] #panelResize span{background:#b9c8b4}
+html[data-theme="light"] #panelResize:hover span,html[data-theme="light"] body.panel-dragging #panelResize span{background:#f5b921}
+@media(max-width:900px){#panelResize{display:none}}
