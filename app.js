@@ -1,5 +1,5 @@
 'use strict';
-/* Design Lab v2.6 — offline background removal for Windows 7. MIT. */
+/* Design Lab v2.7 — offline background removal for Windows 7. MIT. */
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- Log tracker ---------- */
@@ -530,9 +530,17 @@ function saveSheet(){
 /* ---------- Batch workflow v1.7: queue, recipe, review, output ----------
    Light on old PCs: thumbs are small data-URLs, full images are loaded one
    at a time and released; only finished bytes are kept for the ZIP. */
+var BATCH_ICONS={
+  preview:'<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>',
+  edit:'<svg viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>',
+  redo:'<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.3M21 3v6h-6"/></svg>',
+  remove:'<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6"/></svg>',
+  ok:'<svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>',
+  flag:'<svg viewBox="0 0 24 24"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>',
+  expand:'<svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>'};
 var batchItems=[],batchRunning=false,batchPaused=false,batchCancel=false,batchSeq=0;
 var batchAvgSec=0,editingBatchId=null;
-/* v2.6 centre progress card state */
+/* v2.7 centre progress card state */
 var batchQueueRef=null,batchStartedAt=0,batchTimer=null,batchMinimised=false,batchStage='Removing background',batchRecipeLabel='';
 var BUILTIN_RECIPES={
   'passport-white':{label:'Passport White',bg:'#ffffff',size:'413x531',feather:-2,bright:100,contrast:100,saturate:100,skin:0,fmt:'jpg',model:'fast'},
@@ -647,14 +655,15 @@ function batchRender(){
     var st=it.flagged&&it.status==='done'?'flagged':it.status;
     var stText=st==='done'?'Done'+(it.seconds?' '+it.seconds.toFixed(1)+'s':'')
       :st==='working'?'Processing':st==='failed'?'Failed':st==='flagged'?'Flagged edge':'Queued';
-    tr.innerHTML='<td>'+(it.thumb?'<img class="bw-thumb" alt="">':'<span class="bw-thumb"></span>')+'</td>'+
+    tr.innerHTML='<td><button class="bw-thumbbtn" data-thumb="1" title="Compare before / after" aria-label="Preview '+it.name.replace(/"/g,'')+'">'+(it.thumb?'<img class="bw-thumb" alt="">':'<span class="bw-thumb"></span>')+'<span class="bw-expand">'+BATCH_ICONS.expand+'</span></button></td>'+
       '<td class="bw-name"></td><td class="bw-recipe"></td>'+
       '<td><input type="number" class="bw-feather" min="-10" max="12" placeholder="—" aria-label="Feather override"></td>'+
       '<td><span class="bw-st '+st+'">'+stText+'</span></td>'+
       '<td><span class="bw-act">'+
-      '<button data-act="preview">Preview</button><button data-act="edit">Edit</button>'+
-      (it.status==='failed'?'<button data-act="retry">Retry</button>':'<button data-act="redo">Redo</button>')+
-      '<button data-act="remove">Remove</button></span></td>';
+      '<button data-act="preview" title="Compare before / after">'+BATCH_ICONS.preview+'Preview</button>'+
+      '<button data-act="edit" title="Open in editor">'+BATCH_ICONS.edit+'Edit</button>'+
+      (it.status==='failed'?'<button data-act="retry" title="Retry this photo">'+BATCH_ICONS.redo+'Retry</button>':'<button data-act="redo" title="Redo this photo">'+BATCH_ICONS.redo+'Redo</button>')+
+      '<button data-act="remove" class="danger-o" title="Remove from queue">'+BATCH_ICONS.remove+'Remove</button></span></td>';
     if(it.thumb)tr.querySelector('img').src=it.thumb;
     tr.querySelector('.bw-name').innerHTML='';
     tr.querySelector('.bw-name').appendChild(document.createTextNode((i+1)+'. '+it.name));
@@ -668,6 +677,7 @@ function batchRender(){
       fIn.value=it.featherOverride;
       log('batch feather override '+it.name+' = '+(it.featherOverride===''?'recipe':it.featherOverride));
     };
+    tr.querySelector('[data-thumb]').addEventListener('click',function(){openLightbox(it)});
     tr.querySelector('.bw-act').addEventListener('click',function(e){
       var b=e.target.closest('[data-act]');if(!b)return;
       batchRowAction(it,b.getAttribute('data-act'));
@@ -697,10 +707,12 @@ function batchRenderReview(){
     card.innerHTML='<div class="bw-ba">'+
       '<figure class="before"><img alt=""><figcaption>Before</figcaption></figure>'+
       '<figure class="after"><img alt=""><figcaption>After</figcaption></figure></div>'+
-      '<footer><b></b><button data-r="ok">OK</button><button data-r="flag" class="warn">Flag</button></footer>';
+      '<footer><b></b><button data-r="ok">'+BATCH_ICONS.ok+'OK</button><button data-r="flag" class="warn">'+BATCH_ICONS.flag+'Flag</button></footer>';
     card.querySelector('.before img').src=it.beforeThumb||it.thumb;
     card.querySelector('.after img').src=it.afterThumb||it.thumb;
     card.querySelector('b').textContent=it.name;
+    card.querySelector('.bw-ba').title='Compare before / after';
+    card.querySelector('.bw-ba').addEventListener('click',function(){openLightbox(it)});
     card.querySelector('footer').addEventListener('click',function(e){
       var b=e.target.closest('[data-r]');if(!b)return;
       it.flagged=b.getAttribute('data-r')==='flag';
@@ -717,13 +729,14 @@ function batchRowAction(it,act){
     it.bytes=it.sheetBytes=it.transparentBytes=null; /* release memory */
     log('batch removed '+it.name);batchRender();toast('info','Removed from queue',it.name);return;
   }
-  if(act==='preview'||act==='edit'){
+  if(act==='preview'){openLightbox(it);return}
+  if(act==='edit'){
     editingBatchId=it.id;
     loadFile(it.file);
     showPanel('fix');
     $('batchEditBackBtn').hidden=false;
-    setStatus((act==='edit'?'Editing ':'Previewing ')+it.name+' — Remove Background, fix, then “Save edit back to batch”.');
-    log('batch '+act+' '+it.name);
+    setStatus('Editing '+it.name+' — Remove Background, fix, then “Save edit back to batch”.');
+    log('batch edit '+it.name);
     return;
   }
   if(act==='redo'||act==='retry'){
@@ -731,6 +744,115 @@ function batchRowAction(it,act){
     it.status='queued';it.flagged=false;it.error='';
     runBatch([it]);
   }
+}
+/* ---------- Batch lightbox v2.7: before/after compare ---------- */
+var lbIndex=-1,lbUrls=[],lbReturnFocus=null;
+function lbRelease(){lbUrls.forEach(function(u){URL.revokeObjectURL(u)});lbUrls=[]}
+function lbSetCompare(v){
+  v=Math.max(0,Math.min(100,+v||0));
+  $('lbBefore').style.clipPath='inset(0 '+(100-v)+'% 0 0)';
+  $('lbHandle').style.left=v+'%';
+  if(document.activeElement!==$('lbCompare'))$('lbCompare').value=v;
+}
+function lbRender(){
+  var it=batchItems[lbIndex];if(!it){closeLightbox();return}
+  lbRelease();
+  var beforeUrl=URL.createObjectURL(it.file);lbUrls.push(beforeUrl);
+  $('lbBefore').src=beforeUrl;
+  var hasAfter=it.status==='done'&&it.bytes;
+  if(hasAfter){
+    var mime=/\.png$/i.test(it.outName||'')?'image/png':'image/jpeg';
+    var afterUrl=URL.createObjectURL(new Blob([it.bytes],{type:mime}));lbUrls.push(afterUrl);
+    $('lbAfter').src=afterUrl;$('lbAfter').hidden=false;
+  }else{$('lbAfter').removeAttribute('src');$('lbAfter').hidden=true}
+  $('lbEmpty').hidden=!!hasAfter;
+  $('lbAfterTag').textContent=hasAfter?'AFTER':'AFTER — not yet';
+  $('lbName').textContent=it.name;
+  $('lbMeta').textContent=(lbIndex+1)+' of '+batchItems.length+
+    (it.recipe?' · '+it.recipe:' · Current settings')+
+    (it.dims?' · '+it.dims:'')+(it.outName?' · '+it.outName:'')+
+    (it.seconds?' · '+it.seconds.toFixed(1)+'s':'');
+  var st=it.flagged&&it.status==='done'?'flagged':it.status;
+  var chip=$('lbStatus');chip.className='bw-st '+st;
+  chip.textContent=st==='done'?'Done':st==='working'?'Processing':st==='failed'?'Failed':st==='flagged'?'Flagged edge':'Queued';
+  $('lbPrev').disabled=lbIndex<=0;
+  $('lbNext').disabled=lbIndex>=batchItems.length-1;
+  $('lbFlag').disabled=it.status!=='done'||batchRunning;
+  $('lbFlag').classList.toggle('on',!!it.flagged);
+  $('lbFlag').querySelector('span').textContent=it.flagged?'Flagged — tap to clear':'Flag edge';
+  $('lbRedo').disabled=batchRunning;
+  $('lbRedo').lastChild.textContent=it.status==='failed'?'Retry this photo':'Redo this photo';
+  $('lbOkNext').disabled=it.status!=='done';
+  lbSetCompare(50);
+}
+function openLightbox(it){
+  var i=batchItems.indexOf(it);if(i<0)return;
+  lbIndex=i;lbReturnFocus=document.activeElement;
+  $('lightboxBackdrop').hidden=false;
+  lbRender();
+  log('batch lightbox open '+it.name);
+  $('lbClose').focus();
+}
+function closeLightbox(){
+  if($('lightboxBackdrop').hidden)return;
+  $('lightboxBackdrop').hidden=true;lbIndex=-1;lbRelease();
+  $('lbBefore').removeAttribute('src');$('lbAfter').removeAttribute('src');
+  if(lbReturnFocus&&lbReturnFocus.focus)lbReturnFocus.focus();
+}
+function lbStep(d){
+  var n=lbIndex+d;
+  if(n<0||n>=batchItems.length)return;
+  lbIndex=n;lbRender();log('batch lightbox '+(d>0?'next ':'prev ')+batchItems[n].name);
+}
+function initLightbox(){
+  $('lbClose').onclick=closeLightbox;
+  $('lightboxBackdrop').addEventListener('pointerdown',function(e){if(e.target===this)closeLightbox()});
+  $('lbPrev').onclick=function(){lbStep(-1)};
+  $('lbNext').onclick=function(){lbStep(1)};
+  $('lbCompare').oninput=function(){lbSetCompare(this.value)};
+  var stage=$('lbStage'),dragging=false;
+  function fromEvent(e){
+    var r=stage.getBoundingClientRect();
+    lbSetCompare((e.clientX-r.left)/r.width*100);
+  }
+  stage.addEventListener('pointerdown',function(e){dragging=true;stage.setPointerCapture(e.pointerId);fromEvent(e)});
+  stage.addEventListener('pointermove',function(e){if(dragging)fromEvent(e)});
+  ['pointerup','pointercancel'].forEach(function(ev){stage.addEventListener(ev,function(){dragging=false})});
+  $('lbEdit').onclick=function(){
+    var it=batchItems[lbIndex];closeLightbox();if(it)batchRowAction(it,'edit');
+  };
+  $('lbFlag').onclick=function(){
+    var it=batchItems[lbIndex];if(!it||it.status!=='done')return;
+    it.flagged=!it.flagged;
+    log('batch review '+it.name+' '+(it.flagged?'FLAGGED':'ok')+' (lightbox)');
+    batchRender();lbRender();
+  };
+  $('lbRedo').onclick=function(){
+    var it=batchItems[lbIndex];closeLightbox();
+    if(it)batchRowAction(it,it.status==='failed'?'retry':'redo');
+  };
+  $('lbOkNext').onclick=function(){
+    var it=batchItems[lbIndex];if(!it)return;
+    if(it.flagged){it.flagged=false;log('batch review '+it.name+' ok (lightbox)');batchRender()}
+    if(lbIndex<batchItems.length-1)lbStep(1);
+    else{closeLightbox();toast('success','Review complete','Download the ZIP when ready.')}
+  };
+  document.addEventListener('keydown',function(e){
+    if($('lightboxBackdrop').hidden)return;
+    var t=e.target,typing=t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT');
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeLightbox()}
+    else if(!typing&&e.key==='ArrowLeft'){e.preventDefault();lbStep(-1)}
+    else if(!typing&&e.key==='ArrowRight'){e.preventDefault();lbStep(1)}
+    else if(e.key==='Tab'){ /* focus trap */
+      var f=Array.prototype.filter.call(
+        document.querySelectorAll('#lightboxBackdrop button, #lightboxBackdrop input'),
+        function(el){return el.offsetParent!==null&&!el.disabled});
+      if(!f.length)return;
+      var i=f.indexOf(document.activeElement);
+      e.preventDefault();
+      f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus();
+    }
+  },true);
 }
 function outputName(it,index,st,suffix,fmt){
   var pattern=$('batchNamePattern').value||'{name}_passport';
@@ -1426,7 +1548,7 @@ var HELP_TOPICS=[
  mistake:'Printing with Fit to page. The sheet shrinks and every passport photo is undersized.'},
 {id:'batch',label:'Batch',title:'Batch — many photos at once',key:'',
  what:'Batch processes a whole queue with the same recipe: background, feather, touch-up, size and format. You review before/after cards, flag bad edges, redo only the flagged ones, then download one ZIP. Passport sheet per person and a transparent PNG copy can be added per photo.',
- steps:['Open Batch from the top bar and click Open Batch Photos; select all the photos.','Choose a Recipe: Current settings, Passport White, Passport Blue, Enlargement, or your own saved recipe. Apply recipe to all.','Click Start Batch in the action bar. Progress shows centre screen (percent, current photo, time left) with Pause, Minimise to corner and Cancel — minimise to keep editing while it runs; tap the corner pill to bring the card back.','Review the before/after cards. Flag bad edges, then Redo flagged reprocesses only those. A corrupt photo is skipped and listed — the rest continue.','Set the filename pattern ({name}, {n}, {size}), tick sheet-per-person or transparent copy if needed, then Download ZIP.'],
+ steps:['Open Batch from the top bar and click Open Batch Photos; select all the photos.','Choose a Recipe: Current settings, Passport White, Passport Blue, Enlargement, or your own saved recipe. Apply recipe to all.','Click Start Batch in the action bar. Progress shows centre screen (percent, current photo, time left) with Pause, Minimise to corner and Cancel — minimise to keep editing while it runs; tap the corner pill to bring the card back.','Review the before/after cards — click a thumbnail or card to open the compare lightbox (drag the gold handle, Flag/Redo/OK-Next there, Edit opens the editor). Flag bad edges, then Redo flagged reprocesses only those. A corrupt photo is skipped and listed — the rest continue.','Set the filename pattern ({name}, {n}, {size}), tick sheet-per-person or transparent copy if needed, then Download ZIP.'],
  tips:['Per-photo feather: type a value in a queue row to override the recipe for that photo only.','Edit on a row opens that photo in the editor; Save edit back to batch returns it to the queue.','Passport sizes auto-centre the face per photo in batch.','Save your shop recipe once (name it, Save recipe) and reuse it every day.'],
  mistake:'Downloading the ZIP before reviewing. Flag and redo bad edges first — the ZIP is made when you click Download ZIP, so fixes are included.'},
 {id:'settings',label:'Settings',title:'Settings, sound and licence',key:'Ctrl+,',
@@ -1628,7 +1750,7 @@ function initSettings(){
 
 /* ---------- Wire UI ---------- */
 function init(){
-  log('Design Lab v2.5 started protocol='+location.protocol);
+  log('Design Lab v2.7 started protocol='+location.protocol);
   log('browser='+navigator.userAgent);
   log('href='+location.href);
   $('diagBtn').onclick=runDiagnostics;
@@ -1686,6 +1808,7 @@ function init(){
   $('batchApplyRecipeBtn').onclick=function(){applyRecipe($('batchRecipeSel').value)};
   $('batchSaveRecipeBtn').onclick=saveRecipe;
   $('batchEditBackBtn').onclick=saveEditBackToBatch;
+  initLightbox();
   ['batchNamePattern','batchRecipeName'].forEach(function(id){
     $(id).addEventListener('focus',function(){this.select()});
   });
