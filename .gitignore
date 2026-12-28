@@ -1,3 +1,5 @@
 activation-private-key.json
 *.zip
 .chrome-profile/
+MicrosoftEdge*.exe
+browser/
