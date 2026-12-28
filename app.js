@@ -1,5 +1,5 @@
 'use strict';
-/* Design Lab v2.9 — offline background removal for Windows 7. MIT. */
+/* Design Lab v2.10 — offline background removal for Windows 7. MIT. */
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- Log tracker ---------- */
@@ -63,11 +63,24 @@ function showApp(lic){
   licenceInfo=lic;
   $('lockScreen').hidden=true;$('app').hidden=false;$('stepsBar').hidden=false;$('adjustBar').hidden=false;
   var days=Math.ceil((lic.expiry-Date.now())/864e5);
-  $('licenceBadge').textContent='Licensed · '+days+' day'+(days===1?'':'s')+' left';
+  var badge=$('licenceBadge');
+  badge.textContent=days<=30?('Licence expires in '+days+' day'+(days===1?'':'s')):('Licensed · '+days+' days left');
+  badge.classList.toggle('warn-badge',days<=30&&days>7);
+  badge.classList.toggle('danger-badge',days<=7);
+  if(days<=30){log('licence expiry warning days='+days);
+    setTimeout(function(){if(typeof toast==='function')toast(days<=7?'error':'info','Licence expires in '+days+' day'+(days===1?'':'s'),'Send this computer\'s ID (Settings → About) to ZCODE Studio for a new code before it runs out.')},600);}
   if(typeof syncPanelResizeAria==='function')syncPanelResizeAria();
+}
+function copyText(text,okTitle){
+  function done(){toast('success',okTitle,'Paste it to ZCODE Studio.');log('copied: '+okTitle)}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,function(){fallback()});
+  else fallback();
+  function fallback(){var t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(e){}document.body.removeChild(t);done()}
 }
 function initLicence(){
   $('machineId').textContent=machineId();
+  if($('copyMachineLockBtn'))$('copyMachineLockBtn').onclick=function(){copyText(machineId(),'Computer ID copied')};
+  if($('copyWhatsLockBtn'))$('copyWhatsLockBtn').onclick=function(){copyText('Hello ZCODE Studio, please send my Design Lab activation code. My computer ID is '+machineId(),'WhatsApp message copied')};
   checkLicence().then(function(lic){
     if(lic)showApp(lic);else{$('lockScreen').hidden=false}
   });
@@ -118,7 +131,9 @@ function loadFile(file){
     undoStack=[];redoStack=[];
     $('empty').hidden=true;$('view').hidden=false;
     $('removeBtn').disabled=false;$('beforeBtn').disabled=false;$('saveBtn').disabled=false;$('sheetBtn').disabled=false;$('autoFaceBtn').disabled=false;setCrop(0.5,0.5,1,false);setViewZoom(1,0,0);
-    setStatus(file.name+' · '+im.naturalWidth+'×'+im.naturalHeight);log('photo loaded '+file.name+' '+im.naturalWidth+'x'+im.naturalHeight);
+    var mp=im.naturalWidth*im.naturalHeight/1e6,mb=(file.size||0)/1048576;
+    setStatus(file.name+' · '+im.naturalWidth+'×'+im.naturalHeight+(mp>12||mb>15?' · very large photo — may be slow on old PCs':''));log('photo loaded '+file.name+' '+im.naturalWidth+'x'+im.naturalHeight+' mp='+mp.toFixed(1)+' mb='+mb.toFixed(1));
+    if(mp>12||mb>15){log('large photo warning mp='+mp.toFixed(1));setTimeout(function(){toast('info','Very large photo',im.naturalWidth+'×'+im.naturalHeight+' — editing may be slow on an old PC. For passport size, Fast model is recommended.')},300)}
     render();updateSizeWarn();
   };
   im.onerror=function(){setStatus('Could not open that image.');toast('error','Could not open photo',file.name);log('photo load FAILED '+file.name)};
@@ -350,7 +365,9 @@ function applyAutoFaceIfPassport(){
 }
 /* ---------- Brush + undo ---------- */
 function pushUndo(){
-  undoStack.push(mask.toDataURL());if(undoStack.length>12)undoStack.shift();
+  var url=mask.toDataURL();undoStack.push(url);
+  var cap=url.length>2e6?4:(url.length>8e5?8:12); /* large masks: fewer undo steps, protect RAM */
+  while(undoStack.length>cap)undoStack.shift();
   redoStack=[];syncUndo();
 }
 function restoreMask(url){
@@ -616,6 +633,20 @@ function thumbOf(source,w,h){
   cv.getContext('2d').drawImage(source,0,0,cv.width,cv.height);
   return cv.toDataURL('image/jpeg',0.72);
 }
+var batchWarnShown=false;
+function batchEstimateMB(){return batchItems.reduce(function(a,it){return a+(it.size||0)},0)/1048576}
+function batchSafetyWarning(queue){
+  var n=(queue||batchItems).length,mb=batchEstimateMB();
+  if(n>30||mb>150)return n+' photos (about '+Math.round(mb)+' MB). On an old Windows 7 PC this can slow down or run out of memory — splitting into two batches of 30 or fewer is safer. Finished photos are held in memory until you download them all as one ZIP file.';
+  return '';
+}
+function updateBatchWarn(){
+  var w=$('batchWarn');if(!w)return;
+  var msg=batchSafetyWarning();
+  w.hidden=!msg;w.textContent=msg?'Large batch warning: '+msg:'';
+  if(msg&&!batchWarnShown){batchWarnShown=true;log('batch large warning count='+batchItems.length+' mb='+Math.round(batchEstimateMB()));toast('info','Large batch',batchItems.length+' photos — on an old PC, split into batches of 30 or fewer.')}
+  if(!msg)batchWarnShown=false;
+}
 function addBatchFiles(files){
   var added=0;
   Array.prototype.forEach.call(files||[],function(f){
@@ -625,7 +656,7 @@ function addBatchFiles(files){
     added++;
   });
   log('batch queued +'+added+' total='+batchItems.length);
-  batchRender();
+  batchRender();updateBatchWarn();
   /* thumbs one at a time, releasing each full image */
   var chain=Promise.resolve();
   batchItems.forEach(function(it){
@@ -696,7 +727,7 @@ function batchRender(){
   $('batchRedoFlaggedBtn').disabled=batchRunning||!c.flagged;
   if($('batchClearBtn'))$('batchClearBtn').disabled=batchRunning||!batchItems.length;
   $('batchRedoFlaggedBtn').textContent='Redo flagged ('+c.flagged+')';
-  batchRenderReview();
+  batchRenderReview();updateBatchWarn();
 }
 function batchRenderReview(){
   var grid=$('batchReview');if(!grid)return;
@@ -989,10 +1020,13 @@ function batchProgressUI(queue){
   renderBatchOverlay();
   batchRender();
 }
-function runBatch(only){
+function runBatch(only,confirmed){
   if(batchRunning)return;
   var queue=only||batchItems.filter(function(it){return it.status==='queued'||it.status==='failed'});
   if(!queue.length){setStatus('No queued photos. Open batch photos first.');return}
+  var warn=!confirmed&&batchSafetyWarning(queue);
+  if(warn){log('batch large confirm shown count='+queue.length);
+    confirmModal('Large batch — continue?',warn,'Start anyway',function(){runBatch(only,true)});return}
   var st=currentSettings();
   if(st.size[0]&&(st.size[0]===413||st.size[0]===600))st.crop={cx:0.5,cy:0.5,zoom:1,auto:true};
   batchRunning=true;batchPaused=false;batchCancel=false;setBusy(true);
@@ -1604,7 +1638,7 @@ var HELP_TOPICS=[
  mistake:'Printing with Fit to page. The sheet shrinks and every passport photo is undersized.'},
 {id:'batch',label:'Batch',title:'Batch — many photos at once',key:'',
  what:'Batch processes a whole queue with the same recipe: background, feather, touch-up, size and format. You review before/after cards, flag bad edges, redo only the flagged ones, then download one ZIP. Passport sheet per person and a transparent PNG copy can be added per photo.',
- steps:['Open Batch from the top bar and click Open Batch Photos; select all the photos.','Choose a Recipe: Current settings, Passport White, Passport Blue, Enlargement, or your own saved recipe. Apply recipe to all.','Click Start Batch in the action bar. Progress shows centre screen (percent, current photo, time left) with Pause, Minimise to corner and Cancel — minimise to keep editing while it runs; tap the corner pill to bring the card back.','Review the before/after cards — click a thumbnail or card to open the compare lightbox (drag the gold handle, Flag/Redo/OK-Next there, Edit opens the editor). Flag bad edges, then Redo flagged reprocesses only those. A corrupt photo is skipped and listed — the rest continue.','Set the filename pattern ({name}, {n}, {size}), tick sheet-per-person or transparent copy if needed, then Download ZIP.'],
+ steps:['Open Batch from the top bar and click Open Batch Photos; select all the photos.','Choose a Recipe: Current settings, Passport White, Passport Blue, Enlargement, or your own saved recipe. Apply recipe to all.','Click Start Batch in the action bar. Progress shows centre screen (percent, current photo, time left) with Pause, Minimise to corner and Cancel — minimise to keep editing while it runs; tap the corner pill to bring the card back.','Review the before/after cards — click a thumbnail or card to open the compare lightbox (drag the gold handle, Flag/Redo/OK-Next there, Edit opens the editor). Flag bad edges, then Redo flagged reprocesses only those. A corrupt photo is skipped and listed — the rest continue.','Set the filename pattern ({name}, {n}, {size}), tick sheet-per-person or transparent copy if needed, then Download ZIP. Over 30 photos (or about 150 MB) the app warns — split into smaller batches on old PCs.'],
  tips:['Per-photo feather: type a value in a queue row to override the recipe for that photo only.','Edit on a row opens that photo in the editor; Save edit back to batch returns it to the queue.','Passport sizes auto-centre the face per photo in batch.','Save your shop recipe once (name it, Save recipe) and reuse it every day.'],
  mistake:'Downloading the ZIP before reviewing. Flag and redo bad edges first — the ZIP is made when you click Download ZIP, so fixes are included.'},
 {id:'settings',label:'Settings',title:'Settings, sound and licence',key:'Ctrl+,',
@@ -1806,7 +1840,7 @@ function initSettings(){
 
 /* ---------- Wire UI ---------- */
 function init(){
-  log('Design Lab v2.9 started protocol='+location.protocol);
+  log('Design Lab v2.10 started protocol='+location.protocol);
   log('browser='+navigator.userAgent);
   log('href='+location.href);
   $('diagBtn').onclick=runDiagnostics;
@@ -1881,7 +1915,8 @@ function init(){
     model=b.getAttribute('data-model');
     Array.prototype.forEach.call($('modelRow').querySelectorAll('.chip'),function(x){x.classList.toggle('sel',x===b)});
     log('model selected='+model+' '+MODELS[model].label);
-    setStatus(model==='quality'?'Quality model selected (25 MB, best for people/passport hair). Click Remove Background.':'Fast model selected. Click Remove Background.');
+    setStatus(model==='quality'?'Quality model selected — slower, best hair, strong PCs. Click Remove Background.':'Fast model selected. Click Remove Background.');
+    if(model==='quality'&&!window._qualityWarned){window._qualityWarned=true;toast('info','Quality is slower','Best hair on people, but needs more RAM. On an old Windows 7 PC, Fast is safer.')}
   });
   $('bgImageBtn').onclick=function(){$('bgImageInput').click()};
   $('bgImageInput').onchange=function(){
@@ -2072,6 +2107,16 @@ function initUI(){
   $('railZoom').onclick=function(){activateZoomTool()};
   $('railUndo').onclick=function(){$('undoBtn').click();uiSync()};
   $('railBatch').onclick=function(){showPanel('batch');$('batchOpenBtn').focus()};
+  /* v2.10 steps open their panel */
+  Array.prototype.forEach.call(document.querySelectorAll('.step'),function(s){
+    s.onclick=function(){var n=+s.getAttribute('data-step');
+      if(n===1)$('fileInput').click();
+      else if(n===2)showPanel('background');
+      else if(n===3)showPanel('fix');
+      else if(n===4)showPanel('size');
+      else if(n===5){if(currentPanel==='batch'){if(!$('batchZipBtn').disabled)downloadBatchZip()}else if(currentPanel==='sheet'){if(!$('saveSheetBtn').disabled)saveSheet()}else if(!$('saveBtn').disabled)save();else setStatus('Open and remove a photo first, then Save.')}
+      log('step clicked '+n);};
+  });
   $('railLog').onclick=function(){$('logPanel').hidden=!$('logPanel').hidden;$('railLog').classList.toggle('sel',!$('logPanel').hidden)};
   $('closeLogBtn').onclick=function(){$('logPanel').hidden=true;$('railLog').classList.remove('sel')};
   $('saveBtn').addEventListener('click',function(){uiSaved=true;setTimeout(uiSync,50)});
