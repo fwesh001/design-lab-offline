@@ -230,7 +230,7 @@ body.beginner .card.pro-only.open{display:none}
 
 /* v1.9 custom components: select, toast, modal, sliders, toggles, tooltips, focus, kbd.
    CSS + tiny JS only — no libraries, Win7/Chrome 109 safe, negligible speed cost. */
-:focus-visible{outline:2px solid #f5b921!important;outline-offset:2px}
+:focus-visible{outline:2px solid #f5b921!important;outline-offset:2px;box-shadow:0 0 0 4px #161006!important}
 kbd{background:#2a3830;border:1px solid #3a4d40;border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:#e8efe9;font-family:inherit;font-size:11px;white-space:nowrap}
 .tool kbd{opacity:.85}
 /* custom select (native select kept hidden as source of truth) */
@@ -603,3 +603,15 @@ button.step.on:hover{background:var(--accent)}
 html[data-theme="light"] .warn-box{background:#fff3d6;color:#6b4a00}
 html[data-theme="light"] button.step:hover{background:#dce8dc}
 html[data-theme="light"] button.step.on:hover{background:var(--accent)}
+
+/* v2.11 audit Batch C polish */
+.mini-stop{width:32px;height:32px;min-height:32px;border-radius:50%;background:transparent;border:1px solid #3a5545;color:#f0b4ac;font-size:11px;padding:0}
+.mini-stop:hover{background:#3a1f1c}
+html[data-theme="light"] .mini-stop{border-color:#c9d4c6;color:#b3261e}
+html[data-theme="light"] .mini-mute{color:#3d5546;border-left-color:#c9d4c6}
+.help-fig{margin:12px 0 0}
+.help-fig img{width:100%;height:auto;display:block;border:1px solid #2a3830;border-radius:12px}
+.help-fig figcaption{font-size:11px;color:#8aa392;margin-top:6px}
+html[data-theme="light"] .help-fig img{border-color:#c9d4c6}
+html[data-theme="light"] .help-fig figcaption{color:#5d7263}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
