@@ -1,5 +1,5 @@
 'use strict';
-/* Design Lab v2.0 — offline background removal for Windows 7. MIT. */
+/* Design Lab v2.1 — offline background removal for Windows 7. MIT. */
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- Log tracker ---------- */
@@ -905,6 +905,126 @@ function zipStore(files){
 
 
 
+
+/* ---------- v2.1 sound: generated tones + ambient loop / own file, off by default ---------- */
+var audioCtx=null,sfxGain=null,musicGain=null,musicTimer=null,musicNodes=[],musicEl=null,musicFileUrl=null,musicPlaying=false,musicPaused=false;
+function ensureAudio(){
+  if(!audioCtx){
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC){log('sound: no AudioContext');return null}
+    audioCtx=new AC();
+    sfxGain=audioCtx.createGain();sfxGain.connect(audioCtx.destination);
+    musicGain=audioCtx.createGain();musicGain.connect(audioCtx.destination);
+    applyVolumes();
+    log('sound ctx created state='+audioCtx.state);
+  }
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  return audioCtx;
+}
+function applyVolumes(){
+  if(sfxGain)sfxGain.gain.value=(dlSettings.muted?0:dlSettings.soundVol/100)*0.9;
+  if(musicGain&&!musicDucked)musicGain.gain.value=dlSettings.muted?0:dlSettings.musicVol/100*0.5;
+  if(musicEl)musicEl.volume=dlSettings.muted?0:dlSettings.musicVol/100;
+}
+var musicDucked=false,duckTimer=null;
+function duckMusic(){
+  if(!musicPlaying||!musicGain)return;
+  musicDucked=true;
+  var base=dlSettings.muted?0:dlSettings.musicVol/100*0.5;
+  musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
+  musicGain.gain.setTargetAtTime(base*0.25,audioCtx.currentTime,0.05);
+  if(musicEl)musicEl.volume=(dlSettings.muted?0:dlSettings.musicVol/100)*0.25;
+  clearTimeout(duckTimer);
+  duckTimer=setTimeout(function(){musicDucked=false;applyVolumes()},1000);
+}
+function tone(freq,dur,type,vol,delay,slideTo){
+  var t=audioCtx.currentTime+(delay||0);
+  var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type=type||'sine';o.frequency.setValueAtTime(freq,t);
+  if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vol,t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g);g.connect(sfxGain);o.start(t);o.stop(t+dur+0.05);
+}
+function playSound(kind,force){
+  if(!force&&(!dlSettings.sound||dlSettings.muted))return;
+  if(dlSettings.muted&&!force)return;
+  if(!ensureAudio())return;
+  if(force&&sfxGain)sfxGain.gain.value=dlSettings.soundVol/100*0.9;
+  if(kind==='click')tone(1150,0.06,'triangle',0.25,0,760);
+  else if(kind==='success'){tone(659,0.16,'sine',0.4,0);tone(880,0.24,'sine',0.4,0.11);duckMusic()}
+  else if(kind==='error'){tone(233,0.22,'sawtooth',0.22,0,155);tone(175,0.28,'sawtooth',0.18,0.13,117);duckMusic()}
+  log('sound '+kind+(force?' (test)':''));
+}
+/* built-in ambient loop: slow Am-F-C-G pads, 3 oscillators per chord, no file */
+var CHORDS=[[220,261.6,329.6],[174.6,220,261.6],[261.6,329.6,392],[196,246.9,293.7]],chordIdx=0;
+function playChord(){
+  if(!audioCtx||!musicPlaying||musicPaused)return;
+  var notes=CHORDS[chordIdx%CHORDS.length];chordIdx++;
+  notes.forEach(function(f,i){
+    var t=audioCtx.currentTime;
+    var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=i===0?'sine':'triangle';o.frequency.value=f;
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(i===0?0.16:0.07,t+1.6);
+    g.gain.setValueAtTime(i===0?0.16:0.07,t+3.2);
+    g.gain.linearRampToValueAtTime(0,t+5.2);
+    o.connect(g);g.connect(musicGain);o.start(t);o.stop(t+5.3);
+    musicNodes.push(o);
+  });
+  musicNodes=musicNodes.slice(-12);
+}
+function syncMusicUI(){
+  var np=$('nowPlaying');if(!np)return;
+  np.hidden=!musicPlaying;
+  $('nowPlayingName').textContent='♪ '+(dlSettings.musicSource==='file'?(dlSettings.musicFileName||'My music file'):'Built-in ambient loop')+(dlSettings.muted?' (muted — M)':'');
+  $('musicPauseBtn').textContent=musicPaused?'Resume':'Pause';
+  var mf=$('musicFileName');
+  if(mf)mf.textContent=dlSettings.musicFileName?dlSettings.musicFileName+(musicFileUrl?'':' — choose again after restart'):'No file chosen';
+  Array.prototype.forEach.call(document.querySelectorAll('[data-music-source]'),function(b){
+    var on=b.getAttribute('data-music-source')===dlSettings.musicSource;
+    b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on?'true':'false');});
+}
+function startMusic(){
+  if(!ensureAudio())return;
+  stopMusic(true);
+  if(dlSettings.musicSource==='file'){
+    if(!musicFileUrl){log('music: no file chosen yet');setStatus('Choose a music file in Settings → Sound first.');syncMusicUI();return}
+    if(!musicEl){musicEl=new Audio();musicEl.loop=true}
+    musicEl.src=musicFileUrl;applyVolumes();
+    var p=musicEl.play();if(p&&p.catch)p.catch(function(e){log('music play failed '+e.message)});
+  }else{
+    chordIdx=0;musicPlaying=true;musicPaused=false;playChord();
+    musicTimer=setInterval(playChord,4200);
+    syncMusicUI();log('music started builtin');return;
+  }
+  musicPlaying=true;musicPaused=false;syncMusicUI();log('music started '+dlSettings.musicSource);
+}
+function stopMusic(quiet){
+  clearInterval(musicTimer);musicTimer=null;
+  musicNodes.forEach(function(o){try{o.stop()}catch(e){}});musicNodes=[];
+  if(musicEl){musicEl.pause()}
+  musicPlaying=false;musicPaused=false;
+  if(!quiet){syncMusicUI();log('music stopped')}
+}
+function pauseMusicToggle(){
+  if(!musicPlaying)return;
+  musicPaused=!musicPaused;
+  if(dlSettings.musicSource==='file'&&musicEl){musicPaused?musicEl.pause():musicEl.play()}
+  else if(audioCtx){
+    if(musicPaused){clearInterval(musicTimer);musicTimer=null;
+      musicNodes.forEach(function(o){try{o.stop()}catch(e){}});musicNodes=[];}
+    else{playChord();musicTimer=setInterval(playChord,4200)}
+  }
+  syncMusicUI();log('music '+(musicPaused?'paused':'resumed'));
+}
+function toggleMute(){
+  dlSettings.muted=!dlSettings.muted;saveSettings();applyVolumes();syncMusicUI();
+  toast('info',dlSettings.muted?'Muted':'Sound on','Press M to '+(dlSettings.muted?'unmute.':'mute.'));
+  log('sound muted='+dlSettings.muted);
+}
+
 /* ---------- v1.9 custom components (CSS + tiny JS, offline, Win7 safe) ---------- */
 function toast(type,title,msg){
   var box=$('toastBox');if(!box)return;
@@ -921,6 +1041,7 @@ function toast(type,title,msg){
   function kill(){if(t.parentNode)t.parentNode.removeChild(t)}
   t.querySelector('.tx').onclick=kill;
   box.appendChild(t);setTimeout(kill,life);
+  if(typeof playSound==='function')playSound(type==='success'?'success':(type==='error'?'error':'click'));
   log('toast '+type+': '+title);
 }
 var modalCb=null,modalReturnFocus=null;
@@ -1049,9 +1170,9 @@ function initComponents(){
 
 
 /* ---------- v2.0 settings: theme/accent/size/checker/help/about/updates ---------- */
-var DL_DEFAULTS={theme:'dark',accent:'green',uiscale:'normal',checker:true,beginner:false};
+var DL_DEFAULTS={theme:'dark',accent:'green',uiscale:'normal',checker:true,beginner:false,sound:false,soundVol:60,music:false,musicVol:35,musicSource:'builtin',musicFileName:'',muted:false};
 var dlSettings=(function(){
-  var out={theme:DL_DEFAULTS.theme,accent:DL_DEFAULTS.accent,uiscale:DL_DEFAULTS.uiscale,checker:true,beginner:false};
+  var out=Object.assign({},DL_DEFAULTS);
   try{var raw=JSON.parse(localStorage.getItem('dl_settings')||'{}');
     for(var k in out)if(raw[k]!==undefined)out[k]=raw[k];}catch(e){}
   return out;
@@ -1080,6 +1201,11 @@ function applySettings(){
     b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on?'true':'false');});
   var sc=$('setChecker');if(sc)sc.checked=!!dlSettings.checker;
   var sb=$('setBeginner');if(sb)sb.checked=!!dlSettings.beginner;
+  var ss=$('setSound');if(ss)ss.checked=!!dlSettings.sound;
+  var sm=$('setMusic');if(sm)sm.checked=!!dlSettings.music;
+  var sv=$('sndVol');if(sv&&+sv.value!==dlSettings.soundVol){sv.value=dlSettings.soundVol;$('sndVolVal').value=dlSettings.soundVol}
+  var mv=$('musVol');if(mv&&+mv.value!==dlSettings.musicVol){mv.value=dlSettings.musicVol;$('musVolVal').value=dlSettings.musicVol}
+  if(typeof syncMusicUI==='function')syncMusicUI();
   if(img)render();
 }
 function saveSettings(quiet){
@@ -1143,10 +1269,56 @@ function initSettings(){
     setMode(this.checked?'beginner':'pro');};
   $('settingsReset').onclick=function(){
     confirmModal('Reset settings?','Theme, accent, interface size and toggles go back to defaults. Licence, recipes and photos are not affected.','Reset',function(){
-      dlSettings={theme:DL_DEFAULTS.theme,accent:DL_DEFAULTS.accent,uiscale:DL_DEFAULTS.uiscale,checker:true,beginner:false};
+      dlSettings=Object.assign({},DL_DEFAULTS);stopMusic();
       saveSettings();applySettings();setMode('pro');
       toast('success','Settings reset','Back to defaults.');log('settings reset to defaults');
     });};
+
+  /* v2.1 sound wiring */
+  $('setSound').onchange=function(){dlSettings.sound=this.checked;saveSettings();log('sound enabled='+this.checked);if(this.checked)playSound('success',true)};
+  $('sndVol').oninput=function(){dlSettings.soundVol=+this.value;$('sndVolVal').value=this.value;saveSettings(true);applyVolumes()};
+  $('musVol').oninput=function(){dlSettings.musicVol=+this.value;$('musVolVal').value=this.value;saveSettings(true);applyVolumes()};
+  $('sndTestClick').onclick=function(){playSound('click',true)};
+  $('sndTestSuccess').onclick=function(){playSound('success',true)};
+  $('sndTestError').onclick=function(){playSound('error',true)};
+  $('setMusic').onchange=function(){
+    dlSettings.music=this.checked;saveSettings();log('music enabled='+this.checked);
+    if(this.checked)startMusic();else stopMusic();
+  };
+  $('musicSourceRow').addEventListener('click',function(e){
+    var b=e.target.closest('[data-music-source]');if(!b)return;
+    dlSettings.musicSource=b.getAttribute('data-music-source');saveSettings();syncMusicUI();
+    log('music source='+dlSettings.musicSource);
+    if(dlSettings.music)startMusic();
+  });
+  $('musicFileBtn').onclick=function(){$('musicFile').click()};
+  $('musicFile').onchange=function(){
+    var f=this.files&&this.files[0];if(!f)return;
+    if(musicFileUrl)URL.revokeObjectURL(musicFileUrl);
+    musicFileUrl=URL.createObjectURL(f);
+    dlSettings.musicFileName=f.name;dlSettings.musicSource='file';saveSettings();syncMusicUI();
+    log('music file chosen '+f.name+' '+f.size+' bytes');
+    toast('success','Music file ready',f.name);
+    if(dlSettings.music)startMusic();
+  };
+  $('musicPauseBtn').onclick=pauseMusicToggle;
+  $('musicStopBtn').onclick=function(){dlSettings.music=false;saveSettings();applySettings();stopMusic()};
+  /* button tap sounds (test buttons play their own tone instead) */
+  document.addEventListener('click',function(e){
+    var b=e.target.closest?e.target.closest('button'):null;
+    if(!b||b.disabled||/^sndTest/.test(b.id))return;
+    playSound('click');
+  });
+  /* persisted music resumes on first interaction (browser autoplay rule) */
+  if(dlSettings.music){
+    var arm=function(){
+      document.removeEventListener('pointerdown',arm);document.removeEventListener('keydown',arm);
+      if(dlSettings.music&&!musicPlaying){log('music resume on first interaction');startMusic()}
+    };
+    document.addEventListener('pointerdown',arm);document.addEventListener('keydown',arm);
+    log('music was on — will resume on first click/key');
+  }
+  syncMusicUI();
   $('settingsLogBtn').onclick=function(){
     closeSettings();$('logPanel').hidden=false;$('railLog').classList.add('sel');};
   $('copyMachineBtn').onclick=function(){
@@ -1172,7 +1344,7 @@ function initSettings(){
 
 /* ---------- Wire UI ---------- */
 function init(){
-  log('Design Lab v2.0 started protocol='+location.protocol);
+  log('Design Lab v2.1 started protocol='+location.protocol);
   log('browser='+navigator.userAgent);
   log('href='+location.href);
   $('diagBtn').onclick=runDiagnostics;
@@ -1450,6 +1622,7 @@ function initUI(){
     else if(k==='b'){$('restoreBtn').click();uiSync()}
     else if(k==='h'){$('brushOffBtn').click();uiSync()}
     else if(k==='z'){$('zoomInBtn').click()}
+    else if(k==='m'){toggleMute()}
   });
   setInterval(uiSync,600);
   uiSync();
