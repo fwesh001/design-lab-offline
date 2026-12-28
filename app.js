@@ -1,6 +1,6 @@
 'use strict';
 /* Design Lab — offline background removal for Windows 7. MIT. */
-var VERSION='2.14'; /* single version source: DOM [data-version], log. Bump with tools/bump-version.mjs (also updates cache-bust queries + README.txt). */
+var VERSION='2.15'; /* single version source: DOM [data-version], log. Bump with tools/bump-version.mjs (also updates cache-bust queries + README.txt). */
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- Log tracker ---------- */
@@ -28,7 +28,7 @@ function runDiagnostics(){
   log('browser='+navigator.userAgent);
   log('ort loaded='+(typeof ort!=='undefined'));
   if(typeof ort!=='undefined')log('ort wasmPaths='+(ort.env.wasm.wasmPaths||'(default)'));
-  return (model==='pro'?Promise.resolve(log('fetch test skipped for Pro (94 MB, state='+proState+')')):fetchTest('model/'+MODELS[model].file))
+  return ((model==='pro'||model==='beta')?Promise.resolve(log('fetch test skipped for '+model+' (optional pack)')):fetchTest('model/'+MODELS[model].file))
     .then(function(){return fetchTest('lib/ort-wasm-simd.wasm')})
     .then(function(){return fetchTest('lib/ort-wasm.wasm')})
     .then(function(){
@@ -113,9 +113,11 @@ var img=null,imgName='photo',mask=null,hasCut=false,showBefore=false,bg='transpa
 var model='people',bgImage=null,bgImageName=''; /* v2.14 People (MODNet) default: faster + cleaner than Objects on people, incl. 2GB shop PC */
 var MODELS={
   people:{file:'modnet.onnx',label:'People (MODNet portrait matting, 25 MB)',short:'People'},
+  peopleplus:{file:'modnet.onnx',label:'People+ (MODNet flip-TTA, cleaner, 2x slower)',short:'People+'},
   objects:{file:'u2netp.onnx',label:'Objects (u2netp, 5 MB)',short:'Objects'},
+  beta:{file:'bilite-dc-w8.onnx',label:'Beta (BiRefNet-Lite int8 384, 47 MB)',short:'Beta'},
   pro:{file:'birefnet-lite-512-fp16.onnx',label:'Pro (BiRefNet-Lite 512, 94 MB)',short:'Pro'}};
-var MODEL_ALIAS={fast:'objects',quality:'people'};
+var MODEL_ALIAS={fast:'objects',quality:'people',people_plus:'peopleplus'};
 function normModel(m){return MODELS[m]?m:(MODEL_ALIAS[m]||'people')}
 var PRO_URL='https://huggingface.co/studioludens/birefnet-lite-512/resolve/main/onnx/model_fp16.onnx';
 var PRO_BYTES=98484532,PRO_CACHE='design-lab-pro-v1',proState='unknown',proBuffer=null,proDownloading=false;
@@ -208,17 +210,118 @@ function proLoadBuffer(){
     proBuffer=ab;return ab;
   });
 }
+
+/* Beta BiRefNet-Lite int8 @384: optional 47MB pack + ORT Web 1.26 in an
+   isolated iframe (beta.html) so the newer runtime can never break the
+   bundled 1.17 runtime used by People/Objects/Pro. Fallback = People. */
+var BETA_URL='https://huggingface.co/pablitoooo/birefnet-lite-onnx-int8/resolve/main/bilite-dc-w8.onnx';
+var BETA_BYTES=47428513,BETA_CACHE='design-lab-beta-v1',betaState='unknown',betaBuffer=null,betaDownloading=false,betaFrame=null,betaReady=null,betaSeq=0,betaPending={};
+function betaStatus(t){var el=$('betaStatus');if(el)el.textContent=t;log('beta: '+t)}
+function betaSetState(st,msg){betaState=st;var btn=$('betaDownloadBtn');
+  if(btn){btn.hidden=(st==='ready'||st==='downloading');btn.textContent=st==='error'?'Retry Beta download · 47 MB':'Download Beta model · 47 MB';}
+  var pr=$('betaProgress');if(pr&&st!=='downloading')pr.hidden=true;
+  if(msg)betaStatus(msg);}
+function betaCacheMatch(){if(!window.caches)return Promise.resolve(null);
+  return caches.open(BETA_CACHE).then(function(c){return c.match(BETA_URL)}).catch(function(){return null});}
+function betaCheck(){return betaCacheMatch().then(function(hit){
+  if(hit){betaSetState('ready','Beta model ready — cached in this browser. Pick Beta, then Remove Background (slow, single photos).');return true}
+  if(location.protocol==='file:'){
+    return fetch(baseUrl()+'model/'+MODELS.beta.file,{method:'HEAD'}).then(function(r){
+      if(r.ok){betaSetState('ready','Beta model ready — found in the app model folder. Pick Beta, then Remove Background (slow, single photos).');return true}
+      betaSetState('missing','Beta pack not installed on this PC. Copy the Beta pack into the app folder, or open the online link to download it.');return false;
+    }).catch(function(){betaSetState('missing','Beta pack not installed on this PC. Copy the Beta pack into the app folder.');return false});
+  }
+  betaSetState('missing','Not downloaded yet. Download once (47 MB), then cached. Experimental on Win 7 / 2 GB — single photos, close Photoshop/Corel first.');
+  return false;});}
+function betaDownload(){
+  if(betaDownloading)return Promise.resolve(false);
+  if(location.protocol==='file:'){betaCheck();toast('info','Beta pack needed offline','Copy the Beta pack into the app folder, then pick Beta again.');return Promise.resolve(false)}
+  betaDownloading=true;betaSetState('downloading');
+  var bar=$('betaProgressBar'),wrap=$('betaProgress');
+  if(wrap)wrap.hidden=false;if(bar)bar.style.width='0%';
+  betaStatus('Downloading Beta model… 0 of 47 MB');log('beta download start '+BETA_URL);
+  return fetch(BETA_URL).then(function(r){
+    if(!r.ok)throw new Error('download HTTP '+r.status);
+    var total=+(r.headers.get('x-linked-size')||r.headers.get('content-length')||BETA_BYTES)||BETA_BYTES;
+    if(!r.body||!r.body.getReader)return r.arrayBuffer().then(function(ab){return {ab:ab,total:total}});
+    var reader=r.body.getReader(),chunks=[],got=0;
+    function pump(){return reader.read().then(function(x){
+      if(x.done){var ab=new Uint8Array(got),off=0;chunks.forEach(function(ch){ab.set(ch,off);off+=ch.length});return {ab:ab.buffer,total:total};}
+      chunks.push(x.value);got+=x.value.length;
+      var pct=Math.min(100,Math.round(got/total*100));
+      if(bar)bar.style.width=pct+'%';
+      betaStatus('Downloading Beta model… '+Math.round(got/1048576)+' of '+Math.round(total/1048576)+' MB ('+pct+'%)');
+      return pump();});}
+    return pump();
+  }).then(function(res){
+    if(res.ab.byteLength<20e6)throw new Error('download too small ('+res.ab.byteLength+' bytes)');
+    betaBuffer=res.ab;
+    var store=window.caches?caches.open(BETA_CACHE).then(function(c){
+      return c.put(BETA_URL,new Response(res.ab.slice(0),{headers:{'Content-Type':'application/octet-stream'}}));
+    }).catch(function(e){log('beta cache put FAILED '+(e&&e.message||e))}):Promise.resolve();
+    return store.then(function(){betaDownloading=false;
+      betaSetState('ready','Beta model ready — cached in this browser. Pick Beta, then Remove Background (slow, single photos).');
+      toast('success','Beta model downloaded','47 MB cached. It will not download again in this browser.');return true;});
+  }).catch(function(e){betaDownloading=false;log('beta download FAILED '+(e&&e.message||e));
+    betaSetState('error','Beta download failed: '+(e&&e.message||e)+' — check internet and retry. People model still works.');
+    toast('error','Beta download failed','Check internet and retry. People model still works.');return false;});
+}
+function betaLoadBuffer(){
+  if(betaBuffer)return Promise.resolve(betaBuffer);
+  return betaCacheMatch().then(function(hit){
+    if(hit)return hit.arrayBuffer();
+    return fetch(baseUrl()+'model/'+MODELS.beta.file).then(function(r){
+      if(!r.ok)throw new Error('Beta model not downloaded yet');return r.arrayBuffer();});
+  }).then(function(ab){
+    if(ab.byteLength<20e6)throw new Error('Beta model file looks incomplete');
+    betaBuffer=ab;return ab;});
+}
+function betaEnsureFrame(){
+  if(betaReady)return betaReady;
+  betaReady=new Promise(function(resolve,reject){
+    var f=document.createElement('iframe');
+    f.style.display='none';f.setAttribute('aria-hidden','true');f.title='Beta model runner';
+    var to=setTimeout(function(){reject(new Error('Beta runner did not start (lib-beta missing?)'))},30000);
+    function onMsg(e){if(e.data&&e.data.type==='beta-ready'){clearTimeout(to);window.removeEventListener('message',onMsg);resolve(f)}}
+    window.addEventListener('message',onMsg);
+    f.src=baseUrl()+'beta.html';document.body.appendChild(f);betaFrame=f;
+  }).catch(function(e){betaReady=null;throw e});
+  return betaReady;
+}
+window.addEventListener('message',function(e){
+  var d=e.data;if(!d||d.type!=='beta-result')return;
+  var p=betaPending[d.id];if(!p)return;delete betaPending[d.id];
+  if(d.error)p.reject(new Error(d.error));else p.resolve(d);
+});
+function betaRun(input,W,H){
+  return Promise.all([betaEnsureFrame(),betaLoadBuffer()]).then(function(r){
+    var frame=r[0],buf=r[1],id=++betaSeq;
+    return new Promise(function(resolve,reject){
+      var to=setTimeout(function(){delete betaPending[id];reject(new Error('Beta timed out after 3 minutes'))},180000);
+      betaPending[id]={resolve:function(d){clearTimeout(to);log('beta run '+d.ms+'ms (load '+d.loadMs+'ms)');resolve(new Float32Array(d.mask))},
+                       reject:function(e){clearTimeout(to);reject(e)}};
+      var sendModel=window._betaModelSent?null:buf.slice(0);
+      window._betaModelSent=true;
+      var inp=input.slice();
+      var transfer=[inp.buffer];if(sendModel)transfer.push(sendModel);
+      frame.contentWindow.postMessage({type:'beta-run',id:id,model:sendModel,input:inp,W:W,H:H},'*',transfer);
+    });
+  });
+}
 function selectModel(m,quiet){
   model=normModel(m);
   Array.prototype.forEach.call($('modelRow').querySelectorAll('[data-model]'),function(x){
     var on=x.getAttribute('data-model')===model;
     x.classList.toggle('sel',on);x.setAttribute('aria-checked',on?'true':'false');
   });
-  var pc=$('proCard');if(pc)pc.classList.toggle('sel',model==='pro');
+  var pc=$('proCard');if(pc)pc.classList.toggle('sel',model==='pro');var bc=$('betaCard');if(bc)bc.classList.toggle('sel',model==='beta');
   log('model selected='+model+' '+MODELS[model].label);
   if(quiet)return;
-  if(model==='people')setStatus('People model selected — default for passport/people. Click Remove Background.');
+  if(model==='people')setStatus('People model selected — fast default for passport/people. Click Remove Background.');
+  else if(model==='peopleplus')setStatus('People+ selected — cleaner edges, about 2× slower. Click Remove Background.');
   else if(model==='objects')setStatus('Objects model selected — products/objects, not people. Click Remove Background.');
+  else if(model==='beta'){setStatus('Beta selected — near-Pro, slow, single photos. Close Photoshop/Corel first. Click Remove Background.');
+    if(betaState!=='ready'&&betaState!=='downloading')betaCheck();}
   else{
     setStatus('Pro model selected — cleanest edges, ~20s/photo, 8 GB RAM +. Click Remove Background.');
     if(navigator.deviceMemory&&navigator.deviceMemory<=4&&!window._proRamWarned){
@@ -440,55 +543,88 @@ function getSession(){
 }
 function aiMaskFor(srcImg){
   var want=model;
-  return aiMaskOnce(srcImg,want).catch(function(e){
-    if(want!=='pro')throw e;
-    /* Pro must never strand the user: fall back to People and say so. */
-    log('PRO FAILED, falling back to People: '+(e&&e.message||e));
+  var run=(want==='peopleplus')?aiMaskPeoplePlus(srcImg):aiMaskOnce(srcImg,want);
+  return run.catch(function(e){
+    if(want!=='pro'&&want!=='beta')throw e;
+    /* Beta/Pro must never strand the user: fall back to People and say so. */
+    log(want.toUpperCase()+' FAILED, falling back to People: '+(e&&e.message||e));
     selectModel('people',true);
-    if(typeof toast==='function')toast('error','Pro failed — used People instead',(e&&e.message||e)+'');
-    setStatus('Pro failed, People model used instead. Fix edges if needed.');
+    if(typeof toast==='function')toast('error',MODELS[want].short+' failed — used People instead',(e&&e.message||e)+'');
+    setStatus(MODELS[want].short+' failed, People model used instead. Fix edges if needed.');
     return aiMaskOnce(srcImg,'people');
   });
 }
-function aiMaskOnce(srcImg,want){
-  var quality=want==='people',pro=want==='pro';
-  /* Objects: u2netp 320x320. People: MODNet portrait matting, aspect kept,
-     long edge 512, dims multiple of 32. Pro: BiRefNet-Lite fixed 512x512. */
+/* People+: MODNet flip-TTA — run normal + mirrored, average the masks.
+   Same 25MB model, ~2x time, cleaner on complex photos, Win7-safe. */
+function aiMaskPeoplePlus(srcImg){
+  var sw=srcImg.naturalWidth||srcImg.width,sh=srcImg.naturalHeight||srcImg.height;
+  var flip=document.createElement('canvas');flip.width=sw;flip.height=sh;
+  var fc=flip.getContext('2d');fc.translate(sw,0);fc.scale(-1,1);fc.drawImage(srcImg,0,0);
+  return aiMaskOnce(srcImg,'people',true).then(function(a){
+    return aiMaskOnce(flip,'people',true).then(function(b){
+      var W=a.width,H=a.height;
+      var ac=a.getContext('2d'),ad=ac.getImageData(0,0,W,H);
+      var bd=b.getContext('2d').getImageData(0,0,W,H).data;
+      for(var y=0;y<H;y++)for(var x=0;x<W;x++){
+        var i=(y*W+x)*4,j=(y*W+(W-1-x))*4;
+        ad.data[i+3]=Math.round((ad.data[i+3]+bd[j+3])/2);
+      }
+      ac.putImageData(ad,0,0);
+      log('AI run peopleplus flip-TTA averaged '+W+'x'+H);
+      var full=document.createElement('canvas');full.width=sw;full.height=sh;
+      var fctx=full.getContext('2d');fctx.imageSmoothingEnabled=true;fctx.drawImage(a,0,0,sw,sh);
+      return full;
+    });
+  });
+}
+function aiMaskOnce(srcImg,want,rawOnly){
+  var quality=want==='people',pro=want==='pro',beta=want==='beta';
+  var sw=srcImg.naturalWidth||srcImg.width,sh=srcImg.naturalHeight||srcImg.height;
+  /* Objects: u2netp 320. People: MODNet aspect kept, long edge 512, /32.
+     Beta: BiRefNet int8 fixed 384. Pro: BiRefNet-Lite fixed 512. */
   var W=320,H=320;
   if(pro){W=512;H=512}
+  else if(beta){W=384;H=384}
   else if(quality){
-    var sc=512/Math.max(srcImg.naturalWidth,srcImg.naturalHeight);
-    W=Math.max(32,Math.round(srcImg.naturalWidth*sc/32)*32);
-    H=Math.max(32,Math.round(srcImg.naturalHeight*sc/32)*32);
+    var sc=512/Math.max(sw,sh);
+    W=Math.max(32,Math.round(sw*sc/32)*32);
+    H=Math.max(32,Math.round(sh*sc/32)*32);
   }
   var cv=document.createElement('canvas');cv.width=W;cv.height=H;
   var c=cv.getContext('2d');c.drawImage(srcImg,0,0,W,H);
   var d=c.getImageData(0,0,W,H).data;
-  var mean=quality?[0.5,0.5,0.5]:[0.485,0.456,0.406],std=quality?[0.5,0.5,0.5]:[0.229,0.224,0.225]; /* pro+objects: ImageNet */
+  var mean=quality?[0.5,0.5,0.5]:[0.485,0.456,0.406],std=quality?[0.5,0.5,0.5]:[0.229,0.224,0.225];
   var input=new Float32Array(3*W*H);
   var max=0,i;for(i=0;i<d.length;i+=4){var m=Math.max(d[i],d[i+1],d[i+2])/255;if(m>max)max=m}
-  if(!max||quality||pro)max=1;
+  if(!max||quality||pro||beta)max=1;
   for(var y=0;y<H;y++)for(var x=0;x<W;x++){
     var p=(y*W+x)*4;
     for(var ch=0;ch<3;ch++)input[ch*W*H+y*W+x]=((d[p+ch]/255/max)-mean[ch])/std[ch];
   }
-  var prevModel=model;model=want;
-  return getSession().then(function(s){
-    model=prevModel;
-    var feeds={};feeds[s.inputNames[0]]=new ort.Tensor('float32',input,[1,3,H,W]);
-    var tRun=Date.now();
-    return s.run(feeds).then(function(out){log('AI run '+want+' '+(Date.now()-tRun)+'ms');return out});
-  },function(e){model=prevModel;throw e}).then(function(out){
-    var o=out[Object.keys(out)[0]].data,mn=1e9,mx=-1e9;
-    if(pro){mn=0;mx=1;for(i=0;i<o.length;i++)o[i]=1/(1+Math.exp(-o[i]))} /* BiRefNet logits -> sigmoid */
+  var runP;
+  if(beta){
+    runP=betaRun(input,W,H).then(function(o){return {data:o}});
+  }else{
+    var prevModel=model;model=want;
+    runP=getSession().then(function(sess){
+      model=prevModel;
+      var feeds={};feeds[sess.inputNames[0]]=new ort.Tensor('float32',input,[1,3,H,W]);
+      var tRun=Date.now();
+      return sess.run(feeds).then(function(out){log('AI run '+want+' '+(Date.now()-tRun)+'ms');return out[Object.keys(out)[0]]});
+    },function(e){model=prevModel;throw e});
+  }
+  return runP.then(function(tensor){
+    var o=tensor.data,mn=1e9,mx=-1e9;
+    if(pro||beta){mn=0;mx=1;for(i=0;i<o.length;i++)o[i]=1/(1+Math.exp(-o[i]))}
     else if(quality){mn=0;mx=1}
     else for(i=0;i<o.length;i++){if(o[i]<mn)mn=o[i];if(o[i]>mx)mx=o[i]}
     var mc=document.createElement('canvas');mc.width=W;mc.height=H;
     var mctx=mc.getContext('2d'),id=mctx.createImageData(W,H);
     for(i=0;i<W*H;i++){var v=Math.round(255*Math.min(1,Math.max(0,(o[i]-mn)/(mx-mn||1))));id.data[i*4]=id.data[i*4+1]=id.data[i*4+2]=255;id.data[i*4+3]=v}
     mctx.putImageData(id,0,0);
-    var full=document.createElement('canvas');full.width=srcImg.naturalWidth;full.height=srcImg.naturalHeight;
-    var fc=full.getContext('2d');fc.imageSmoothingEnabled=true;fc.drawImage(mc,0,0,full.width,full.height);
+    if(rawOnly)return mc;
+    var full=document.createElement('canvas');full.width=sw;full.height=sh;
+    var fctx=full.getContext('2d');fctx.imageSmoothingEnabled=true;fctx.drawImage(mc,0,0,sw,sh);
     return full;
   });
 }
@@ -1765,8 +1901,8 @@ var HELP_TOPICS=[
  mistake:'Opening index.html instead of Start Design Lab.bat. The app opens but Remove Background fails to load the model.'},
 {id:'remove',label:'Remove',title:'Remove background',key:'R',
  what:'One click cuts the person or object out of the photo. The checkerboard means transparent — nothing is there. Then choose the new background in the Background panel: Transparent, White, Blue, Red, your own Colour, or a background Image.',
- steps:['Open the photo.','In the Background panel (top bar), pick the AI model: People (default) for passport/people — it is faster and cleaner than Objects on people, even on the 2 GB shop PC. Objects for products. Pro (BiRefNet, optional 94 MB download) for the cleanest edges on complex photos, 8 GB RAM + only.','Click Remove Background (or press R). First run takes longer while the model loads; after that it is a few seconds per photo.','Choose the background colour or image. Passport work is usually White or Blue.'],
- tips:['Hair looking rough or faded? Make sure People is selected and click Remove Background again — switching model alone does not re-cut the photo. On an 8 GB PC, Pro gives the cleanest edges.','Pro is slow (~20s/photo) and needs 8 GB RAM +. Never use Pro on the 2 GB shop PC — People is the safe default there.','A plain, well-lit original photo always cuts cleaner than a busy background.'],
+ steps:['Open the photo.','In the Background panel (top bar), pick the AI model: People (default, fast) for passport/people. People+ is cleaner on complex photos, about 2× slower, still Win 7. Objects for products. Beta (BiRefNet 384, optional 47 MB) is experimental near-Pro for single photos on the shop PC. Pro (BiRefNet, optional 94 MB download) for the cleanest edges on complex photos, 8 GB RAM + only.','Click Remove Background (or press R). First run takes longer while the model loads; after that it is a few seconds per photo.','Choose the background colour or image. Passport work is usually White or Blue.'],
+ tips:['Hair looking rough or faded? Make sure People is selected and click Remove Background again — switching model alone does not re-cut the photo. On an 8 GB PC, Pro gives the cleanest edges.','Pro is slow (~20s/photo) and needs 8 GB RAM +. Never use Pro on the 2 GB shop PC — People/People+ are safe there. Beta is experimental: single photos, close Photoshop/Corel first.','A plain, well-lit original photo always cuts cleaner than a busy background.'],
  mistake:'Expecting the cut to change when you only switch model. You must click Remove Background again after switching.'},
 {id:'fix',label:'Fix',title:'Fix Edges — feather and brush',key:'E / B',
  what:'Fix Edges cleans the cut line. Feather shrinks or softens the edge; the Eraser removes leftover background bits and the Restore brush brings back parts of the person that were cut away. The ring cursor shows the exact brush size.',
@@ -2060,7 +2196,7 @@ function init(){
   });
   $('bgColor').oninput=function(){bg=this.value;render()};
   $('modelRow').addEventListener('click',function(e){
-    if(e.target.closest('#proDownloadBtn'))return;
+    if(e.target.closest('#proDownloadBtn')||e.target.closest('#betaDownloadBtn'))return;
     var b=e.target.closest('[data-model]');if(!b)return;
     selectModel(b.getAttribute('data-model'));
   });
@@ -2068,6 +2204,10 @@ function init(){
     proDownload().then(function(ok){if(ok)selectModel('pro')});
   };
   selectModel('people',true);
+  if($('betaDownloadBtn'))$('betaDownloadBtn').onclick=function(){
+    betaDownload().then(function(ok){if(ok)selectModel('beta')});
+  };
+  betaCheck();
   proCheck();
   $('bgImageBtn').onclick=function(){$('bgImageInput').click()};
   $('bgImageInput').onchange=function(){

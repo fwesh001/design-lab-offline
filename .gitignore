@@ -5,3 +5,5 @@ MicrosoftEdge*.exe
 browser/
 
 model/birefnet-lite-512-fp16.onnx
+
+model/bilite-dc-w8.onnx
