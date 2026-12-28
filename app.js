@@ -1,5 +1,5 @@
 'use strict';
-/* Design Lab v2.1 — offline background removal for Windows 7. MIT. */
+/* Design Lab v2.2 — offline background removal for Windows 7. MIT. */
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- Log tracker ---------- */
@@ -911,18 +911,26 @@ var audioCtx=null,sfxGain=null,musicGain=null,musicTimer=null,musicNodes=[],musi
 function ensureAudio(){
   if(!audioCtx){
     var AC=window.AudioContext||window.webkitAudioContext;
-    if(!AC){log('sound: no AudioContext');return null}
+    if(!AC){log('sound: no AudioContext in this browser');return null}
     audioCtx=new AC();
     sfxGain=audioCtx.createGain();sfxGain.connect(audioCtx.destination);
     musicGain=audioCtx.createGain();musicGain.connect(audioCtx.destination);
     applyVolumes();
-    log('sound ctx created state='+audioCtx.state);
+    log('sound ctx created state='+audioCtx.state+' sampleRate='+audioCtx.sampleRate);
+    if(audioCtx.addEventListener)audioCtx.addEventListener('statechange',function(){log('sound ctx state='+audioCtx.state)});
   }
-  if(audioCtx.state==='suspended')audioCtx.resume();
+  if(audioCtx.state==='suspended'){
+    var p=audioCtx.resume();
+    if(p&&p.then)p.then(function(){log('sound ctx resumed state='+audioCtx.state)},
+      function(e){log('sound ctx resume failed: '+(e&&e.message))});
+  }
   return audioCtx;
 }
+/* browsers may keep the ctx suspended until a real gesture — retry resume on every tap/key until running */
+document.addEventListener('pointerdown',function(){if(audioCtx&&audioCtx.state==='suspended')ensureAudio()});
+document.addEventListener('keydown',function(){if(audioCtx&&audioCtx.state==='suspended')ensureAudio()});
 function applyVolumes(){
-  if(sfxGain)sfxGain.gain.value=(dlSettings.muted?0:dlSettings.soundVol/100)*0.9;
+  if(sfxGain)sfxGain.gain.value=(dlSettings.muted?0:dlSettings.soundVol/100);
   if(musicGain&&!musicDucked)musicGain.gain.value=dlSettings.muted?0:dlSettings.musicVol/100*0.5;
   if(musicEl)musicEl.volume=dlSettings.muted?0:dlSettings.musicVol/100;
 }
@@ -944,19 +952,25 @@ function tone(freq,dur,type,vol,delay,slideTo){
   if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
   g.gain.setValueAtTime(0,t);
   g.gain.linearRampToValueAtTime(vol,t+0.012);
+  g.gain.setValueAtTime(vol,t+dur*0.45);
   g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
   o.connect(g);g.connect(sfxGain);o.start(t);o.stop(t+dur+0.05);
 }
 function playSound(kind,force){
   if(!force&&(!dlSettings.sound||dlSettings.muted))return;
-  if(dlSettings.muted&&!force)return;
-  if(!ensureAudio())return;
-  if(force&&sfxGain)sfxGain.gain.value=dlSettings.soundVol/100*0.9;
-  if(kind==='click')tone(1150,0.06,'triangle',0.25,0,760);
-  else if(kind==='success'){tone(659,0.16,'sine',0.4,0);tone(880,0.24,'sine',0.4,0.11);duckMusic()}
-  else if(kind==='error'){tone(233,0.22,'sawtooth',0.22,0,155);tone(175,0.28,'sawtooth',0.18,0.13,117);duckMusic()}
-  log('sound '+kind+(force?' (test)':''));
+  if(!ensureAudio()){if(force)soundStatus('No audio support in this browser.');return}
+  /* test buttons always play at the chosen volume, even if sounds are off or muted (M) */
+  if(force&&sfxGain)sfxGain.gain.value=Math.max(dlSettings.soundVol,40)/100;
+  if(kind==='click')tone(1150,0.09,'triangle',0.55,0,760);
+  else if(kind==='success'){tone(659,0.18,'sine',0.7,0);tone(880,0.28,'sine',0.7,0.12);duckMusic()}
+  else if(kind==='error'){tone(233,0.24,'sawtooth',0.42,0,155);tone(175,0.3,'sawtooth',0.36,0.14,117);duckMusic()}
+  log('sound '+kind+(force?' (test)':'')+' ctx='+audioCtx.state+' gain='+sfxGain.gain.value.toFixed(2)+
+      ' vol='+dlSettings.soundVol+' muted='+dlSettings.muted+' soundOn='+dlSettings.sound);
+  if(force)soundStatus('Played '+kind+' test · audio '+audioCtx.state+' · volume '+dlSettings.soundVol+
+    (dlSettings.muted?' · muted with M (test still plays)':'')+
+    (audioCtx.state!=='running'?' · tap again to unlock audio':''));
 }
+function soundStatus(msg){var el=$('sndStatus');if(el)el.textContent=msg;log('sound status: '+msg)}
 /* built-in ambient loop: slow Am-F-C-G pads, 3 oscillators per chord, no file */
 var CHORDS=[[220,261.6,329.6],[174.6,220,261.6],[261.6,329.6,392],[196,246.9,293.7]],chordIdx=0;
 function playChord(){
@@ -1344,7 +1358,7 @@ function initSettings(){
 
 /* ---------- Wire UI ---------- */
 function init(){
-  log('Design Lab v2.1 started protocol='+location.protocol);
+  log('Design Lab v2.2 started protocol='+location.protocol);
   log('browser='+navigator.userAgent);
   log('href='+location.href);
   $('diagBtn').onclick=runDiagnostics;
