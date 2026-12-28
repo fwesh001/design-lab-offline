@@ -88,7 +88,7 @@ document.documentElement.setAttribute('data-cursors',_s.cursors===false?'off':'o
           <thead><tr><th></th><th>Photo</th><th>Recipe</th><th>Feather*</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody id="batchQueueBody"></tbody>
         </table></div>
-        <p class="small">* Feather override for that photo only — leave blank to use the recipe. Preview/Edit opens the photo in the editor.</p>
+        <p class="small">* Feather override for that photo only — leave blank to use the recipe. Click a thumbnail or review card to compare before/after. Edit opens the photo in the editor.</p>
       </div>
       <div class="bw-card">
         <h2>Review <span>before / after — flag bad edges, then redo only flagged</span>
@@ -349,6 +349,33 @@ document.documentElement.setAttribute('data-cursors',_s.cursors===false?'off':'o
     <div class="batch-ov-bar mini"><i id="batchMiniBar"></i></div></div>
   <button id="batchMiniPauseBtn" class="batch-mini-btn solid" title="Pause / resume batch" aria-label="Pause or resume batch"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
   <button id="batchMiniExpandBtn" class="batch-mini-btn" title="Show batch progress" aria-label="Show batch progress"><svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
+</div>
+<div id="lightboxBackdrop" class="lightbox-backdrop" hidden>
+  <div class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lbName">
+    <div class="lb-head">
+      <div class="lb-titles"><b id="lbName">Photo</b><span id="lbMeta"></span></div>
+      <span id="lbStatus" class="bw-st done">Done</span>
+      <button id="lbClose" class="lb-close" aria-label="Close preview" title="Close (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div id="lbStage" class="lb-stage">
+      <img id="lbAfter" class="lb-img after" alt="After background removal">
+      <img id="lbBefore" class="lb-img before" alt="Original photo">
+      <span class="lb-tag before">BEFORE</span><span class="lb-tag after" id="lbAfterTag">AFTER</span>
+      <div id="lbHandle" class="lb-handle" aria-hidden="true"><span>&#8249;&#8250;</span></div>
+      <p id="lbEmpty" class="lb-empty" hidden>Not processed yet — Start Batch or Redo to see the after photo.</p>
+    </div>
+    <input id="lbCompare" type="range" min="0" max="100" value="50" aria-label="Before after compare slider">
+    <p class="lb-caption">Drag the gold handle to compare &middot; &#8592; &#8594; switch photo &middot; Esc closes</p>
+    <div class="lb-actions">
+      <button id="lbPrev" title="Previous photo"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Prev</button>
+      <button id="lbNext" title="Next photo">Next<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <span class="spacer"></span>
+      <button id="lbEdit" class="primary"><svg viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>Edit in editor</button>
+      <button id="lbFlag" class="warn"><svg viewBox="0 0 24 24"><path d="M5 21V4h11l-2 4 2 4H5"/></svg><span>Flag edge</span></button>
+      <button id="lbRedo"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.3M21 3v6h-6"/></svg>Redo this photo</button>
+      <button id="lbOkNext" class="gold"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>OK &middot; Next</button>
+    </div>
+  </div>
 </div>
 <div id="brushRing" class="brush-ring" hidden aria-hidden="true"><span id="brushRingLabel"></span></div>
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
