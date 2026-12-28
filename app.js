@@ -1,5 +1,5 @@
 'use strict';
-/* Design Lab v2.3 — offline background removal for Windows 7. MIT. */
+/* Design Lab v2.6 — offline background removal for Windows 7. MIT. */
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- Log tracker ---------- */
@@ -532,6 +532,8 @@ function saveSheet(){
    at a time and released; only finished bytes are kept for the ZIP. */
 var batchItems=[],batchRunning=false,batchPaused=false,batchCancel=false,batchSeq=0;
 var batchAvgSec=0,editingBatchId=null;
+/* v2.6 centre progress card state */
+var batchQueueRef=null,batchStartedAt=0,batchTimer=null,batchMinimised=false,batchStage='Removing background',batchRecipeLabel='';
 var BUILTIN_RECIPES={
   'passport-white':{label:'Passport White',bg:'#ffffff',size:'413x531',feather:-2,bright:100,contrast:100,saturate:100,skin:0,fmt:'jpg',model:'fast'},
   'passport-blue':{label:'Passport Blue',bg:'#2f6fd0',size:'413x531',feather:-2,bright:100,contrast:100,saturate:100,skin:0,fmt:'jpg',model:'fast'},
@@ -743,10 +745,12 @@ function processBatchItem(it,st,index){
   var t0=Date.now();
   var itemSt={};for(var k in st)itemSt[k]=st[k];
   if(it.featherOverride!=='')itemSt.feather=+it.featherOverride;
+  batchStage='Removing background';renderBatchOverlay();
   return loadImageFile(it.file).then(function(im){
     it.beforeThumb=thumbOf(im,im.naturalWidth,im.naturalHeight);
     it.dims=im.naturalWidth+'×'+im.naturalHeight;
     return aiMaskFor(im).then(function(m){
+      batchStage='Crop & save';renderBatchOverlay();
       itemSt.autoFaceMask=m;
       var out=exportCanvasFor(im,m,itemSt);
       itemSt.autoFaceMask=null;
@@ -782,15 +786,84 @@ function processBatchItem(it,st,index){
     }).catch(function(e){releaseImage(im);throw e});
   });
 }
+function fmtElapsed(ms){
+  var sec=Math.max(0,Math.round(ms/1000));
+  if(sec<60)return sec+'s';
+  return Math.floor(sec/60)+'m '+('0'+(sec%60)).slice(-2)+'s';
+}
+function batchQueueCounts(queue){
+  var c={done:0,failed:0,left:0,working:null};
+  (queue||[]).forEach(function(it){
+    if(it.status==='done')c.done++;
+    else if(it.status==='failed')c.failed++;
+    else{c.left++;if(it.status==='working')c.working=it}
+  });
+  return c;
+}
+function renderBatchOverlay(){
+  var ov=$('batchOverlay'),mini=$('batchMini');
+  if(!ov||!mini)return;
+  if(!batchRunning||!batchQueueRef){ov.hidden=true;mini.hidden=true;document.body.classList.remove('batch-mini-on');return}
+  ov.hidden=batchMinimised;mini.hidden=!batchMinimised;
+  document.body.classList.toggle('batch-mini-on',batchMinimised);
+  var queue=batchQueueRef,total=queue.length,c=batchQueueCounts(queue);
+  var finished=c.done+c.failed,pct=total?Math.round(finished/total*100):0;
+  var etaSec=c.left?Math.max(1,Math.round(c.left*(batchAvgSec||3))):0;
+  var etaText=batchPaused?'Paused — current photo finishes, then waiting'
+    :c.left?'About '+etaSec+' second'+(etaSec===1?'':'s')+' left'+(batchAvgSec?' · '+batchAvgSec.toFixed(1)+'s per photo':'')
+    :'Finishing…';
+  $('batchOvTitle').textContent=batchPaused?'Batch paused':'Processing batch…';
+  $('batchOvSub').textContent=(batchRecipeLabel?batchRecipeLabel+' · ':'')+(model==='quality'?'Quality':'Fast')+' model · keep this PC on';
+  $('batchOvPct').textContent=pct+'%';
+  $('batchOvCount').textContent=finished+' of '+total+' finished';
+  $('batchOvBar').style.width=pct+'%';
+  $('batchOvBarWrap').setAttribute('aria-valuenow',String(pct));
+  $('batchOvMetaLeft').innerHTML='<b>'+finished+'</b> finished';
+  $('batchOvEta').textContent=etaText;
+  var cur=c.working||queue.filter(function(it){return it.status==='queued'})[0]||null;
+  if(cur){
+    var idx=batchItems.indexOf(cur)+1;
+    $('batchNowName').textContent='Now: '+idx+'. '+cur.name;
+    $('batchNowDetail').textContent=(cur.dims?cur.dims+' · ':'')+(cur.status==='working'?batchStage.toLowerCase():'waiting')+' — then review + ZIP';
+    var th=$('batchNowThumb');
+    if(cur.thumb){th.src=cur.thumb;th.hidden=false;$('batchNowPlaceholder').hidden=true}
+    else{th.hidden=true;$('batchNowPlaceholder').hidden=false}
+  }else{
+    $('batchNowName').textContent='Finishing…';$('batchNowDetail').textContent='';
+    $('batchNowThumb').hidden=true;$('batchNowPlaceholder').hidden=false;
+  }
+  $('batchNowStage').textContent=batchStage==='Crop & save'?'Step 2–3 of 3':'Step 1 of 3';
+  $('batchStatDone').textContent=c.done;
+  $('batchStatFailed').textContent=c.failed;
+  $('batchStatLeft').textContent=c.left;
+  $('batchStatElapsed').textContent=fmtElapsed(Date.now()-batchStartedAt);
+  $('batchOvSpin').classList.toggle('paused',batchPaused);
+  $('batchMiniSpin').classList.toggle('paused',batchPaused);
+  $('batchOvPauseBtn').querySelector('span').textContent=batchPaused?'Resume':'Pause';
+  $('batchMiniTitle').textContent=(batchPaused?'Batch paused':'Batch')+' · '+finished+' of '+total;
+  $('batchMiniSub').textContent=(cur?cur.name+' · ':'')+(batchPaused?'paused':'about '+etaSec+'s left');
+  $('batchMiniBar').style.width=pct+'%';
+  $('batchMiniPauseBtn').setAttribute('aria-label',batchPaused?'Resume batch':'Pause batch');
+}
+function toggleBatchPause(){
+  if(!batchRunning)return;
+  batchPaused=!batchPaused;
+  $('batchPauseBtn').textContent=batchPaused?'Resume':'Pause';
+  log('batch '+(batchPaused?'paused':'resumed'));
+  renderBatchOverlay();
+}
+function requestBatchCancel(){
+  if(!batchRunning||batchCancel)return;
+  confirmModal('Cancel batch?','The current photo will finish, then the batch stops. Finished photos stay in the queue.','Cancel batch',function(){
+    batchCancel=true;batchPaused=false;$('batchPauseBtn').textContent='Pause';
+    $('batchStatus').textContent='Cancelling after current photo…';log('batch cancel requested');
+    renderBatchOverlay();
+  });
+}
 function batchProgressUI(queue){
-  var c=batchCounts(),total=batchItems.length;
-  var finished=batchItems.filter(function(it){return it.status==='done'||it.status==='failed'}).length;
-  $('batchBar').style.width=(total?Math.round(finished/total*100):0)+'%';
-  var remaining=queue?queue.filter(function(it){return it.status==='queued'||it.status==='working'}).length:0;
-  $('batchEta').textContent=batchRunning&&remaining
-    ?'ETA ~'+Math.max(1,Math.round(remaining*(batchAvgSec||3)))+'s · '+remaining+' left'+(batchPaused?' · PAUSED':'')
-    :'';
+  var c=batchCounts();
   $('batchStatus').textContent='Batch: '+c.done+' done, '+c.failed+' failed, '+c.queued+' queued'+(c.flagged?', '+c.flagged+' flagged':'')+'.';
+  renderBatchOverlay();
   batchRender();
 }
 function runBatch(only){
@@ -800,9 +873,12 @@ function runBatch(only){
   var st=currentSettings();
   if(st.size[0]&&(st.size[0]===413||st.size[0]===600))st.crop={cx:0.5,cy:0.5,zoom:1,auto:true};
   batchRunning=true;batchPaused=false;batchCancel=false;setBusy(true);
+  batchQueueRef=queue;batchStartedAt=Date.now();batchMinimised=false;batchStage='Removing background';
+  var _r=recipeByKey($('batchRecipeSel').value);batchRecipeLabel=_r?_r.label:'Current settings';
   $('batchPauseBtn').disabled=false;$('batchPauseBtn').textContent='Pause';
   $('batchCancelBtn').disabled=false;$('batchOpenBtn').disabled=true;
-  $('batchProgress').hidden=false;
+  if(batchTimer)clearInterval(batchTimer);
+  batchTimer=setInterval(renderBatchOverlay,500);
   log('batch started count='+queue.length+' recipe='+$('batchRecipeSel').value+' '+settingsSummary(st)+
     ' pattern='+$('batchNamePattern').value+' sheet='+$('batchSheetToggle').checked+' transparent='+$('batchTransparentToggle').checked);
   var idx=0;
@@ -827,9 +903,10 @@ function runBatch(only){
   }
   function finish(){
     batchRunning=false;batchPaused=false;setBusy(false);
-    $('batchPauseBtn').disabled=true;$('batchCancelBtn').disabled=true;$('batchOpenBtn').disabled=false;
+    if(batchTimer){clearInterval(batchTimer);batchTimer=null}
+    batchQueueRef=null;batchMinimised=false;renderBatchOverlay();
+    $('batchPauseBtn').disabled=true;$('batchPauseBtn').textContent='Pause';$('batchCancelBtn').disabled=true;$('batchOpenBtn').disabled=false;
     var c=batchCounts();
-    $('batchEta').textContent='';
     $('batchStatus').textContent='Batch '+(batchCancel?'cancelled':'finished')+': '+c.done+' done, '+c.failed+' failed'+
       (c.done?'. Review below, flag bad edges, then Download ZIP.':'');
     toast(c.failed?'info':'success','Batch '+(batchCancel?'cancelled':'finished'),c.done+' done, '+c.failed+' failed'+(c.flagged?', '+c.flagged+' flagged — redo before ZIP.':'. Review, then Download ZIP.'));
@@ -1349,7 +1426,7 @@ var HELP_TOPICS=[
  mistake:'Printing with Fit to page. The sheet shrinks and every passport photo is undersized.'},
 {id:'batch',label:'Batch',title:'Batch — many photos at once',key:'',
  what:'Batch processes a whole queue with the same recipe: background, feather, touch-up, size and format. You review before/after cards, flag bad edges, redo only the flagged ones, then download one ZIP. Passport sheet per person and a transparent PNG copy can be added per photo.',
- steps:['Open Batch from the top bar and click Open Batch Photos; select all the photos.','Choose a Recipe: Current settings, Passport White, Passport Blue, Enlargement, or your own saved recipe. Apply recipe to all.','Click Start Batch in the action bar. Pause/Resume, Cancel and Retry failed are there too, with progress and time left.','Review the before/after cards. Flag bad edges, then Redo flagged reprocesses only those. A corrupt photo is skipped and listed — the rest continue.','Set the filename pattern ({name}, {n}, {size}), tick sheet-per-person or transparent copy if needed, then Download ZIP.'],
+ steps:['Open Batch from the top bar and click Open Batch Photos; select all the photos.','Choose a Recipe: Current settings, Passport White, Passport Blue, Enlargement, or your own saved recipe. Apply recipe to all.','Click Start Batch in the action bar. Progress shows centre screen (percent, current photo, time left) with Pause, Minimise to corner and Cancel — minimise to keep editing while it runs; tap the corner pill to bring the card back.','Review the before/after cards. Flag bad edges, then Redo flagged reprocesses only those. A corrupt photo is skipped and listed — the rest continue.','Set the filename pattern ({name}, {n}, {size}), tick sheet-per-person or transparent copy if needed, then Download ZIP.'],
  tips:['Per-photo feather: type a value in a queue row to override the recipe for that photo only.','Edit on a row opens that photo in the editor; Save edit back to batch returns it to the queue.','Passport sizes auto-centre the face per photo in batch.','Save your shop recipe once (name it, Save recipe) and reuse it every day.'],
  mistake:'Downloading the ZIP before reviewing. Flag and redo bad edges first — the ZIP is made when you click Download ZIP, so fixes are included.'},
 {id:'settings',label:'Settings',title:'Settings, sound and licence',key:'Ctrl+,',
@@ -1579,17 +1656,13 @@ function init(){
   $('batchOpenBtn').onclick=function(){$('batchInput').click()};
   $('batchInput').onchange=function(){addBatchFiles(this.files);this.value=''};
   $('batchStartBtn').onclick=function(){runBatch()};
-  $('batchPauseBtn').onclick=function(){
-    batchPaused=!batchPaused;
-    this.textContent=batchPaused?'Resume':'Pause';
-    log('batch '+(batchPaused?'paused':'resumed'));
-    $('batchEta').textContent=batchPaused?'PAUSED — current photo finishes, then waiting.':'';
-  };
-  $('batchCancelBtn').onclick=function(){
-    confirmModal('Cancel batch?','The current photo will finish, then the batch stops. Finished photos stay in the queue.','Cancel batch',function(){
-      batchCancel=true;batchPaused=false;$('batchStatus').textContent='Cancelling after current photo…';log('batch cancel requested');
-    });
-  };
+  $('batchPauseBtn').onclick=toggleBatchPause;
+  $('batchOvPauseBtn').onclick=toggleBatchPause;
+  $('batchMiniPauseBtn').onclick=toggleBatchPause;
+  $('batchCancelBtn').onclick=requestBatchCancel;
+  $('batchOvCancelBtn').onclick=requestBatchCancel;
+  $('batchOvMinBtn').onclick=function(){batchMinimised=true;log('batch progress minimised');renderBatchOverlay()};
+  $('batchMiniExpandBtn').onclick=function(){batchMinimised=false;log('batch progress expanded');renderBatchOverlay()};
   $('batchClearBtn').onclick=function(){
     if(batchRunning||!batchItems.length)return;
     confirmModal('Clear queue?','Remove '+batchItems.length+' photo(s) from the batch queue? Downloaded ZIPs are not affected.','Remove all',function(){
