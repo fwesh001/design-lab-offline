@@ -1,5 +1,6 @@
 'use strict';
-/* Design Lab v2.11 — offline background removal for Windows 7. MIT. */
+/* Design Lab — offline background removal for Windows 7. MIT. */
+var VERSION='2.12'; /* single version source: DOM [data-version], log. Bump with tools/bump-version.mjs (also updates cache-bust queries + README.txt). */
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- Log tracker ---------- */
@@ -1842,7 +1843,8 @@ function initSettings(){
 
 /* ---------- Wire UI ---------- */
 function init(){
-  log('Design Lab v2.11 started protocol='+location.protocol);
+  document.querySelectorAll('[data-version]').forEach(function(el){el.textContent='v'+VERSION});
+  log('Design Lab v'+VERSION+' started protocol='+location.protocol);
   log('browser='+navigator.userAgent);
   log('href='+location.href);
   $('diagBtn').onclick=runDiagnostics;
