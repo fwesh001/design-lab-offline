@@ -1,4 +1,4 @@
-Design Lab v2.9 — by ZCODE Studio
+Design Lab v2.10 — by ZCODE Studio
 Offline background removal + passport/enlargement finishing for Windows 7.
 
 START (shop PC)
@@ -54,6 +54,8 @@ BATCH MODE
   listed, the rest continue. Result downloads as one ZIP file.
 
 NOTES
+- Shop safety (v2.10): warns before very large batches/photos,
+  Quality is slower (strong PCs), licence expiry warns at 30/7/1 days.
 - Fully offline. Photos never leave this computer. No account.
 - Activation/settings live in Chrome's site data for this folder.
   Clearing Chrome data may require a new activation code.
