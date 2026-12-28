@@ -2,6 +2,13 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Design Lab — by ZCODE Studio</title>
+<script>/* settings before paint: no theme flash */
+try{var _s=JSON.parse(localStorage.getItem('dl_settings')||'{}');
+var _t=_s.theme||'dark';if(_t==='system')_t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';
+document.documentElement.setAttribute('data-theme',_t);
+document.documentElement.setAttribute('data-accent',_s.accent||'green');
+document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catch(e){}
+</script>
 <link rel="stylesheet" href="style.css">
 </head><body>
 <header>
@@ -53,6 +60,7 @@
     <button class="tool" id="railUndo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M8 6 4 10l4 4"/><path d="M4 10h9a6 6 0 0 1 0 12h-3"/></svg><span>Undo</span><kbd>Ctrl+Z</kbd></button>
     <div class="spacer"></div>
     <button class="tool" id="railBatch" title="Batch mode"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span>Batch</span></button>
+    <button class="tool" id="railSettings" title="Settings (Ctrl+,)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg><span>Settings</span></button>
     <button class="tool" id="railLog" title="Show / hide log"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg><span>Log</span></button>
   </div>
 
@@ -292,7 +300,7 @@
   <span class="step" data-step="5">5 Save</span>
   <span class="spacer"></span>
   <span class="keys"><kbd>R</kbd> Remove <kbd>E</kbd> Eraser <kbd>B</kbd> Restore <kbd>Ctrl+S</kbd> Save <kbd>Ctrl+Z</kbd> Undo</span>
-  <span class="ver">Design Lab v1.9 · ZCODE Studio · offline Win7</span>
+  <span class="ver">Design Lab v2.0 · ZCODE Studio · offline Win7</span>
 </nav>
 <div id="toastBox" class="toast-box" aria-live="polite" aria-atomic="false"></div>
 <div id="modalBackdrop" class="modal-backdrop" hidden>
@@ -302,6 +310,95 @@
     <div class="modal-actions">
       <button id="modalCancel">Cancel <kbd>Esc</kbd></button>
       <button id="modalConfirm" class="danger">Remove</button>
+    </div>
+  </div>
+</div>
+
+<div id="settingsBackdrop" class="modal-backdrop" hidden>
+  <div class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="settings-tabs" role="tablist" aria-label="Settings sections">
+      <h2 id="settingsTitle">Settings</h2>
+      <button class="stab sel" role="tab" aria-selected="true" data-stab="appearance">Appearance</button>
+      <button class="stab" role="tab" aria-selected="false" data-stab="help">Help &amp; shortcuts</button>
+      <button class="stab" role="tab" aria-selected="false" data-stab="about">About</button>
+      <button class="stab" role="tab" aria-selected="false" data-stab="updates">Updates</button>
+      <span class="spacer"></span>
+      <p class="small">Design Lab v2.0<br>by ZCODE Studio</p>
+    </div>
+    <div class="settings-body">
+      <section class="spanel on" data-spanel="appearance" role="tabpanel">
+        <h3>Theme</h3>
+        <div class="theme-row" id="themeRow">
+          <button class="theme-card" data-theme-pick="dark" aria-pressed="true"><span class="theme-prev prev-dark"><i></i><i></i><i></i></span>Dark</button>
+          <button class="theme-card" data-theme-pick="light" aria-pressed="false"><span class="theme-prev prev-light"><i></i><i></i><i></i></span>Light</button>
+          <button class="theme-card" data-theme-pick="system" aria-pressed="false"><span class="theme-prev prev-system"><i></i><i></i><i></i></span>Match Windows</button>
+        </div>
+        <h3>Accent colour</h3>
+        <div class="accent-row" id="accentRow">
+          <button class="accent-dot" data-accent-pick="green" style="background:#0b6b4f" aria-label="Studio Green" aria-pressed="true"></button>
+          <button class="accent-dot" data-accent-pick="gold" style="background:#b57a00" aria-label="Gold" aria-pressed="false"></button>
+          <button class="accent-dot" data-accent-pick="blue" style="background:#2456a6" aria-label="Blue" aria-pressed="false"></button>
+          <button class="accent-dot" data-accent-pick="coral" style="background:#c2412f" aria-label="Coral" aria-pressed="false"></button>
+          <button class="accent-dot" data-accent-pick="purple" style="background:#6d3bbf" aria-label="Purple" aria-pressed="false"></button>
+          <span id="accentName" class="small">Studio Green</span>
+        </div>
+        <h3>Interface size</h3>
+        <div class="row" id="uiscaleRow">
+          <button class="chip" data-uiscale-pick="small" aria-pressed="false">Small</button>
+          <button class="chip sel" data-uiscale-pick="normal" aria-pressed="true">Normal</button>
+          <button class="chip" data-uiscale-pick="large" aria-pressed="false">Large</button>
+        </div>
+        <label class="bw-check"><input type="checkbox" id="setBeginner"> Start in Beginner mode <span class="small">(hides Touch-up &amp; pro panels)</span></label>
+        <label class="bw-check"><input type="checkbox" id="setChecker" checked> Checkerboard for transparent background</label>
+        <p class="small">Changes save automatically on this desktop and apply instantly — no restart.</p>
+      </section>
+      <section class="spanel" data-spanel="help" role="tabpanel">
+        <h3>Keyboard shortcuts</h3>
+        <div class="keys-grid">
+          <span><kbd>O</kbd> Open photo</span><span><kbd>R</kbd> Remove background</span>
+          <span><kbd>E</kbd> Eraser</span><span><kbd>B</kbd> Restore brush</span>
+          <span><kbd>H</kbd> Pan / brush off</span><span><kbd>Z</kbd> Zoom in</span>
+          <span><kbd>Ctrl+S</kbd> Save (photo / sheet / ZIP)</span><span><kbd>Ctrl+Z</kbd> Undo</span>
+          <span><kbd>Ctrl+,</kbd> Settings</span><span><kbd>Esc</kbd> Close dialog</span>
+        </div>
+        <h3>Workflow</h3>
+        <ol class="help-list">
+          <li><b>Open</b> a photo (or pick a preset first: Passport White / Blue / Enlargement).</li>
+          <li><b>Remove</b> background — Fast model for old PCs, Quality for hair on portraits.</li>
+          <li><b>Fix Edges</b> — feather left sharpens, right softens; eraser/restore brush for leftovers.</li>
+          <li><b>Size</b> — passport auto-centres the face; adjust the gold crop box if needed.</li>
+          <li><b>Save</b> at 300 DPI, or make a 4/6/8-up sheet. Many photos? Use <b>Batch</b>.</li>
+        </ol>
+        <h3>Something wrong?</h3>
+        <p class="small">Open the Log, click Run Check, then Copy Log and send it to ZCODE Studio.</p>
+        <button id="settingsLogBtn">Open Log</button>
+      </section>
+      <section class="spanel" data-spanel="about" role="tabpanel">
+        <div class="about-head"><div class="logo">DL</div><div><h3>Design Lab v2.0</h3><p class="small">Passport &amp; enlargement photo finishing, fully offline.<br>Built by <b>ZCODE Studio</b> · studio.zabdiel.tech</p></div></div>
+        <dl class="about-list">
+          <dt>Licence</dt><dd id="aboutLicence">—</dd>
+          <dt>Machine ID</dt><dd><code id="aboutMachine">—</code> <button id="copyMachineBtn" class="chip">Copy</button></dd>
+          <dt>Privacy</dt><dd>Photos never leave this PC. No internet needed after install.</dd>
+          <dt>Models</dt><dd>Fast: u2netp (4 MB) · Quality: MODNet portrait matting (25 MB), bundled.</dd>
+          <dt>Licence of code</dt><dd>MIT open source — github.com/fwesh001/design-lab-offline</dd>
+        </dl>
+      </section>
+      <section class="spanel" data-spanel="updates" role="tabpanel">
+        <h3>Updating via USB</h3>
+        <ol class="help-list">
+          <li>Copy the new <b>Design Lab</b> folder from USB.</li>
+          <li>Replace the old folder <b>in the same location</b> — keep the <code>.chrome-profile</code> folder if asked, so licence &amp; settings carry over.</li>
+          <li>Open with <b>Start Design Lab.bat</b> (never index.html directly) and check the version at the bottom: <b>v2.0</b>.</li>
+        </ol>
+        <p class="small">This PC is offline, so Design Lab cannot check for updates itself. Ask ZCODE Studio for the latest folder. Your activation code, recipes and settings stay on this desktop.</p>
+        <h3>What's new in v2.0</h3>
+        <p class="small">Settings: dark/light/system theme, accent colours, interface size, checkerboard toggle, help, about &amp; update steps. Plus everything from v1.9 custom components, batch workflow and the dynamic action dock.</p>
+      </section>
+      <div class="settings-actions">
+        <button id="settingsReset">Reset to defaults</button>
+        <span class="spacer"></span>
+        <button id="settingsDone" class="primary">Done</button>
+      </div>
     </div>
   </div>
 </div>
