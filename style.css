@@ -484,7 +484,7 @@ html[data-theme="light"] .help-result b{color:var(--accent)}
    Layer: toast 600 > tooltip 500 > confirm 400 > settings 300 > batch card 250 > batch mini 240. */
 .batch-overlay{position:fixed;top:112px;left:76px;right:302px;bottom:46px;z-index:250;background:rgba(5,9,7,.52);display:flex;align-items:center;justify-content:center;padding:18px}
 .batch-overlay[hidden],.batch-mini[hidden]{display:none!important}
-.batch-card{width:min(660px,100%);max-height:100%;overflow-y:auto;background:#151d18;border:1.5px solid #f5b921;border-radius:20px;box-shadow:0 34px 90px rgba(0,0,0,.75),0 0 0 6px rgba(245,185,33,.12);padding:26px 30px 22px;position:relative;scrollbar-width:thin;scrollbar-color:#3a4d40 #121a14}
+.batch-card{width:min(660px,100%);max-height:100%;margin-top:14px;background:#151d18;border:1.5px solid #f5b921;border-radius:20px;box-shadow:0 34px 90px rgba(0,0,0,.75),0 0 0 6px rgba(245,185,33,.12);padding:26px 30px 22px;position:relative;scrollbar-width:thin;scrollbar-color:#3a4d40 #121a14}
 .batch-callout{position:absolute;top:-14px;left:26px;background:#f5b921;color:#161006;font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:5px 13px}
 .batch-ov-head{display:flex;align-items:center;gap:14px}
 .batch-spin{width:46px;height:46px;flex:none;border-radius:50%;border:4px solid #26332a;border-top-color:#f5b921;position:relative;animation:batchSpin 1s linear infinite}

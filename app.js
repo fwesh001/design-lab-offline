@@ -779,7 +779,7 @@ function processBatchItem(it,st,index){
       }else it.transparentBytes=null;
       return Promise.all(jobs).then(function(){
         it.status='done';it.error='';it.seconds=(Date.now()-t0)/1000;
-        batchAvgSec=batchAvgSec?batchAvgSec*0.6+it.seconds*0.4:it.seconds;
+        var _avgSec=Math.min(it.seconds,10);batchAvgSec=batchAvgSec?batchAvgSec*0.6+_avgSec*0.4:_avgSec; /* cap: first photo includes model load */
         log('batch done '+it.name+' -> '+out.width+'x'+out.height+' '+it.outName+' in '+it.seconds.toFixed(1)+'s');
         releaseImage(im);
       });
