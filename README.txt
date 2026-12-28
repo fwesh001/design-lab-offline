@@ -1,4 +1,4 @@
-Design Lab v1.9 — by ZCODE Studio
+Design Lab v2.0 — by ZCODE Studio
 Offline background removal + passport/enlargement finishing for Windows 7.
 
 START (shop PC)
@@ -35,6 +35,10 @@ USE
 - Print Size: Passport 35x45mm or 2x2in, Enlargement 5x7 / 8x10 / 12x16,
   or Custom. Exports are 300 DPI.
 - Save Photo as PNG or JPG.
+- Settings (gear in left rail, or Ctrl+,): Dark / Light / Match Windows
+  theme, accent colour, interface size, Beginner-mode default,
+  checkerboard toggle, Help & shortcuts, About (licence + Machine ID),
+  and USB update steps. Settings save on this desktop automatically.
 
 PASSPORT SHEET
 - Remove background, pick White/Blue background and Passport size,
