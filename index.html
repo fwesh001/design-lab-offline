@@ -300,7 +300,7 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
   <span class="step" data-step="5">5 Save</span>
   <span class="spacer"></span>
   <span class="keys"><kbd>R</kbd> Remove <kbd>E</kbd> Eraser <kbd>B</kbd> Restore <kbd>Ctrl+S</kbd> Save <kbd>Ctrl+Z</kbd> Undo</span>
-  <span class="ver">Design Lab v2.0 · ZCODE Studio · offline Win7</span>
+  <span class="ver">Design Lab v2.1 · ZCODE Studio · offline Win7</span>
 </nav>
 <div id="toastBox" class="toast-box" aria-live="polite" aria-atomic="false"></div>
 <div id="modalBackdrop" class="modal-backdrop" hidden>
@@ -319,11 +319,12 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
     <div class="settings-tabs" role="tablist" aria-label="Settings sections">
       <h2 id="settingsTitle">Settings</h2>
       <button class="stab sel" role="tab" aria-selected="true" data-stab="appearance">Appearance</button>
+      <button class="stab" role="tab" aria-selected="false" data-stab="sound">Sound</button>
       <button class="stab" role="tab" aria-selected="false" data-stab="help">Help &amp; shortcuts</button>
       <button class="stab" role="tab" aria-selected="false" data-stab="about">About</button>
       <button class="stab" role="tab" aria-selected="false" data-stab="updates">Updates</button>
       <span class="spacer"></span>
-      <p class="small">Design Lab v2.0<br>by ZCODE Studio</p>
+      <p class="small">Design Lab v2.1<br>by ZCODE Studio</p>
     </div>
     <div class="settings-body">
       <section class="spanel on" data-spanel="appearance" role="tabpanel">
@@ -352,6 +353,35 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
         <label class="bw-check"><input type="checkbox" id="setChecker" checked> Checkerboard for transparent background</label>
         <p class="small">Changes save automatically on this desktop and apply instantly — no restart.</p>
       </section>
+      <section class="spanel" data-spanel="sound" role="tabpanel">
+        <h3>Feedback sounds</h3>
+        <label class="bw-check"><input type="checkbox" id="setSound"> App sounds <span class="small">(button tap, saved, error — generated tones, ~0 MB)</span></label>
+        <label class="slider">Sound volume <input type="range" id="sndVol" min="0" max="100" value="60"><input type="number" class="num" id="sndVolVal" value="60" min="0" max="100" step="1" aria-label="Type value"></label>
+        <div class="row snd-tests">
+          <button id="sndTestClick">▶ Click <span class="small">button tap</span></button>
+          <button id="sndTestSuccess">▶ Success <span class="small">saved / batch done</span></button>
+          <button id="sndTestError">▶ Error <span class="small">corrupt photo</span></button>
+        </div>
+        <h3>Background music</h3>
+        <label class="bw-check"><input type="checkbox" id="setMusic"> Play background music <span class="small">(off by default)</span></label>
+        <div class="theme-row" id="musicSourceRow">
+          <button class="theme-card sel" data-music-source="builtin" aria-pressed="true"><b>Built-in loop</b><span class="small">calm ambient, generated in the app — no file, no extra RAM</span></button>
+          <button class="theme-card" data-music-source="file" aria-pressed="false"><b>My music file</b><span class="small">MP3 / WAV from this PC, streamed</span></button>
+        </div>
+        <div class="row snd-file">
+          <button id="musicFileBtn">Choose file…</button>
+          <span id="musicFileName" class="small">No file chosen</span>
+          <input type="file" id="musicFile" accept="audio/*,.mp3,.wav,.ogg,.m4a" hidden>
+        </div>
+        <label class="slider">Music volume <input type="range" id="musVol" min="0" max="100" value="35"><input type="number" class="num" id="musVolVal" value="35" min="0" max="100" step="1" aria-label="Type value"></label>
+        <div class="now-playing" id="nowPlaying" hidden>
+          <span id="nowPlayingName">♪ Built-in ambient loop</span>
+          <span class="spacer"></span>
+          <button id="musicPauseBtn" class="chip">Pause</button>
+          <button id="musicStopBtn" class="chip">Stop</button>
+        </div>
+        <p class="small snd-note">Press <kbd>M</kbd> anywhere to mute / unmute everything. Music dips briefly when a success or error sound plays. Tones are generated (~0 MB) and music is streamed, so old shop PCs stay fast. A chosen music file must be picked again after restarting the app (browser security) — everything else is remembered.</p>
+      </section>
       <section class="spanel" data-spanel="help" role="tabpanel">
         <h3>Keyboard shortcuts</h3>
         <div class="keys-grid">
@@ -359,7 +389,7 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
           <span><kbd>E</kbd> Eraser</span><span><kbd>B</kbd> Restore brush</span>
           <span><kbd>H</kbd> Pan / brush off</span><span><kbd>Z</kbd> Zoom in</span>
           <span><kbd>Ctrl+S</kbd> Save (photo / sheet / ZIP)</span><span><kbd>Ctrl+Z</kbd> Undo</span>
-          <span><kbd>Ctrl+,</kbd> Settings</span><span><kbd>Esc</kbd> Close dialog</span>
+          <span><kbd>Ctrl+,</kbd> Settings</span><span><kbd>M</kbd> Mute / unmute sound</span><span><kbd>Esc</kbd> Close dialog</span>
         </div>
         <h3>Workflow</h3>
         <ol class="help-list">
@@ -374,7 +404,7 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
         <button id="settingsLogBtn">Open Log</button>
       </section>
       <section class="spanel" data-spanel="about" role="tabpanel">
-        <div class="about-head"><div class="logo">DL</div><div><h3>Design Lab v2.0</h3><p class="small">Passport &amp; enlargement photo finishing, fully offline.<br>Built by <b>ZCODE Studio</b> · studio.zabdiel.tech</p></div></div>
+        <div class="about-head"><div class="logo">DL</div><div><h3>Design Lab v2.1</h3><p class="small">Passport &amp; enlargement photo finishing, fully offline.<br>Built by <b>ZCODE Studio</b> · studio.zabdiel.tech</p></div></div>
         <dl class="about-list">
           <dt>Licence</dt><dd id="aboutLicence">—</dd>
           <dt>Machine ID</dt><dd><code id="aboutMachine">—</code> <button id="copyMachineBtn" class="chip">Copy</button></dd>
@@ -388,11 +418,11 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
         <ol class="help-list">
           <li>Copy the new <b>Design Lab</b> folder from USB.</li>
           <li>Replace the old folder <b>in the same location</b> — keep the <code>.chrome-profile</code> folder if asked, so licence &amp; settings carry over.</li>
-          <li>Open with <b>Start Design Lab.bat</b> (never index.html directly) and check the version at the bottom: <b>v2.0</b>.</li>
+          <li>Open with <b>Start Design Lab.bat</b> (never index.html directly) and check the version at the bottom: <b>v2.1</b>.</li>
         </ol>
         <p class="small">This PC is offline, so Design Lab cannot check for updates itself. Ask ZCODE Studio for the latest folder. Your activation code, recipes and settings stay on this desktop.</p>
-        <h3>What's new in v2.0</h3>
-        <p class="small">Settings: dark/light/system theme, accent colours, interface size, checkerboard toggle, help, about &amp; update steps. Plus everything from v1.9 custom components, batch workflow and the dynamic action dock.</p>
+        <h3>What's new in v2.1</h3>
+        <p class="small">Settings Sound tab: generated click/success/error tones tied to buttons &amp; toasts, built-in ambient music loop or your own MP3/WAV, volumes, ducking, M to mute — all off by default, ~0 MB. Plus v2.0 settings themes and everything before.</p>
       </section>
       <div class="settings-actions">
         <button id="settingsReset">Reset to defaults</button>
