@@ -1,4 +1,4 @@
-Design Lab v2.5 — by ZCODE Studio
+Design Lab v2.6 — by ZCODE Studio
 Offline background removal + passport/enlargement finishing for Windows 7.
 
 START (shop PC)
@@ -27,6 +27,9 @@ USE
 - Batch: Batch tab -> Open Batch Photos. Pick a Recipe (or Current
   settings), Apply recipe to all, set filename pattern, optional sheet
   per person / transparent copy, Start Batch. Pause/Resume anytime.
+  While it runs, progress shows centre screen (percent, current photo,
+  time left) with Pause / Minimise to corner / Cancel - minimise to
+  keep editing, tap the corner pill to bring the card back.
   Check the Review grid, Flag bad edges, Redo flagged, Retry failed,
   then Download ZIP. Preview/Edit opens one photo in the editor;
   "Save edit back to batch" returns it to the queue.
