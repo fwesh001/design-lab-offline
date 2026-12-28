@@ -1,4 +1,4 @@
-Design Lab v2.14 — by ZCODE Studio
+Design Lab v2.15 — by ZCODE Studio
 Offline background removal + passport/enlargement finishing for Windows 7.
 
 START (shop PC)
@@ -33,12 +33,13 @@ USE
   directly into the small box beside each slider.
 - Open Photo (or drag a photo in) -> Remove Background (key R).
   Keys: E Eraser, B Restore, H Pan, Z Zoom tool (click photo to zoom in, Alt/right-click out), Ctrl+S Save, Ctrl+Z Undo. Custom cursors (gold pointer, brush ring) can be turned off in Settings > Appearance.
-- AI Model (Background panel): People (default - passport/people,
-  best on the shop PC), Objects (products), or Pro (cleanest edges
-  on complex photos, optional 94 MB download, 8 GB RAM + only,
-  ~20 seconds/photo - NOT for the 2 GB shop PC). Switch, then click
-  Remove Background again. Offline Pro: copy
-  birefnet-lite-512-fp16.onnx into the "model" folder.
+- AI Model (Background panel): People (fast default), People+
+  (cleaner on complex photos, about 2x slower, shop-PC safe),
+  Objects (products), Beta (experimental near-Pro, optional 47 MB,
+  single photos - close Photoshop/Corel first), or Pro (cleanest,
+  optional 94 MB, 8 GB RAM + only, NOT for the 2 GB shop PC).
+  Switch, then click Remove Background again. Offline Beta/Pro:
+  copy the pack files into the app folder as instructed.
 - Always open "Start Design Lab.bat", never index.html directly -
   direct opening can ask for a new activation code. If the PC date
   is wrong after a restart (e.g. 2010), fix the Windows date/time;

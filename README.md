@@ -4,9 +4,12 @@ Offline background removal + passport/enlargement photo finishing for
 **Windows 7** shop PCs. By [ZCODE Studio](https://studio.zabdiel.tech).
 
 - One-click AI cutout, fully local — photos never leave the computer.
-  **People** model (MODNet portrait matting, 25 MB, default — tested
-  faster + cleaner than the old Fast on people incl. complex photos,
-  even on the 2 GB shop PC), **Objects** model (u2netp, 5 MB), or
+  **People** model (MODNet, 25 MB, fast default), **People+**
+  (MODNet flip-TTA, cleaner, ~2× slower, Win 7-safe), **Objects**
+  model (u2netp, 5 MB), optional **Beta** model (BiRefNet-Lite
+  int8 @384, 47 MB, MIT, near-Pro experiment for single photos on
+  Win 7/2 GB; ORT Web 1.26 isolated in beta.html iframe, separate
+  Beta pack offline, falls back to People), or
   optional **Pro** model (BiRefNet-Lite 512 fp16, 94 MB one-time
   download from Hugging Face `studioludens/birefnet-lite-512`, MIT,
   cached in Cache Storage; offline Pro pack file in `model/`;
@@ -16,6 +19,9 @@ Offline background removal + passport/enlargement photo finishing for
 - Auto Face Centre passport crop (gold crop box, manual sliders;
   batch auto-centres per photo), zoom/pan canvas (buttons, wheel, drag).
 - CS6-style fixes: feather, eraser + restore brush, undo/redo.
+- People+ + Beta (v2.15): flip-TTA cleaner Win 7 model, Beta
+  BiRefNet-384 int8 optional pack + isolated ORT 1.26 runner.
+  Chrome 109 shop-PC run still to be proven (fallback People).
 - Pro model + licence fixes (v2.14): model cards People/Objects/Pro,
   presets/recipes default People (legacy fast/quality recipe values
   mapped), Pro download progress + cache + fallback, wrong-clock
