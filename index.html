@@ -16,7 +16,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=2.10">
+<link rel="stylesheet" href="style.css?v=2.11">
 </head><body>
 <header>
   <img class="logo" src="logo.svg" alt="Design Lab logo" width="38" height="38">
@@ -149,24 +149,24 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
       <section class="card" data-panel="fix">
         <h3 class="card-head" data-collapse>Fix Edges <span class="chev">▾</span></h3>
         <div class="card-body">
-          <label class="slider">Feather (edge softness) <input type="range" id="feather" min="-10" max="12" value="-2"><input type="number" class="num" id="featherVal" value="-2" min="-10" max="12" step="1" aria-label="Type value"></label>
+          <label class="slider">Feather (edge softness) <input type="range" id="feather" min="-10" max="12" value="-2"><input type="number" class="num" id="featherVal" value="-2" min="-10" max="12" step="1" aria-label="Feather edge softness value"></label>
           <p class="small">Drag left = sharpen / shrink edge (removes faded halo). Drag right = soften edge.</p>
           <div class="row">
             <button id="eraseBtn" class="chip">Eraser</button>
             <button id="restoreBtn" class="chip">Restore</button>
             <button id="brushOffBtn" class="chip sel">Brush Off</button>
           </div>
-          <label class="slider">Brush size <input type="range" id="brushSize" min="4" max="120" value="36"><input type="number" class="num" id="brushSizeVal" value="36" min="4" max="120" step="1" aria-label="Type value"></label>
+          <label class="slider">Brush size <input type="range" id="brushSize" min="4" max="120" value="36"><input type="number" class="num" id="brushSizeVal" value="36" min="4" max="120" step="1" aria-label="Brush size value"></label>
         </div>
       </section>
 
       <section class="card pro-only" data-panel="touchup">
         <h3 class="card-head" data-collapse>Touch-up <span class="chev">▾</span></h3>
         <div class="card-body">
-          <label class="slider">Brightness <input type="range" id="bright" min="50" max="150" value="100"><input type="number" class="num" id="brightVal" value="100" min="50" max="150" step="1" aria-label="Type value"></label>
-          <label class="slider">Contrast <input type="range" id="contrast" min="50" max="150" value="100"><input type="number" class="num" id="contrastVal" value="100" min="50" max="150" step="1" aria-label="Type value"></label>
-          <label class="slider">Colour <input type="range" id="saturate" min="0" max="200" value="100"><input type="number" class="num" id="saturateVal" value="100" min="0" max="200" step="1" aria-label="Type value"></label>
-          <label class="slider">Skin smooth <input type="range" id="skin" min="0" max="60" value="0"><input type="number" class="num" id="skinVal" value="0" min="0" max="60" step="1" aria-label="Type value"></label>
+          <label class="slider">Brightness <input type="range" id="bright" min="50" max="150" value="100"><input type="number" class="num" id="brightVal" value="100" min="50" max="150" step="1" aria-label="Brightness value"></label>
+          <label class="slider">Contrast <input type="range" id="contrast" min="50" max="150" value="100"><input type="number" class="num" id="contrastVal" value="100" min="50" max="150" step="1" aria-label="Contrast value"></label>
+          <label class="slider">Colour <input type="range" id="saturate" min="0" max="200" value="100"><input type="number" class="num" id="saturateVal" value="100" min="0" max="200" step="1" aria-label="Colour value"></label>
+          <label class="slider">Skin smooth <input type="range" id="skin" min="0" max="60" value="0"><input type="number" class="num" id="skinVal" value="0" min="0" max="60" step="1" aria-label="Skin smooth value"></label>
           <button id="resetTouch" class="chip">Reset touch-up</button>
         </div>
       </section>
@@ -198,9 +198,9 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
             <button id="autoFaceBtn" class="chip" disabled>Auto Face Centre</button>
             <button id="cropResetBtn" class="chip">Centre Crop</button>
           </div>
-          <label class="slider">Crop ↔ <input type="range" id="cropX" min="0" max="100" value="50"><input type="number" class="num" id="cropXVal" value="50" min="0" max="100" step="1" aria-label="Type value"></label>
-          <label class="slider">Crop ↕ <input type="range" id="cropY" min="0" max="100" value="50"><input type="number" class="num" id="cropYVal" value="50" min="0" max="100" step="1" aria-label="Type value"></label>
-          <label class="slider">Crop zoom <input type="range" id="cropZoom" min="50" max="300" value="100"><input type="number" class="num" id="cropZoomVal" value="100" min="50" max="300" step="1" aria-label="Type value"></label>
+          <label class="slider">Crop ↔ <input type="range" id="cropX" min="0" max="100" value="50"><input type="number" class="num" id="cropXVal" value="50" min="0" max="100" step="1" aria-label="Crop left-right value"></label>
+          <label class="slider">Crop ↕ <input type="range" id="cropY" min="0" max="100" value="50"><input type="number" class="num" id="cropYVal" value="50" min="0" max="100" step="1" aria-label="Crop up-down value"></label>
+          <label class="slider">Crop zoom <input type="range" id="cropZoom" min="50" max="300" value="100"><input type="number" class="num" id="cropZoomVal" value="100" min="50" max="300" step="1" aria-label="Crop zoom value"></label>
           <p class="small">Gold box on the photo = what will be saved at the print size above. Auto Face works after Remove Background; adjust with sliders if needed. Batch uses Auto Face per photo for passport sizes.</p>
         </div>
       </section>
@@ -309,12 +309,13 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
   <button class="step" data-step="5" title="Save (Ctrl+S)">5 Save</button>
   <span class="spacer"></span>
   <span class="keys"><kbd>R</kbd> Remove <kbd>E</kbd> Eraser <kbd>B</kbd> Restore <kbd>Ctrl+S</kbd> Save <kbd>Ctrl+Z</kbd> Undo</span>
-  <span class="ver">Design Lab v2.10 · ZCODE Studio · offline Win7</span>
+  <span class="ver">Design Lab v2.11 · ZCODE Studio · offline Win7</span>
 </nav>
 <div id="miniPlayer" class="mini-player" hidden>
   <button id="miniPauseBtn" class="mini-pause" aria-label="Pause music" title="Pause / resume music">❚❚</button>
   <div class="mini-track"><b id="miniTrackName">Built-in loop</b><small id="miniTrackState">Playing · tap to pause</small></div>
   <div class="mini-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <button id="miniStopBtn" class="mini-stop" aria-label="Stop music" title="Stop music">■</button>
   <button id="miniMuteBtn" class="mini-mute" title="Mute / unmute (M)">Vol <span id="miniVol">20</span> · M</button>
 </div>
 <div id="batchOverlay" class="batch-overlay" hidden>
@@ -405,7 +406,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
       <button class="stab" role="tab" aria-selected="false" data-stab="about">About</button>
       <button class="stab" role="tab" aria-selected="false" data-stab="updates">Updates</button>
       <span class="spacer"></span>
-      <p class="small">Design Lab v2.10<br>by ZCODE Studio</p>
+      <p class="small">Design Lab v2.11<br>by ZCODE Studio</p>
     </div>
     <div class="settings-body">
       <section class="spanel on" data-spanel="appearance" role="tabpanel">
@@ -417,11 +418,11 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
         </div>
         <h3>Accent colour</h3>
         <div class="accent-row" id="accentRow">
-          <button class="accent-dot" data-accent-pick="green" style="background:#0b6b4f" aria-label="Studio Green" aria-pressed="true"></button>
-          <button class="accent-dot" data-accent-pick="gold" style="background:#b57a00" aria-label="Gold" aria-pressed="false"></button>
-          <button class="accent-dot" data-accent-pick="blue" style="background:#2456a6" aria-label="Blue" aria-pressed="false"></button>
-          <button class="accent-dot" data-accent-pick="coral" style="background:#c2412f" aria-label="Coral" aria-pressed="false"></button>
-          <button class="accent-dot" data-accent-pick="purple" style="background:#6d3bbf" aria-label="Purple" aria-pressed="false"></button>
+          <button class="accent-dot" data-accent-pick="green" style="background:#0b6b4f" aria-label="Studio Green" title="Accent: Studio Green" aria-pressed="true"></button>
+          <button class="accent-dot" data-accent-pick="gold" style="background:#b57a00" aria-label="Gold" title="Accent: Gold" aria-pressed="false"></button>
+          <button class="accent-dot" data-accent-pick="blue" style="background:#2456a6" aria-label="Blue" title="Accent: Blue" aria-pressed="false"></button>
+          <button class="accent-dot" data-accent-pick="coral" style="background:#c2412f" aria-label="Coral" title="Accent: Coral" aria-pressed="false"></button>
+          <button class="accent-dot" data-accent-pick="purple" style="background:#6d3bbf" aria-label="Purple" title="Accent: Purple" aria-pressed="false"></button>
           <span id="accentName" class="small">Studio Green</span>
         </div>
         <h3>Interface size</h3>
@@ -438,7 +439,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
       <section class="spanel" data-spanel="sound" role="tabpanel">
         <h3>Feedback sounds</h3>
         <label class="bw-check"><input type="checkbox" id="setSound"> App sounds <span class="small">(button tap, saved, error — generated tones, ~0 MB)</span></label>
-        <label class="slider">Sound volume <input type="range" id="sndVol" min="0" max="100" value="10"><input type="number" class="num" id="sndVolVal" value="10" min="0" max="100" step="1" aria-label="Type value"></label>
+        <label class="slider">Sound volume <input type="range" id="sndVol" min="0" max="100" value="10"><input type="number" class="num" id="sndVolVal" value="10" min="0" max="100" step="1" aria-label="Sound volume value"></label>
         <div class="row snd-tests">
           <button id="sndTestClick">▶ Click <span class="small">button tap</span></button>
           <button id="sndTestSuccess">▶ Success <span class="small">saved / batch done</span></button>
@@ -456,7 +457,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
           <span id="musicFileName" class="small">No file chosen</span>
           <input type="file" id="musicFile" accept="audio/*,.mp3,.wav,.ogg,.m4a" hidden>
         </div>
-        <label class="slider">Music volume <input type="range" id="musVol" min="0" max="100" value="20"><input type="number" class="num" id="musVolVal" value="20" min="0" max="100" step="1" aria-label="Type value"></label>
+        <label class="slider">Music volume <input type="range" id="musVol" min="0" max="100" value="20"><input type="number" class="num" id="musVolVal" value="20" min="0" max="100" step="1" aria-label="Music volume value"></label>
         <div class="now-playing" id="nowPlaying" hidden>
           <span id="nowPlayingName">♪ Built-in ambient loop</span>
           <span class="spacer"></span>
@@ -476,7 +477,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
         <div class="row" style="margin-top:14px"><button id="settingsLogBtn">Open Log</button></div>
       </section>
       <section class="spanel" data-spanel="about" role="tabpanel">
-        <div class="about-head"><img class="logo" src="logo.svg" alt="Design Lab logo" width="38" height="38"><div><h3>Design Lab v2.10</h3><p class="small">Passport &amp; enlargement photo finishing, fully offline.<br>Built by <b>ZCODE Studio</b> · studio.zabdiel.tech</p></div></div>
+        <div class="about-head"><img class="logo" src="logo.svg" alt="Design Lab logo" width="38" height="38"><div><h3>Design Lab v2.11</h3><p class="small">Passport &amp; enlargement photo finishing, fully offline.<br>Built by <b>ZCODE Studio</b> · studio.zabdiel.tech</p></div></div>
         <dl class="about-list">
           <dt>Licence</dt><dd id="aboutLicence">—</dd>
           <dt>This computer’s ID (Machine ID)</dt><dd><code id="aboutMachine">—</code> <button id="copyMachineBtn" class="chip">Copy</button></dd>
@@ -490,11 +491,11 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
         <ol class="help-list">
           <li>Copy the new <b>Design Lab</b> folder from USB.</li>
           <li>Replace the old folder <b>in the same location</b> — keep the <code>.chrome-profile</code> folder if asked, so licence &amp; settings carry over.</li>
-          <li>Open with <b>Start Design Lab.bat</b> (never index.html directly) and check the version at the bottom: <b>v2.10</b>.</li>
+          <li>Open with <b>Start Design Lab.bat</b> (never index.html directly) and check the version at the bottom: <b>v2.11</b>.</li>
         </ol>
         <p class="small">This PC is offline, so Design Lab cannot check for updates itself. Ask ZCODE Studio for the latest folder. Your activation code, saved settings and preferences stay on this desktop.</p>
-        <h3>What's new in v2.10</h3>
-        <p class="small">Shop safety: warnings before a very large batch (over 30 photos or about 150 MB) or a very large photo can slow an old PC, a slower/strong-PC warning on Quality, licence-expiry warnings at 30/7/1 days, copy buttons on the activation screen, and bottom steps that open their panel. Plus v2.9 easier to read: bigger labels and buttons, plain words (edge softness, saved settings, download all as one ZIP file), and flagged photos now show amber while failed stay red. Plus: drag the left edge of the adjustment column to resize it (260–520px, remembered on this desktop; double-click the edge to reset). Batch rows have icon buttons, and clicking a thumbnail or review card opens a before/after compare lightbox (drag handle, Flag/Redo/OK-Next). Batch progress shows centre screen while a batch runs — big percent, current photo, time left, Pause / Minimise to corner / Cancel; minimise and keep editing, tap the corner pill to bring the card back. Plus v2.5 detailed Help (9 topics + search), v2.4 custom cursors and v2.0 themes.</p>
+        <h3>What's new in v2.11</h3>
+        <p class="small">Polish: pictures in Help topics, music mini-player stays with a Stop button once music has been used, clearer keyboard focus, named slider value boxes for screen readers, reduced-motion respected everywhere, light-theme check pass. Plus shop safety: warnings before a very large batch (over 30 photos or about 150 MB) or a very large photo can slow an old PC, a slower/strong-PC warning on Quality, licence-expiry warnings at 30/7/1 days, copy buttons on the activation screen, and bottom steps that open their panel. Plus v2.9 easier to read: bigger labels and buttons, plain words (edge softness, saved settings, download all as one ZIP file), and flagged photos now show amber while failed stay red. Plus: drag the left edge of the adjustment column to resize it (260–520px, remembered on this desktop; double-click the edge to reset). Batch rows have icon buttons, and clicking a thumbnail or review card opens a before/after compare lightbox (drag handle, Flag/Redo/OK-Next). Batch progress shows centre screen while a batch runs — big percent, current photo, time left, Pause / Minimise to corner / Cancel; minimise and keep editing, tap the corner pill to bring the card back. Plus v2.5 detailed Help (9 topics + search), v2.4 custom cursors and v2.0 themes.</p>
       </section>
       <div class="settings-actions">
         <button id="settingsReset">Reset to defaults</button>
@@ -505,5 +506,5 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
   </div>
 </div>
 <script src="lib/ort.min.js"></script>
-<script src="app.js?v=2.10"></script>
+<script src="app.js?v=2.11"></script>
 </body></html>
