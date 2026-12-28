@@ -619,6 +619,9 @@ html[data-theme="light"] .help-fig figcaption{color:#5d7263}
 /* v2.14 model cards: People default / Objects / Pro BiRefNet */
 .model-card{display:block;width:100%;text-align:left;border:1.5px solid #2a3830;border-radius:14px;padding:12px 13px;margin-bottom:10px;background:#151d18;color:#e8efe9}
 .model-card.sel{border-color:#22a876;background:#12271d}
+.model-card.beta{border-color:#7c5cd6;background:linear-gradient(160deg,#1d1633,#141a17);cursor:default}
+.model-card.beta.sel{border-color:#a78bfa;box-shadow:0 0 0 1.5px #a78bfa inset}
+.model-card.beta .model-meta span{background:#2a2145;color:#d6c9ff}
 .model-card.pro{border-color:#f5b921;background:linear-gradient(160deg,#241c08,#171a10);cursor:default}
 .model-card.pro.sel{border-color:#f5b921;box-shadow:0 0 0 1.5px #f5b921 inset}
 .model-pro-pick{display:block;width:100%;text-align:left;background:transparent;border:0;padding:0;min-height:0;color:inherit}
@@ -637,6 +640,8 @@ html[data-theme="light"] .help-fig figcaption{color:#5d7263}
 .pro-warn{margin-top:2px}
 html[data-theme="light"] .model-card{background:#fff;border-color:#c9d4c6;color:#17231b}
 html[data-theme="light"] .model-card.sel{background:#e7f4ec;border-color:#0b6b4f}
+html[data-theme="light"] .model-card.beta{background:linear-gradient(160deg,#f1ebff,#e9f4ec);border-color:#7c5cd6}
+html[data-theme="light"] .model-card.beta .model-meta span{background:#e3d9ff;color:#432b8f}
 html[data-theme="light"] .model-card.pro{background:linear-gradient(160deg,#fff7dd,#fdf3d0);border-color:#d99e12}
 html[data-theme="light"] .model-desc{color:#5d7263}
 html[data-theme="light"] .model-meta span{background:#eef3ee;color:#3d5546}

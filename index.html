@@ -16,7 +16,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=2.14">
+<link rel="stylesheet" href="style.css?v=2.15">
 </head><body>
 <header>
   <img class="logo" src="logo.svg" alt="Design Lab logo" width="38" height="38">
@@ -129,11 +129,26 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
               <span class="model-desc">Best for passport &amp; people photos. Clean hair edges, works on the shop PC.</span>
               <span class="model-meta"><span>MODNet</span><span>25 MB · included</span><span>Win 7 · 2 GB RAM</span><span>~2s / photo</span></span>
             </button>
+            <button type="button" data-model="peopleplus" class="model-card" role="radio" aria-checked="false">
+              <span class="model-head">People+ <span class="model-pill">CLEANER</span></span>
+              <span class="model-desc">Same People model run twice (normal + mirrored) and averaged. Cleaner edges on complex photos, about 2× slower.</span>
+              <span class="model-meta"><span>MODNet ×2</span><span>included</span><span>Win 7 · 2 GB RAM</span><span>~4s / photo</span></span>
+            </button>
             <button type="button" data-model="objects" class="model-card" role="radio" aria-checked="false">
               <span class="model-head">Objects</span>
               <span class="model-desc">Products, shoes, bags — anything that is not a person.</span>
               <span class="model-meta"><span>U2Net lite</span><span>5 MB · included</span><span>Win 7 · 2 GB RAM</span></span>
             </button>
+            <div class="model-card beta" id="betaCard">
+              <button type="button" data-model="beta" class="model-pro-pick" role="radio" aria-checked="false">
+                <span class="model-head">Beta · BiRefNet 384 <span class="model-pill gold">BETA</span></span>
+                <span class="model-desc">Near-Pro quality at a smaller size for the Win 7 shop PC. Experimental — single photos, close Photoshop/Corel first.</span>
+                <span class="model-meta"><span>BiRefNet-Lite int8 384</span><span>47 MB download</span><span>Win 7 · 2 GB RAM</span><span>slow / photo</span></span>
+              </button>
+              <button type="button" id="betaDownloadBtn" class="gold pro-dl">Download Beta model · 47 MB</button>
+              <div id="betaProgress" class="pro-progress" hidden><div id="betaProgressBar"></div></div>
+              <p id="betaStatus" class="small pro-status">Not downloaded yet. Online: downloads once, then cached. Offline: copy the Beta pack into the app folder. If Beta fails, People is used instead.</p>
+            </div>
             <div class="model-card pro" id="proCard">
               <button type="button" data-model="pro" class="model-pro-pick" role="radio" aria-checked="false">
                 <span class="model-head">Pro · BiRefNet <span class="model-pill gold">OPTIONAL</span></span>
@@ -145,7 +160,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
               <p id="proStatus" class="small pro-status">Not downloaded yet. Online: downloads once, then cached in this browser. Offline: copy the Pro pack file into the app <b>model</b> folder.</p>
             </div>
           </div>
-          <p class="warn-box pro-warn"><b>Pro is not for the 2 GB shop PC.</b> It needs 8 GB RAM or more and can freeze a small PC — People stays the safe default there. If Pro fails on a photo, Design Lab falls back to People automatically. Remove Background again after switching model.</p>
+          <p class="warn-box pro-warn"><b>Pro is not for the 2 GB shop PC.</b> It needs 8 GB RAM or more and can freeze a small PC — People stays the safe default there. People+ is the cleaner Win 7 option; Beta is experimental near-Pro for single photos. If Beta/Pro fails, Design Lab falls back to People automatically. Remove Background again after switching model.</p>
         </div>
       </section>
 
@@ -501,7 +516,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
           <dt>Licence</dt><dd id="aboutLicence">—</dd>
           <dt>This computer’s ID (Machine ID)</dt><dd><code id="aboutMachine">—</code> <button id="copyMachineBtn" class="chip">Copy</button></dd>
           <dt>Privacy</dt><dd>Photos never leave this PC. No internet needed after install.</dd>
-          <dt>Models</dt><dd>People: MODNet portrait matting (25 MB, default) · Objects: u2netp (5 MB), bundled. Pro: BiRefNet-Lite 512 (94 MB, optional download, 8 GB RAM +).</dd>
+          <dt>Models</dt><dd>People: MODNet portrait matting (25 MB, default) · People+: MODNet flip-TTA, cleaner, 2× slower · Objects: u2netp (5 MB), bundled. Beta: BiRefNet-Lite int8 384 (47 MB optional, Win 7 experiment). Pro: BiRefNet-Lite 512 (94 MB, optional download, 8 GB RAM +).</dd>
           <dt>Licence of code</dt><dd>MIT open source — github.com/fwesh001/design-lab-offline</dd>
         </dl>
       </section>
@@ -514,7 +529,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
         </ol>
         <p class="small">This PC is offline, so Design Lab cannot check for updates itself. Ask ZCODE Studio for the latest folder. Your activation code, saved settings and preferences stay on this desktop.</p>
         <h3>What's new in <span data-version></span></h3>
-        <p class="small">Pro model + shop fixes: People (MODNet) is now the default model — tested faster and cleaner than the old Fast on people, including complex photos; Objects is for products. Optional Pro model (BiRefNet-Lite 512, 94 MB one-time download, cached in the browser; offline Pro pack file) gives the cleanest edges on complex photos for 8 GB PCs (~20s/photo, never the 2 GB shop PC) and falls back to People if it fails. A wrong PC clock after restart no longer locks out a valid licence, and opening index.html directly now warns it can ask for a new code. Plus maintainability (audit Batch D): one version number everywhere, automated smoke tests and structure docs for safer updates — no behaviour change. Plus polish: pictures in Help topics, music mini-player stays with a Stop button once music has been used, clearer keyboard focus, named slider value boxes for screen readers, reduced-motion respected everywhere, light-theme check pass. Plus shop safety: warnings before a very large batch (over 30 photos or about 150 MB) or a very large photo can slow an old PC, a slower/strong-PC warning on Quality, licence-expiry warnings at 30/7/1 days, copy buttons on the activation screen, and bottom steps that open their panel. Plus v2.9 easier to read: bigger labels and buttons, plain words (edge softness, saved settings, download all as one ZIP file), and flagged photos now show amber while failed stay red. Plus: drag the left edge of the adjustment column to resize it (260–520px, remembered on this desktop; double-click the edge to reset). Batch rows have icon buttons, and clicking a thumbnail or review card opens a before/after compare lightbox (drag handle, Flag/Redo/OK-Next). Batch progress shows centre screen while a batch runs — big percent, current photo, time left, Pause / Minimise to corner / Cancel; minimise and keep editing, tap the corner pill to bring the card back. Plus v2.5 detailed Help (9 topics + search), v2.4 custom cursors and v2.0 themes.</p>
+        <p class="small">People+ + Beta: People+ runs the People model twice (normal + mirrored) for cleaner Win 7 edges at about 2× time, no download. Beta BiRefNet-Lite int8 384 (47 MB optional download/cache, separate Beta pack offline) is an experimental near-Pro model for single photos on the 2 GB shop PC — close Photoshop/Corel first; it falls back to People if it fails. People stays the fast default. Plus Pro model + shop fixes: People (MODNet) is now the default model — tested faster and cleaner than the old Fast on people, including complex photos; Objects is for products. Optional Pro model (BiRefNet-Lite 512, 94 MB one-time download, cached in the browser; offline Pro pack file) gives the cleanest edges on complex photos for 8 GB PCs (~20s/photo, never the 2 GB shop PC) and falls back to People if it fails. A wrong PC clock after restart no longer locks out a valid licence, and opening index.html directly now warns it can ask for a new code. Plus maintainability (audit Batch D): one version number everywhere, automated smoke tests and structure docs for safer updates — no behaviour change. Plus polish: pictures in Help topics, music mini-player stays with a Stop button once music has been used, clearer keyboard focus, named slider value boxes for screen readers, reduced-motion respected everywhere, light-theme check pass. Plus shop safety: warnings before a very large batch (over 30 photos or about 150 MB) or a very large photo can slow an old PC, a slower/strong-PC warning on Quality, licence-expiry warnings at 30/7/1 days, copy buttons on the activation screen, and bottom steps that open their panel. Plus v2.9 easier to read: bigger labels and buttons, plain words (edge softness, saved settings, download all as one ZIP file), and flagged photos now show amber while failed stay red. Plus: drag the left edge of the adjustment column to resize it (260–520px, remembered on this desktop; double-click the edge to reset). Batch rows have icon buttons, and clicking a thumbnail or review card opens a before/after compare lightbox (drag handle, Flag/Redo/OK-Next). Batch progress shows centre screen while a batch runs — big percent, current photo, time left, Pause / Minimise to corner / Cancel; minimise and keep editing, tap the corner pill to bring the card back. Plus v2.5 detailed Help (9 topics + search), v2.4 custom cursors and v2.0 themes.</p>
       </section>
       <div class="settings-actions">
         <button id="settingsReset">Reset to defaults</button>
@@ -525,5 +540,5 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
   </div>
 </div>
 <script src="lib/ort.min.js"></script>
-<script src="app.js?v=2.14"></script>
+<script src="app.js?v=2.15"></script>
 </body></html>
