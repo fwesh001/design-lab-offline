@@ -1,5 +1,5 @@
 'use strict';
-/* Design Lab v2.10 — offline background removal for Windows 7. MIT. */
+/* Design Lab v2.11 — offline background removal for Windows 7. MIT. */
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- Log tracker ---------- */
@@ -1229,13 +1229,13 @@ function syncMusicUI(){
   $('nowPlayingName').textContent='♪ '+(dlSettings.musicSource==='file'?(dlSettings.musicFileName||'My music file'):'Built-in ambient loop')+(dlSettings.muted?' (muted — M)':'');
   $('musicPauseBtn').textContent=musicPaused?'Resume':'Pause';
   var mp=$('miniPlayer');
-  if(mp){mp.hidden=!musicPlaying;
+  if(mp){mp.hidden=!(musicPlaying||dlSettings.musicEver);
     $('miniTrackName').textContent=dlSettings.musicSource==='file'?(dlSettings.musicFileName||'My music file'):'Built-in loop';
-    $('miniTrackState').textContent=(musicPaused?'Paused · tap to resume':'Playing · tap to pause')+(dlSettings.muted?' · muted':'');
-    $('miniPauseBtn').textContent=musicPaused?'▶':'❚❚';
-    $('miniPauseBtn').setAttribute('aria-label',musicPaused?'Resume music':'Pause music');
+    $('miniTrackState').textContent=(musicPlaying?(musicPaused?'Paused · tap to resume':'Playing · tap to pause'):'Stopped · tap ▶ to play')+(dlSettings.muted?' · muted':'');
+    $('miniPauseBtn').textContent=(!musicPlaying||musicPaused)?'▶':'❚❚';
+    $('miniPauseBtn').setAttribute('aria-label',musicPlaying?(musicPaused?'Resume music':'Pause music'):'Play music');
     $('miniVol').textContent=dlSettings.musicVol;
-    mp.classList.toggle('paused',musicPaused);}
+    mp.classList.toggle('paused',musicPaused||!musicPlaying);}
   var mf=$('musicFileName');
   if(mf)mf.textContent=dlSettings.musicFileName?dlSettings.musicFileName+(musicFileUrl?'':' — choose again after restart'):'No file chosen';
   Array.prototype.forEach.call(document.querySelectorAll('[data-music-source]'),function(b){
@@ -1352,7 +1352,8 @@ function closeModal(ok){
 }
 function initComponents(){
   /* modal wiring */
-  if($('miniPauseBtn'))$('miniPauseBtn').onclick=function(){pauseMusicToggle()};
+  if($('miniPauseBtn'))$('miniPauseBtn').onclick=function(){if(musicPlaying)pauseMusicToggle();else{dlSettings.music=true;dlSettings.musicEver=true;saveSettings();applySettings();startMusic()}};
+  if($('miniStopBtn'))$('miniStopBtn').onclick=function(){dlSettings.music=false;saveSettings();applySettings();stopMusic()};
   if($('miniMuteBtn'))$('miniMuteBtn').onclick=function(){toggleMute()};
   $('modalCancel').onclick=function(){closeModal(false)};
   $('modalConfirm').onclick=function(){closeModal(true)};
@@ -1533,7 +1534,7 @@ function initPanelResize(){
 }
 
 /* ---------- v2.0 settings: theme/accent/size/checker/help/about/updates ---------- */
-var DL_DEFAULTS={theme:'dark',accent:'green',uiscale:'normal',checker:true,cursors:true,beginner:false,sound:false,soundVol:10,music:false,musicVol:20,musicSource:'builtin',musicFileName:'',muted:false,panelW:null};
+var DL_DEFAULTS={theme:'dark',accent:'green',uiscale:'normal',checker:true,cursors:true,beginner:false,sound:false,soundVol:10,music:false,musicEver:false,musicVol:20,musicSource:'builtin',musicFileName:'',muted:false,panelW:null};
 var dlSettings=(function(){
   var out=Object.assign({},DL_DEFAULTS);
   try{var raw=JSON.parse(localStorage.getItem('dl_settings')||'{}');
@@ -1705,13 +1706,14 @@ function renderHelp(){
   $('helpSearchInfo').textContent='9 topics · every topic: what it does, steps, tips, common mistake.';
   renderHelpTopicOnly('');
 }
+var HELP_IMGS={start:['help/editor.jpg','The Design Lab editor: tools left, adjustments top and right, steps at the bottom.'],remove:['help/editor.jpg','Remove Background lives in the action bar, bottom right.'],fix:['help/editor.jpg','Fix Edges panel: feather slider and eraser / restore brushes.'],print:['help/editor.jpg','Print Size panel with the gold passport crop box on the photo.'],batch:['help/batch.jpg','Batch centre progress card: percent, current photo, Pause / Minimise / Cancel.'],settings:['help/settings.jpg','Settings modal: Appearance, Sound, Help, About and Updates tabs.']};
 function renderHelpTopicOnly(q){
   var t=HELP_TOPICS.filter(function(x){return x.id===helpState.topic})[0]||HELP_TOPICS[0];
   var idx=HELP_TOPICS.indexOf(t),next=HELP_TOPICS[(idx+1)%HELP_TOPICS.length];
   function list(items,tag){return '<'+tag+'>'+items.map(function(s){return '<li>'+helpHi(s,q)+'</li>'}).join('')+'</'+tag+'>'}
   $('helpTopic').innerHTML=
     '<div class="help-topic"><h3 class="help-title">'+helpHi(t.title,q)+(t.key?' <kbd>'+helpEsc(t.key)+'</kbd>':'')+'</h3>'+
-    '<p class="help-what">'+helpHi(t.what,q)+'</p>'+
+    '<p class="help-what">'+helpHi(t.what,q)+'</p>'+(HELP_IMGS[t.id]?'<figure class="help-fig"><img src="'+HELP_IMGS[t.id][0]+'" alt="'+helpEsc(HELP_IMGS[t.id][1])+'"><figcaption>'+helpEsc(HELP_IMGS[t.id][1])+'</figcaption></figure>':'')+
     '<div class="help-card"><h4>Steps</h4>'+list(t.steps,'ol')+'</div>'+
     '<div class="help-card tips"><h4>Tips</h4>'+list(t.tips,'ul')+'</div>'+
     '<div class="help-card mistake"><h4>Common mistake</h4><ul><li>'+helpHi(t.mistake,q)+'</li></ul></div>'+
@@ -1778,7 +1780,7 @@ function initSettings(){
   $('sndTestSuccess').onclick=function(){playSound('success',true)};
   $('sndTestError').onclick=function(){playSound('error',true)};
   $('setMusic').onchange=function(){
-    dlSettings.music=this.checked;saveSettings();log('music enabled='+this.checked);
+    dlSettings.music=this.checked;if(this.checked)dlSettings.musicEver=true;saveSettings();log('music enabled='+this.checked);
     if(this.checked)startMusic();else stopMusic();
   };
   $('musicSourceRow').addEventListener('click',function(e){
@@ -1840,7 +1842,7 @@ function initSettings(){
 
 /* ---------- Wire UI ---------- */
 function init(){
-  log('Design Lab v2.10 started protocol='+location.protocol);
+  log('Design Lab v2.11 started protocol='+location.protocol);
   log('browser='+navigator.userAgent);
   log('href='+location.href);
   $('diagBtn').onclick=runDiagnostics;
@@ -2107,7 +2109,7 @@ function initUI(){
   $('railZoom').onclick=function(){activateZoomTool()};
   $('railUndo').onclick=function(){$('undoBtn').click();uiSync()};
   $('railBatch').onclick=function(){showPanel('batch');$('batchOpenBtn').focus()};
-  /* v2.10 steps open their panel */
+  /* v2.11 steps open their panel */
   Array.prototype.forEach.call(document.querySelectorAll('.step'),function(s){
     s.onclick=function(){var n=+s.getAttribute('data-step');
       if(n===1)$('fileInput').click();
