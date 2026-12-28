@@ -1,5 +1,5 @@
 'use strict';
-/* Design Lab v2.2 — offline background removal for Windows 7. MIT. */
+/* Design Lab v2.3 — offline background removal for Windows 7. MIT. */
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- Log tracker ---------- */
@@ -994,6 +994,14 @@ function syncMusicUI(){
   np.hidden=!musicPlaying;
   $('nowPlayingName').textContent='♪ '+(dlSettings.musicSource==='file'?(dlSettings.musicFileName||'My music file'):'Built-in ambient loop')+(dlSettings.muted?' (muted — M)':'');
   $('musicPauseBtn').textContent=musicPaused?'Resume':'Pause';
+  var mp=$('miniPlayer');
+  if(mp){mp.hidden=!musicPlaying;
+    $('miniTrackName').textContent=dlSettings.musicSource==='file'?(dlSettings.musicFileName||'My music file'):'Built-in loop';
+    $('miniTrackState').textContent=(musicPaused?'Paused · tap to resume':'Playing · tap to pause')+(dlSettings.muted?' · muted':'');
+    $('miniPauseBtn').textContent=musicPaused?'▶':'❚❚';
+    $('miniPauseBtn').setAttribute('aria-label',musicPaused?'Resume music':'Pause music');
+    $('miniVol').textContent=dlSettings.musicVol;
+    mp.classList.toggle('paused',musicPaused);}
   var mf=$('musicFileName');
   if(mf)mf.textContent=dlSettings.musicFileName?dlSettings.musicFileName+(musicFileUrl?'':' — choose again after restart'):'No file chosen';
   Array.prototype.forEach.call(document.querySelectorAll('[data-music-source]'),function(b){
@@ -1075,6 +1083,8 @@ function closeModal(ok){
 }
 function initComponents(){
   /* modal wiring */
+  if($('miniPauseBtn'))$('miniPauseBtn').onclick=function(){pauseMusicToggle()};
+  if($('miniMuteBtn'))$('miniMuteBtn').onclick=function(){toggleMute()};
   $('modalCancel').onclick=function(){closeModal(false)};
   $('modalConfirm').onclick=function(){closeModal(true)};
   $('modalBackdrop').addEventListener('click',function(e){if(e.target===this)closeModal(false)});
@@ -1091,6 +1101,24 @@ function initComponents(){
   Array.prototype.forEach.call(document.querySelectorAll('[title]'),function(el){
     el.setAttribute('data-tip',el.getAttribute('title'));el.removeAttribute('title');
   });
+  /* portal tooltip: fixed position, never clipped by rail/panel/top bar */
+  var tipEl=$('tooltip');
+  function showTip(el){
+    if(!tipEl||!el.getAttribute('data-tip'))return;
+    tipEl.textContent=el.getAttribute('data-tip');tipEl.hidden=false;
+    var r=el.getBoundingClientRect(),tw=tipEl.offsetWidth,th=tipEl.offsetHeight,x,y;
+    if(el.closest&&el.closest('.adjustbar')){x=r.left+r.width/2-tw/2;y=r.top-th-10;}
+    else if(el.closest&&el.closest('.rail')){x=r.right+10;y=r.top+r.height/2-th/2;}
+    else{x=r.left+r.width/2-tw/2;y=r.top-th-10;if(y<6)y=r.bottom+10;}
+    x=Math.max(6,Math.min(x,window.innerWidth-tw-6));
+    y=Math.max(6,Math.min(y,window.innerHeight-th-6));
+    tipEl.style.left=x+'px';tipEl.style.top=y+'px';
+  }
+  function hideTip(){if(tipEl)tipEl.hidden=true}
+  document.addEventListener('mouseover',function(e){var el=e.target.closest?e.target.closest('[data-tip]'):null;if(el)showTip(el);else hideTip()});
+  document.addEventListener('focusin',function(e){var el=e.target.closest?e.target.closest('[data-tip]'):null;if(el)showTip(el)});
+  document.addEventListener('focusout',hideTip);
+  document.addEventListener('scroll',hideTip,true);
   /* slider fill */
   function paint(sl){
     var pct=(+sl.value-+sl.min)/((+sl.max-+sl.min)||1)*100;
@@ -1184,7 +1212,7 @@ function initComponents(){
 
 
 /* ---------- v2.0 settings: theme/accent/size/checker/help/about/updates ---------- */
-var DL_DEFAULTS={theme:'dark',accent:'green',uiscale:'normal',checker:true,beginner:false,sound:false,soundVol:60,music:false,musicVol:35,musicSource:'builtin',musicFileName:'',muted:false};
+var DL_DEFAULTS={theme:'dark',accent:'green',uiscale:'normal',checker:true,beginner:false,sound:false,soundVol:10,music:false,musicVol:20,musicSource:'builtin',musicFileName:'',muted:false};
 var dlSettings=(function(){
   var out=Object.assign({},DL_DEFAULTS);
   try{var raw=JSON.parse(localStorage.getItem('dl_settings')||'{}');
@@ -1358,7 +1386,7 @@ function initSettings(){
 
 /* ---------- Wire UI ---------- */
 function init(){
-  log('Design Lab v2.2 started protocol='+location.protocol);
+  log('Design Lab v2.3 started protocol='+location.protocol);
   log('browser='+navigator.userAgent);
   log('href='+location.href);
   $('diagBtn').onclick=runDiagnostics;
