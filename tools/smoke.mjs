@@ -1,0 +1,149 @@
+#!/usr/bin/env node
+/* Design Lab smoke test — run before every push (audit Batch D, H1).
+ *
+ *   DESIGN_LAB_KEY=/path/to/activation-private-key.json node tools/smoke.mjs
+ *
+ * Needs puppeteer-core + a Chromium. Resolution order:
+ *   1. SMOKE_MODULES=/path/to/node_modules  (dir containing puppeteer-core
+ *      and optionally @sparticuz/chromium)
+ *   2. plain `puppeteer-core` / `@sparticuz/chromium` imports
+ *   3. CHROME_PATH=/path/to/chrome with puppeteer-core from (1) or (2)
+ * Without DESIGN_LAB_KEY it still checks the lock screen + version wiring,
+ * then skips the activated flow (reported as SKIP, not PASS).
+ * Exit code 1 on any FAIL. Screenshots: SMOKE_SHOT=/path.png (optional).
+ */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let fails = 0;
+function assert(c, m) { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) { fails++; process.exitCode = 1; } }
+function skip(m) { console.log('SKIP ' + m); }
+
+async function loadModule(name) {
+  const base = process.env.SMOKE_MODULES;
+  if (base) {
+    const { createRequire } = await import('node:module');
+    const req = createRequire(path.join(base, 'noop.js'));
+    const resolved = req.resolve(name, { paths: [base] });
+    return (await import(pathToFileURL(resolved).href)).default;
+  }
+  return (await import(name)).default;
+}
+
+const puppeteer = await loadModule('puppeteer-core').catch(() => null);
+if (!puppeteer) { console.error('FAIL puppeteer-core not found — set SMOKE_MODULES or install it'); process.exit(1); }
+let exe = process.env.CHROME_PATH;
+if (!exe) {
+  const chromium = await loadModule('@sparticuz/chromium').catch(() => null);
+  if (chromium) exe = await chromium.executablePath();
+}
+if (!exe) { console.error('FAIL no Chromium — set CHROME_PATH or install @sparticuz/chromium'); process.exit(1); }
+
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'dl-smoke-'));
+const downloads = fs.mkdtempSync(path.join(os.tmpdir(), 'dl-smoke-dl-'));
+const browser = await puppeteer.launch({
+  executablePath: exe, headless: true, protocolTimeout: 600000, userDataDir: profile,
+  args: ['--no-sandbox', '--disable-dev-shm-usage', '--no-proxy-server',
+    '--allow-file-access-from-files', '--autoplay-policy=no-user-gesture-required'],
+});
+try {
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1440, height: 900 });
+  const errs = [];
+  page.on('pageerror', e => { errs.push(e.message); console.log('[pageerror]', e.message); });
+  const cdp = await page.createCDPSession();
+  await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+
+  await page.goto(pathToFileURL(path.join(root, 'index.html')).href, { waitUntil: 'load' });
+  await sleep(800);
+
+  // Version: single source — every [data-version] filled, all identical.
+  let s = await page.evaluate(() => ({
+    vers: [...document.querySelectorAll('[data-version]')].map(e => e.textContent),
+    mid: document.getElementById('machineId')?.textContent || '',
+    lockVisible: !document.getElementById('lockScreen')?.hidden,
+  }));
+  assert(s.vers.length >= 5 && s.vers.every(v => /^v\d+\.\d+$/.test(v)) && new Set(s.vers).size === 1,
+    'version single-source in DOM: ' + JSON.stringify(s.vers));
+  assert(/^DL-[0-9A-F-]{19}$/.test(s.mid), 'lock screen Machine ID: ' + s.mid);
+  const version = s.vers[0];
+
+  if (!process.env.DESIGN_LAB_KEY) {
+    skip('activated flow (set DESIGN_LAB_KEY to run it)');
+  } else {
+    const code = execSync(
+      `node ${JSON.stringify(path.join(root, 'tools/generate-code.mjs'))} ${s.mid} 365`,
+      { encoding: 'utf8', env: { ...process.env } }).trim().split(/\s+/).pop();
+    await page.type('#codeInput', code);
+    await page.click('#activateBtn');
+    await sleep(1500);
+    s = await page.evaluate(() => ({
+      badge: document.getElementById('licenceBadge')?.textContent || '',
+      footer: document.querySelector('.ver')?.textContent || '',
+    }));
+    assert(/Licensed/.test(s.badge), 'activation: ' + s.badge);
+    assert(s.footer.includes(version), 'footer shows ' + version);
+
+    // Editor: load sample photo, remove background (Fast model), save.
+    const sample = path.join(root, 'help', 'editor.jpg');
+    await (await page.$('#fileInput')).uploadFile(sample);
+    await sleep(1200);
+    assert(await page.evaluate(() => !document.getElementById('removeBtn').disabled), 'photo loaded, Remove enabled');
+    await page.click('#removeBtn');
+    await page.waitForFunction(
+      () => /removed|done/i.test(document.getElementById('status')?.textContent || ''),
+      { timeout: 120000 }).catch(() => {});
+    s = await page.evaluate(() => document.getElementById('status')?.textContent || '');
+    assert(/removed/i.test(s), 'background removed: ' + s);
+    await page.click('#saveBtn');
+    await sleep(2500);
+    const saved = fs.readdirSync(downloads).filter(f => /\.(png|jpe?g)$/i.test(f));
+    assert(saved.length >= 1, 'save downloaded: ' + saved.join(','));
+
+    // Panels + Help search.
+    await page.click('#adjustBar [data-panel="batch"]');
+    await sleep(400);
+    assert(await page.evaluate(() => !document.getElementById('batchWorkspace').hidden), 'batch panel opens');
+    await page.click('#railSettings');
+    await sleep(400);
+    await page.evaluate(() => [...document.querySelectorAll('button')]
+      .find(b => b.textContent.trim() === 'Help & shortcuts')?.click());
+    await sleep(400);
+    await page.type('#helpSearch', 'hair');
+    await sleep(600);
+    s = await page.evaluate(() => document.querySelectorAll('#helpTopic mark').length);
+    assert(s > 0, 'help search highlights: ' + s);
+    await page.keyboard.press('Escape');
+    await sleep(300);
+
+    // Batch: queue 2 copies, run, ZIP ready.
+    await page.click('#adjustBar [data-panel="batch"]');
+    await sleep(300);
+    await (await page.$('#batchInput')).uploadFile(sample, path.join(root, 'help', 'batch.jpg'));
+    await sleep(800);
+    await page.click('#batchStartBtn');
+    await page.waitForFunction(
+      () => !document.getElementById('batchZipBtn').disabled, { timeout: 180000 }).catch(() => {});
+    s = await page.evaluate(() => ({
+      zip: document.getElementById('batchZipBtn')?.textContent || '',
+      status: document.getElementById('batchStatus')?.textContent || '',
+    }));
+    assert(/\(2\)/.test(s.zip), 'batch done, ZIP ready: ' + s.zip + ' / ' + s.status);
+  }
+
+  await page.setViewport({ width: 1024, height: 768 });
+  await sleep(400);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    '1024x768 no horizontal overflow');
+  if (process.env.SMOKE_SHOT) await page.screenshot({ path: process.env.SMOKE_SHOT });
+  assert(errs.length === 0, '0 page errors ' + errs.join('; '));
+} finally {
+  await browser.close();
+  fs.rmSync(profile, { recursive: true, force: true });
+}
+console.log(fails ? `SMOKE FAILED (${fails})` : 'SMOKE OK');
