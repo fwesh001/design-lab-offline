@@ -536,3 +536,40 @@ html[data-theme="light"] .batch-ov-bar{background:#eef3ea;border-color:#c9d4c6}
 html[data-theme="light"] .batch-now,html[data-theme="light"] .batch-stat{background:#f7f5ee;border-color:#d8e2d5}
 html[data-theme="light"] .batch-spin{border-color:#d8e2d5;border-top-color:#f5b921}
 html[data-theme="light"] .batch-ov-hint b{color:var(--accent)}
+
+/* v2.7 batch icon buttons + lightbox */
+.bw-act button,.bw-rev footer button{display:inline-flex;align-items:center;gap:5px}
+.bw-act button svg,.bw-rev footer button svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.bw-act button.danger-o{border-color:#6b3a32;color:#ff9d8a}
+.bw-thumbbtn{position:relative;padding:0;border:2px solid transparent;border-radius:8px;background:none;min-height:0;line-height:0;cursor:zoom-in}
+.bw-thumbbtn:hover{border-color:#f5b921;background:none}
+.bw-thumbbtn .bw-expand{position:absolute;right:2px;bottom:2px;width:14px;height:14px;border-radius:4px;background:rgba(10,16,12,.78);color:#f5b921;display:flex;align-items:center;justify-content:center}
+.bw-thumbbtn .bw-expand svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.bw-ba{cursor:zoom-in}
+.bw-rev:hover{border-color:#3f5a48}.bw-rev.flagged:hover{border-color:#d06a52}
+.lightbox-backdrop{position:fixed;inset:0;z-index:350;background:rgba(5,10,7,.78);display:flex;align-items:center;justify-content:center;padding:18px}
+.lightbox{width:min(920px,96vw);max-height:94vh;overflow:auto;background:#151d18;border:1.5px solid #3a5545;border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.7);padding:16px 18px;color:#e8efe9}
+.lb-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.lb-titles{flex:1;min-width:0}.lb-titles b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb-titles span{display:block;font-size:11.5px;color:#8aa392;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb-close{width:38px;height:38px;min-height:38px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:10px;flex:none}
+.lb-close svg,.lb-actions button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.lb-stage{position:relative;height:min(56vh,540px);min-height:280px;border-radius:14px;overflow:hidden;background:repeating-conic-gradient(#33413a 0 25%,#27332c 0 50%) 0 0/18px 18px;cursor:ew-resize;touch-action:none;user-select:none}
+.lb-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.lb-img.before{clip-path:inset(0 50% 0 0)}
+.lb-tag{position:absolute;top:10px;background:rgba(10,16,12,.78);color:#fff;font-size:10px;font-weight:800;letter-spacing:.08em;padding:4px 9px;border-radius:99px;pointer-events:none}
+.lb-tag.before{left:10px}.lb-tag.after{right:10px;color:#f5b921}
+.lb-handle{position:absolute;top:0;bottom:0;left:50%;width:3px;margin-left:-1.5px;background:#f5b921;box-shadow:0 0 12px rgba(0,0,0,.6);pointer-events:none}
+.lb-handle span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:50%;background:#f5b921;color:#161006;font-size:19px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(0,0,0,.55)}
+.lb-empty{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(10,16,12,.85);color:#f5c65c;font-size:12px;font-weight:700;padding:7px 13px;border-radius:99px;margin:0;white-space:nowrap;max-width:94%}
+#lbCompare{width:100%;margin:10px 0 0}
+.lb-caption{margin:5px 0 0;text-align:center;font-size:11px;color:#8aa392}
+.lb-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.lb-actions button{display:inline-flex;align-items:center;gap:6px;min-height:40px}
+.lb-actions button.warn{border-color:#b3543f;color:#ff9d8a}
+.lb-actions button.warn.on{background:#55241f;color:#ffb4a3}
+@media (max-width:760px){.lb-stage{height:44vh;min-height:230px}.lb-actions button{flex:1;justify-content:center}}
+html[data-theme="light"] .lightbox{background:#fdfcf7;border-color:#c9d4c6;color:#1d2a20}
+html[data-theme="light"] .lb-titles span,html[data-theme="light"] .lb-caption{color:#5d7263}
+html[data-theme="light"] .lb-stage{background:repeating-conic-gradient(#e3e8dc 0 25%,#f2f0e6 0 50%) 0 0/18px 18px}
+html[data-theme="light"] .bw-thumbbtn:hover{background:none}
