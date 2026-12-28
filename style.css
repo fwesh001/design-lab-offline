@@ -591,3 +591,15 @@ html[data-theme="light"] .bw-st.flagged{background:#fdf0d2;color:#7a5200;box-sha
 html[data-theme="light"] .bw-rev.flagged{border-color:#d9930d}
 html[data-theme="light"] .bw-rev footer button.warn,html[data-theme="light"] .lb-actions button.warn{border-color:#d9930d;color:#7a5200}
 html[data-theme="light"] .lb-actions button.warn.on{background:#fdf0d2;color:#7a5200}
+
+/* v2.10 shop safety */
+.warn-box{background:#4a3510;border:1px solid #d9930d;color:#ffd98a;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45;margin:8px 0}
+.badge.warn-badge{background:#d9930d;color:#241a02;font-weight:700}
+.badge.danger-badge{background:#c0392b;color:#fff;font-weight:700}
+.lock-copy{justify-content:center;margin:-4px 0 12px}
+button.step{background:transparent;border:0;font:inherit;cursor:pointer;min-height:32px}
+button.step:hover{background:#223128}
+button.step.on:hover{background:var(--accent)}
+html[data-theme="light"] .warn-box{background:#fff3d6;color:#6b4a00}
+html[data-theme="light"] button.step:hover{background:#dce8dc}
+html[data-theme="light"] button.step.on:hover{background:var(--accent)}
