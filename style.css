@@ -447,3 +447,35 @@ html body.busy,html body.busy button:not(:disabled),html[data-cursors="on"] body
 .brush-ring.restore:after{width:2px;height:11px;background:#37c98a}
 .brush-ring span{position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);background:#f5b921;color:#161006;font-size:10px;font-weight:800;border-radius:99px;padding:1px 6px;white-space:nowrap}
 .brush-ring span:empty{display:none}
+
+/* v2.5 detailed Help: search + horizontal topic tabs */
+.help-search{display:flex;gap:8px;align-items:center}
+.help-search input{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid #3a4d40;background:#101613;color:#e8efe9;font-size:14px}
+.help-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 14px}
+.htab{border:1px solid #3a4d40;background:#151d18;color:#b9cabd;border-radius:99px;padding:7px 12px;font-size:12.5px;min-height:34px}
+.htab:hover{background:#223128}
+.htab.sel{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.htab .hit{background:#f5b921;color:#161006;border-radius:99px;padding:0 6px;font-size:11px;font-weight:800;margin-left:5px}
+.help-topic h3.help-title{font-size:17px;letter-spacing:0;text-transform:none;color:#e8efe9;margin:0 0 6px}
+.help-what{color:#c6d4ca;line-height:1.6;font-size:13.5px;margin:0 0 4px}
+.help-card{border:1px solid #2a3830;border-radius:12px;padding:12px 14px;margin-top:12px;background:#151d18}
+.help-card.tips{border-color:#1e5c43;background:#12241b}
+.help-card.mistake{border-color:#7a5a12;background:#241c0d}
+.help-card h4{margin:0 0 8px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#8fd8b4}
+.help-card.tips h4{color:#37c98a}.help-card.mistake h4{color:#f5b921}
+.help-card ol,.help-card ul{margin:0;padding-left:19px;line-height:1.65;color:#c6d4ca;font-size:13.5px}
+.help-next{margin-top:14px}
+.help-result{display:block;width:100%;text-align:left;border:1px solid #2a3830;background:#151d18;border-radius:12px;padding:11px 14px;margin-top:9px;color:#c6d4ca;font-size:13.5px;line-height:1.55}
+.help-result:hover{background:#1d2a21}
+.help-result b{color:#8fd8b4}
+.help-topic mark,.help-result mark{background:#f5b921;color:#161006;border-radius:3px;padding:0 2px}
+html[data-theme="light"] .help-search input{background:#fff;border-color:#c9d4c6;color:#1d2a20}
+html[data-theme="light"] .htab{background:#eef3ea;border-color:#c9d4c6;color:#3d5546}
+html[data-theme="light"] .htab.sel{background:var(--accent);color:#fff}
+html[data-theme="light"] .help-topic h3.help-title{color:#1d2a20}
+html[data-theme="light"] .help-what,html[data-theme="light"] .help-card ol,html[data-theme="light"] .help-card ul,html[data-theme="light"] .help-result{color:#33463a}
+html[data-theme="light"] .help-card{background:#f7f5ee;border-color:#d8e2d5}
+html[data-theme="light"] .help-card.tips{background:#e7f4ec;border-color:#9fd4b8}
+html[data-theme="light"] .help-card.mistake{background:#fdf3d8;border-color:#e3c878}
+html[data-theme="light"] .help-result{background:#fff;border-color:#d8e2d5}
+html[data-theme="light"] .help-result b{color:var(--accent)}
