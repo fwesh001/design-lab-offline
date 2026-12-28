@@ -9,10 +9,15 @@ document.documentElement.setAttribute('data-theme',_t);
 document.documentElement.setAttribute('data-accent',_s.accent||'green');
 document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catch(e){}
 </script>
-<link rel="stylesheet" href="style.css?v=2.2">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css?v=2.3">
 </head><body>
 <header>
-  <div class="logo">DL</div>
+  <img class="logo" src="logo.svg" alt="Design Lab logo" width="38" height="38">
   <div class="brand"><h1>Design Lab</h1><p>Passport &amp; enlargement · offline</p></div>
   <div class="presets" id="presetRow" aria-label="Presets">
     <button class="preset" data-preset="passport-white">Passport White</button>
@@ -29,6 +34,7 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
 
 <div id="lockScreen" class="lock" hidden>
   <div class="lock-card">
+    <img class="lock-logo" src="logo.svg" alt="Design Lab logo" width="72" height="72">
     <h2>Activate Design Lab</h2>
     <p>Send this Machine ID to ZCODE Studio to get your activation code.</p>
     <div class="machine" id="machineId"></div>
@@ -41,12 +47,12 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
 
 
 <nav id="adjustBar" class="adjustbar" hidden aria-label="Adjustment tools">
-  <button class="adj" data-panel="background"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="10" r="3.2"/><path d="M5 20c1.5-3 4-4.5 7-4.5s5.5 1.5 7 4.5"/></svg><span>Background<small>colour · image · model</small></span></button>
-  <button class="adj sel" data-panel="fix"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5"/></svg><span>Fix Edges<small>feather · brush</small></span></button>
-  <button class="adj pro-only" data-panel="touchup"><svg viewBox="0 0 24 24"><path d="M4 20 14.5 9.5M12 4l2 2M17 3l1.6 1.6M20 8l-1.6 1.6M15.5 6.5l2 2"/><path d="M13 11l-6.5 6.5L4 20l2.5-2.5L13 11z"/></svg><span>Touch-up<small>light · skin</small></span></button>
-  <button class="adj" data-panel="size"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg><span>Print Size<small>passport · enlargement</small></span></button>
-  <button class="adj" data-panel="sheet"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span>Sheet<small>4 / 6 / 8-up</small></span></button>
-  <button class="adj" data-panel="batch"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg><span>Batch<small>many photos · ZIP</small></span></button>
+  <button class="adj" data-panel="background" title="Background · colour, image, model"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="10" r="3.2"/><path d="M5 20c1.5-3 4-4.5 7-4.5s5.5 1.5 7 4.5"/></svg><span>Background<small>colour · image · model</small></span></button>
+  <button class="adj sel" data-panel="fix" title="Fix Edges · feather & brush"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5"/></svg><span>Fix Edges<small>feather · brush</small></span></button>
+  <button class="adj pro-only" data-panel="touchup" title="Touch-up · light & skin"><svg viewBox="0 0 24 24"><path d="M4 20 14.5 9.5M12 4l2 2M17 3l1.6 1.6M20 8l-1.6 1.6M15.5 6.5l2 2"/><path d="M13 11l-6.5 6.5L4 20l2.5-2.5L13 11z"/></svg><span>Touch-up<small>light · skin</small></span></button>
+  <button class="adj" data-panel="size" title="Print Size · passport & enlargement"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg><span>Print Size<small>passport · enlargement</small></span></button>
+  <button class="adj" data-panel="sheet" title="Sheet · 4 / 6 / 8-up"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span>Sheet<small>4 / 6 / 8-up</small></span></button>
+  <button class="adj" data-panel="batch" title="Batch · many photos, ZIP"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg><span>Batch<small>many photos · ZIP</small></span></button>
 </nav>
 
 <main id="app" hidden>
@@ -300,8 +306,15 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
   <span class="step" data-step="5">5 Save</span>
   <span class="spacer"></span>
   <span class="keys"><kbd>R</kbd> Remove <kbd>E</kbd> Eraser <kbd>B</kbd> Restore <kbd>Ctrl+S</kbd> Save <kbd>Ctrl+Z</kbd> Undo</span>
-  <span class="ver">Design Lab v2.2 · ZCODE Studio · offline Win7</span>
+  <span class="ver">Design Lab v2.3 · ZCODE Studio · offline Win7</span>
 </nav>
+<div id="miniPlayer" class="mini-player" hidden>
+  <button id="miniPauseBtn" class="mini-pause" aria-label="Pause music" title="Pause / resume music">❚❚</button>
+  <div class="mini-track"><b id="miniTrackName">Built-in loop</b><small id="miniTrackState">Playing · tap to pause</small></div>
+  <div class="mini-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <button id="miniMuteBtn" class="mini-mute" title="Mute / unmute (M)">Vol <span id="miniVol">20</span> · M</button>
+</div>
+<div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 <div id="toastBox" class="toast-box" aria-live="polite" aria-atomic="false"></div>
 <div id="modalBackdrop" class="modal-backdrop" hidden>
   <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalMsg">
@@ -324,7 +337,7 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
       <button class="stab" role="tab" aria-selected="false" data-stab="about">About</button>
       <button class="stab" role="tab" aria-selected="false" data-stab="updates">Updates</button>
       <span class="spacer"></span>
-      <p class="small">Design Lab v2.2<br>by ZCODE Studio</p>
+      <p class="small">Design Lab v2.3<br>by ZCODE Studio</p>
     </div>
     <div class="settings-body">
       <section class="spanel on" data-spanel="appearance" role="tabpanel">
@@ -356,7 +369,7 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
       <section class="spanel" data-spanel="sound" role="tabpanel">
         <h3>Feedback sounds</h3>
         <label class="bw-check"><input type="checkbox" id="setSound"> App sounds <span class="small">(button tap, saved, error — generated tones, ~0 MB)</span></label>
-        <label class="slider">Sound volume <input type="range" id="sndVol" min="0" max="100" value="60"><input type="number" class="num" id="sndVolVal" value="60" min="0" max="100" step="1" aria-label="Type value"></label>
+        <label class="slider">Sound volume <input type="range" id="sndVol" min="0" max="100" value="10"><input type="number" class="num" id="sndVolVal" value="10" min="0" max="100" step="1" aria-label="Type value"></label>
         <div class="row snd-tests">
           <button id="sndTestClick">▶ Click <span class="small">button tap</span></button>
           <button id="sndTestSuccess">▶ Success <span class="small">saved / batch done</span></button>
@@ -374,7 +387,7 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
           <span id="musicFileName" class="small">No file chosen</span>
           <input type="file" id="musicFile" accept="audio/*,.mp3,.wav,.ogg,.m4a" hidden>
         </div>
-        <label class="slider">Music volume <input type="range" id="musVol" min="0" max="100" value="35"><input type="number" class="num" id="musVolVal" value="35" min="0" max="100" step="1" aria-label="Type value"></label>
+        <label class="slider">Music volume <input type="range" id="musVol" min="0" max="100" value="20"><input type="number" class="num" id="musVolVal" value="20" min="0" max="100" step="1" aria-label="Type value"></label>
         <div class="now-playing" id="nowPlaying" hidden>
           <span id="nowPlayingName">♪ Built-in ambient loop</span>
           <span class="spacer"></span>
@@ -405,7 +418,7 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
         <button id="settingsLogBtn">Open Log</button>
       </section>
       <section class="spanel" data-spanel="about" role="tabpanel">
-        <div class="about-head"><div class="logo">DL</div><div><h3>Design Lab v2.2</h3><p class="small">Passport &amp; enlargement photo finishing, fully offline.<br>Built by <b>ZCODE Studio</b> · studio.zabdiel.tech</p></div></div>
+        <div class="about-head"><img class="logo" src="logo.svg" alt="Design Lab logo" width="38" height="38"><div><h3>Design Lab v2.3</h3><p class="small">Passport &amp; enlargement photo finishing, fully offline.<br>Built by <b>ZCODE Studio</b> · studio.zabdiel.tech</p></div></div>
         <dl class="about-list">
           <dt>Licence</dt><dd id="aboutLicence">—</dd>
           <dt>Machine ID</dt><dd><code id="aboutMachine">—</code> <button id="copyMachineBtn" class="chip">Copy</button></dd>
@@ -419,11 +432,11 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
         <ol class="help-list">
           <li>Copy the new <b>Design Lab</b> folder from USB.</li>
           <li>Replace the old folder <b>in the same location</b> — keep the <code>.chrome-profile</code> folder if asked, so licence &amp; settings carry over.</li>
-          <li>Open with <b>Start Design Lab.bat</b> (never index.html directly) and check the version at the bottom: <b>v2.2</b>.</li>
+          <li>Open with <b>Start Design Lab.bat</b> (never index.html directly) and check the version at the bottom: <b>v2.3</b>.</li>
         </ol>
         <p class="small">This PC is offline, so Design Lab cannot check for updates itself. Ask ZCODE Studio for the latest folder. Your activation code, recipes and settings stay on this desktop.</p>
-        <h3>What's new in v2.2</h3>
-        <p class="small">Sound fix: louder test/feedback tones, audio unlocks on tap, test result shown in Settings → Sound, and fresh-file loading so an old cached copy cannot leave buttons dead. Plus v2.1 Sound tab (tones, ambient loop or your MP3/WAV, M to mute, off by default) and v2.0 themes.</p>
+        <h3>What's new in v2.3</h3>
+        <p class="small">New cutout-portrait logo + favicon, tooltips float above the top bar, dashboard mini music player, sound/music defaults 10/20. Plus v2.2 sound fix: louder tones, audio unlocks on tap, test result shown in Settings → Sound, and fresh-file loading so an old cached copy cannot leave buttons dead. Plus v2.1 Sound tab (tones, ambient loop or your MP3/WAV, M to mute, off by default) and v2.0 themes.</p>
       </section>
       <div class="settings-actions">
         <button id="settingsReset">Reset to defaults</button>
