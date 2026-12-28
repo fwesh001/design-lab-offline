@@ -9,7 +9,7 @@ document.documentElement.setAttribute('data-theme',_t);
 document.documentElement.setAttribute('data-accent',_s.accent||'green');
 document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catch(e){}
 </script>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2.2">
 </head><body>
 <header>
   <div class="logo">DL</div>
@@ -300,7 +300,7 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
   <span class="step" data-step="5">5 Save</span>
   <span class="spacer"></span>
   <span class="keys"><kbd>R</kbd> Remove <kbd>E</kbd> Eraser <kbd>B</kbd> Restore <kbd>Ctrl+S</kbd> Save <kbd>Ctrl+Z</kbd> Undo</span>
-  <span class="ver">Design Lab v2.1 · ZCODE Studio · offline Win7</span>
+  <span class="ver">Design Lab v2.2 · ZCODE Studio · offline Win7</span>
 </nav>
 <div id="toastBox" class="toast-box" aria-live="polite" aria-atomic="false"></div>
 <div id="modalBackdrop" class="modal-backdrop" hidden>
@@ -324,7 +324,7 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
       <button class="stab" role="tab" aria-selected="false" data-stab="about">About</button>
       <button class="stab" role="tab" aria-selected="false" data-stab="updates">Updates</button>
       <span class="spacer"></span>
-      <p class="small">Design Lab v2.1<br>by ZCODE Studio</p>
+      <p class="small">Design Lab v2.2<br>by ZCODE Studio</p>
     </div>
     <div class="settings-body">
       <section class="spanel on" data-spanel="appearance" role="tabpanel">
@@ -362,6 +362,7 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
           <button id="sndTestSuccess">▶ Success <span class="small">saved / batch done</span></button>
           <button id="sndTestError">▶ Error <span class="small">corrupt photo</span></button>
         </div>
+        <p class="small" id="sndStatus">Tap a test button — you should hear it even while App sounds is off. If silent, check the PC volume / output device, then open Log and copy it.</p>
         <h3>Background music</h3>
         <label class="bw-check"><input type="checkbox" id="setMusic"> Play background music <span class="small">(off by default)</span></label>
         <div class="theme-row" id="musicSourceRow">
@@ -404,7 +405,7 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
         <button id="settingsLogBtn">Open Log</button>
       </section>
       <section class="spanel" data-spanel="about" role="tabpanel">
-        <div class="about-head"><div class="logo">DL</div><div><h3>Design Lab v2.1</h3><p class="small">Passport &amp; enlargement photo finishing, fully offline.<br>Built by <b>ZCODE Studio</b> · studio.zabdiel.tech</p></div></div>
+        <div class="about-head"><div class="logo">DL</div><div><h3>Design Lab v2.2</h3><p class="small">Passport &amp; enlargement photo finishing, fully offline.<br>Built by <b>ZCODE Studio</b> · studio.zabdiel.tech</p></div></div>
         <dl class="about-list">
           <dt>Licence</dt><dd id="aboutLicence">—</dd>
           <dt>Machine ID</dt><dd><code id="aboutMachine">—</code> <button id="copyMachineBtn" class="chip">Copy</button></dd>
@@ -418,11 +419,11 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
         <ol class="help-list">
           <li>Copy the new <b>Design Lab</b> folder from USB.</li>
           <li>Replace the old folder <b>in the same location</b> — keep the <code>.chrome-profile</code> folder if asked, so licence &amp; settings carry over.</li>
-          <li>Open with <b>Start Design Lab.bat</b> (never index.html directly) and check the version at the bottom: <b>v2.1</b>.</li>
+          <li>Open with <b>Start Design Lab.bat</b> (never index.html directly) and check the version at the bottom: <b>v2.2</b>.</li>
         </ol>
         <p class="small">This PC is offline, so Design Lab cannot check for updates itself. Ask ZCODE Studio for the latest folder. Your activation code, recipes and settings stay on this desktop.</p>
-        <h3>What's new in v2.1</h3>
-        <p class="small">Settings Sound tab: generated click/success/error tones tied to buttons &amp; toasts, built-in ambient music loop or your own MP3/WAV, volumes, ducking, M to mute — all off by default, ~0 MB. Plus v2.0 settings themes and everything before.</p>
+        <h3>What's new in v2.2</h3>
+        <p class="small">Sound fix: louder test/feedback tones, audio unlocks on tap, test result shown in Settings → Sound, and fresh-file loading so an old cached copy cannot leave buttons dead. Plus v2.1 Sound tab (tones, ambient loop or your MP3/WAV, M to mute, off by default) and v2.0 themes.</p>
       </section>
       <div class="settings-actions">
         <button id="settingsReset">Reset to defaults</button>
@@ -433,5 +434,5 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
   </div>
 </div>
 <script src="lib/ort.min.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=2.2"></script>
 </body></html>
