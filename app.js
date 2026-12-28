@@ -332,7 +332,7 @@ function aiMaskFor(srcImg){
 }
 function removeBg(){
   if(!img)return;
-  $('progress').hidden=false;$('removeBtn').disabled=true;setStatus('Removing background… first run loads the AI model.');log('remove background started model='+model);
+  $('progress').hidden=false;$('removeBtn').disabled=true;setBusy(true);setStatus('Removing background… first run loads the AI model.');log('remove background started model='+model);
   aiMaskFor(img).then(function(full){
     pushUndo();
     var m=mask.getContext('2d');m.clearRect(0,0,mask.width,mask.height);m.drawImage(full,0,0);
@@ -340,7 +340,7 @@ function removeBg(){
     setStatus('Background removed ('+model+'). Fix edges with feather / eraser if needed.');toast('success','Background removed','Fix edges with feather / eraser if needed.');log('remove background DONE model='+model);applyAutoFaceIfPassport();
   }).catch(function(e){
     log('AI FAILED: '+(e&&e.message||e));setStatus('AI failed: '+e.message+' — click Run Check below, then Copy Log. Reopen via Start Design Lab.bat.');toast('error','Remove failed',e.message+' — Run Check in Log, then Copy Log.');
-  }).then(function(){$('progress').hidden=true;$('removeBtn').disabled=false});
+  }).then(function(){$('progress').hidden=true;$('removeBtn').disabled=false;setBusy(false)});
 }
 
 function applyAutoFaceIfPassport(){
@@ -799,7 +799,7 @@ function runBatch(only){
   if(!queue.length){setStatus('No queued photos. Open batch photos first.');return}
   var st=currentSettings();
   if(st.size[0]&&(st.size[0]===413||st.size[0]===600))st.crop={cx:0.5,cy:0.5,zoom:1,auto:true};
-  batchRunning=true;batchPaused=false;batchCancel=false;
+  batchRunning=true;batchPaused=false;batchCancel=false;setBusy(true);
   $('batchPauseBtn').disabled=false;$('batchPauseBtn').textContent='Pause';
   $('batchCancelBtn').disabled=false;$('batchOpenBtn').disabled=true;
   $('batchProgress').hidden=false;
@@ -826,7 +826,7 @@ function runBatch(only){
     });
   }
   function finish(){
-    batchRunning=false;batchPaused=false;
+    batchRunning=false;batchPaused=false;setBusy(false);
     $('batchPauseBtn').disabled=true;$('batchCancelBtn').disabled=true;$('batchOpenBtn').disabled=false;
     var c=batchCounts();
     $('batchEta').textContent='';
@@ -1047,6 +1047,41 @@ function toggleMute(){
   log('sound muted='+dlSettings.muted);
 }
 
+
+/* ---------- v2.4 custom cursors + brush ring ---------- */
+var zoomTool=false,lastBrushXY=null;
+function cursorsOn(){return typeof dlSettings==='undefined'||dlSettings.cursors!==false}
+function setBusy(on){document.body.classList.toggle('busy',!!on)}
+function hideBrushRing(){var r=$('brushRing');if(r)r.hidden=true}
+function syncCursor(){
+  document.documentElement.setAttribute('data-cursors',cursorsOn()?'on':'off');
+  var v=$('view');if(!v)return;
+  v.classList.remove('cursor-brush','cursor-zoom','cursor-zoom-out','cursor-crop');
+  if(!cursorsOn()){v.style.cursor=brush==='off'?'grab':'crosshair';hideBrushRing();return}
+  v.style.cursor='';
+  if(brush!=='off')v.classList.add('cursor-brush');
+  else if(zoomTool)v.classList.add('cursor-zoom');
+  else if(typeof currentPanel!=='undefined'&&currentPanel==='size'&&img)v.classList.add('cursor-crop');
+  if(brush==='off')hideBrushRing();
+}
+function updateBrushRing(e){
+  if(e)lastBrushXY={x:e.clientX,y:e.clientY};
+  var r=$('brushRing');if(!r||!lastBrushXY)return;
+  if(!cursorsOn()||brush==='off'){$('brushRing').hidden=true;return}
+  var size=+$('brushSize').value||36;
+  var d=Math.max(8,Math.min(96,size)); /* cap visual ring; label shows true size past 96 */
+  r.style.width=d+'px';r.style.height=d+'px';
+  r.style.left=lastBrushXY.x+'px';r.style.top=lastBrushXY.y+'px';
+  r.classList.toggle('restore',brush==='restore');
+  $('brushRingLabel').textContent=size>96?String(size):'';
+  r.hidden=false;
+}
+function activateZoomTool(){
+  $('brushOffBtn').click();zoomTool=true;syncCursor();uiSync();
+  setStatus('Zoom tool: click the photo to zoom in, Alt-click or right-click to zoom out. H returns to Pan.');
+  log('zoom tool on');
+}
+
 /* ---------- v1.9 custom components (CSS + tiny JS, offline, Win7 safe) ---------- */
 function toast(type,title,msg){
   var box=$('toastBox');if(!box)return;
@@ -1212,7 +1247,7 @@ function initComponents(){
 
 
 /* ---------- v2.0 settings: theme/accent/size/checker/help/about/updates ---------- */
-var DL_DEFAULTS={theme:'dark',accent:'green',uiscale:'normal',checker:true,beginner:false,sound:false,soundVol:10,music:false,musicVol:20,musicSource:'builtin',musicFileName:'',muted:false};
+var DL_DEFAULTS={theme:'dark',accent:'green',uiscale:'normal',checker:true,cursors:true,beginner:false,sound:false,soundVol:10,music:false,musicVol:20,musicSource:'builtin',musicFileName:'',muted:false};
 var dlSettings=(function(){
   var out=Object.assign({},DL_DEFAULTS);
   try{var raw=JSON.parse(localStorage.getItem('dl_settings')||'{}');
@@ -1243,6 +1278,8 @@ function applySettings(){
     b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on?'true':'false');});
   var sc=$('setChecker');if(sc)sc.checked=!!dlSettings.checker;
   var sb=$('setBeginner');if(sb)sb.checked=!!dlSettings.beginner;
+  var scu=$('setCursors');if(scu)scu.checked=dlSettings.cursors!==false;
+  syncCursor();
   var ss=$('setSound');if(ss)ss.checked=!!dlSettings.sound;
   var sm=$('setMusic');if(sm)sm.checked=!!dlSettings.music;
   var sv=$('sndVol');if(sv&&+sv.value!==dlSettings.soundVol){sv.value=dlSettings.soundVol;$('sndVolVal').value=dlSettings.soundVol}
@@ -1306,6 +1343,7 @@ function initSettings(){
     var b=e.target.closest('[data-uiscale-pick]');if(!b)return;
     dlSettings.uiscale=b.getAttribute('data-uiscale-pick');saveSettings();applySettings();});
   $('setChecker').onchange=function(){dlSettings.checker=this.checked;saveSettings();applySettings()};
+  $('setCursors').onchange=function(){dlSettings.cursors=this.checked;saveSettings();applySettings();log('custom cursors '+(this.checked?'on':'off'));toast('info','Custom cursors '+(this.checked?'on':'off'),this.checked?'Gold pointer + brush ring.':'Windows cursors restored.')};
   $('setBeginner').onchange=function(){
     dlSettings.beginner=this.checked;saveSettings();
     setMode(this.checked?'beginner':'pro');};
@@ -1386,7 +1424,7 @@ function initSettings(){
 
 /* ---------- Wire UI ---------- */
 function init(){
-  log('Design Lab v2.3 started protocol='+location.protocol);
+  log('Design Lab v2.4 started protocol='+location.protocol);
   log('browser='+navigator.userAgent);
   log('href='+location.href);
   $('diagBtn').onclick=runDiagnostics;
@@ -1490,8 +1528,8 @@ function init(){
     $(id).oninput=function(){var n=$(id+'Val');if(document.activeElement!==n)n.value=this.value;render()};
     $(id).onchange=function(){log('control '+id+'='+this.value)};
   });
-  $('brushSize').oninput=function(){if(document.activeElement!==$('brushSizeVal'))$('brushSizeVal').value=this.value};
-  function setBrush(b){brush=b;$('eraseBtn').classList.toggle('sel',b==='erase');$('restoreBtn').classList.toggle('sel',b==='restore');$('brushOffBtn').classList.toggle('sel',b==='off');$('view').style.cursor=b==='off'?'grab':'crosshair'}
+  $('brushSize').oninput=function(){if(document.activeElement!==$('brushSizeVal'))$('brushSizeVal').value=this.value;updateBrushRing()};
+  function setBrush(b){brush=b;zoomTool=false;$('eraseBtn').classList.toggle('sel',b==='erase');$('restoreBtn').classList.toggle('sel',b==='restore');$('brushOffBtn').classList.toggle('sel',b==='off');syncCursor();updateBrushRing()}
   setBrush('off');
   $('eraseBtn').onclick=function(){setBrush('erase')};
   $('restoreBtn').onclick=function(){setBrush('restore')};
@@ -1505,15 +1543,22 @@ function init(){
   var v=$('view');
   var panning=null;
   v.addEventListener('pointerdown',function(e){
+    if(zoomTool){e.preventDefault();setViewZoom(viewZoom*((e.altKey||e.button===2)?0.8:1.25));log('zoom tool '+(e.altKey||e.button===2?'out':'in')+' '+Math.round(viewZoom*100)+'%');return}
     if(brush!=='off'&&hasCut){painting=true;pushUndo();brushAt(e);return}
     panning={x:e.clientX,y:e.clientY,panX:panX,panY:panY};
-    v.style.cursor='grabbing';
+    document.body.classList.add('panning');
   });
+  v.addEventListener('contextmenu',function(e){if(zoomTool)e.preventDefault()});
+  v.addEventListener('pointermove',function(e){
+    updateBrushRing(e);
+    if(zoomTool&&cursorsOn())v.classList.toggle('cursor-zoom-out',!!e.altKey);
+  });
+  v.addEventListener('pointerleave',hideBrushRing);
   window.addEventListener('pointermove',function(e){
     if(painting){brushAt(e);return}
     if(panning)setViewZoom(viewZoom,panning.panX+(e.clientX-panning.x),panning.panY+(e.clientY-panning.y));
   });
-  window.addEventListener('pointerup',function(){painting=false;panning=null;v.style.cursor=brush==='off'?'grab':'crosshair'});
+  window.addEventListener('pointerup',function(){painting=false;panning=null;document.body.classList.remove('panning');syncCursor()});
   $('drop').addEventListener('wheel',function(e){
     if(!img)return;e.preventDefault();
     setViewZoom(viewZoom*(e.deltaY<0?1.15:0.87));
@@ -1542,7 +1587,8 @@ function uiSync(){
   /* rail active states mirror real tool state */
   $('railErase').classList.toggle('sel',brush==='erase');
   $('railRestore').classList.toggle('sel',brush==='restore');
-  $('railPan').classList.toggle('sel',brush==='off'&&!!img);
+  $('railPan').classList.toggle('sel',brush==='off'&&!zoomTool&&!!img);
+  $('railZoom').classList.toggle('sel',zoomTool);
   $('railRemove').classList.toggle('sel',!!hasCut);
   $('railUndo').disabled=!undoStack.length;
   $('railRemove').disabled=!img||$('removeBtn').disabled;
@@ -1594,6 +1640,7 @@ function showPanel(name){
   var bw=name==='batch';
   $('batchWorkspace').hidden=!bw;$('drop').hidden=bw;$('stageBar').hidden=bw;
   if(bw)batchRender();
+  syncCursor();
   log('panel '+name);
 }
 function initUI(){
@@ -1641,7 +1688,7 @@ function initUI(){
   $('railErase').onclick=function(){showPanel('fix');$('eraseBtn').click();uiSync()};
   $('railRestore').onclick=function(){showPanel('fix');$('restoreBtn').click();uiSync()};
   $('railPan').onclick=function(){$('brushOffBtn').click();uiSync()};
-  $('railZoom').onclick=function(){$('zoomInBtn').click()};
+  $('railZoom').onclick=function(){activateZoomTool()};
   $('railUndo').onclick=function(){$('undoBtn').click();uiSync()};
   $('railBatch').onclick=function(){showPanel('batch');$('batchOpenBtn').focus()};
   $('railLog').onclick=function(){$('logPanel').hidden=!$('logPanel').hidden;$('railLog').classList.toggle('sel',!$('logPanel').hidden)};
@@ -1663,7 +1710,7 @@ function initUI(){
     else if(k==='e'){$('eraseBtn').click();uiSync()}
     else if(k==='b'){$('restoreBtn').click();uiSync()}
     else if(k==='h'){$('brushOffBtn').click();uiSync()}
-    else if(k==='z'){$('zoomInBtn').click()}
+    else if(k==='z'){activateZoomTool()}
     else if(k==='m'){toggleMute()}
   });
   setInterval(uiSync,600);

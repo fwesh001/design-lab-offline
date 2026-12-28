@@ -7,14 +7,15 @@ try{var _s=JSON.parse(localStorage.getItem('dl_settings')||'{}');
 var _t=_s.theme||'dark';if(_t==='system')_t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';
 document.documentElement.setAttribute('data-theme',_t);
 document.documentElement.setAttribute('data-accent',_s.accent||'green');
-document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catch(e){}
+document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');
+document.documentElement.setAttribute('data-cursors',_s.cursors===false?'off':'on');}catch(e){}
 </script>
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=2.3">
+<link rel="stylesheet" href="style.css?v=2.4">
 </head><body>
 <header>
   <img class="logo" src="logo.svg" alt="Design Lab logo" width="38" height="38">
@@ -306,7 +307,7 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
   <span class="step" data-step="5">5 Save</span>
   <span class="spacer"></span>
   <span class="keys"><kbd>R</kbd> Remove <kbd>E</kbd> Eraser <kbd>B</kbd> Restore <kbd>Ctrl+S</kbd> Save <kbd>Ctrl+Z</kbd> Undo</span>
-  <span class="ver">Design Lab v2.3 · ZCODE Studio · offline Win7</span>
+  <span class="ver">Design Lab v2.4 · ZCODE Studio · offline Win7</span>
 </nav>
 <div id="miniPlayer" class="mini-player" hidden>
   <button id="miniPauseBtn" class="mini-pause" aria-label="Pause music" title="Pause / resume music">❚❚</button>
@@ -314,6 +315,7 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
   <div class="mini-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <button id="miniMuteBtn" class="mini-mute" title="Mute / unmute (M)">Vol <span id="miniVol">20</span> · M</button>
 </div>
+<div id="brushRing" class="brush-ring" hidden aria-hidden="true"><span id="brushRingLabel"></span></div>
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 <div id="toastBox" class="toast-box" aria-live="polite" aria-atomic="false"></div>
 <div id="modalBackdrop" class="modal-backdrop" hidden>
@@ -337,7 +339,7 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
       <button class="stab" role="tab" aria-selected="false" data-stab="about">About</button>
       <button class="stab" role="tab" aria-selected="false" data-stab="updates">Updates</button>
       <span class="spacer"></span>
-      <p class="small">Design Lab v2.3<br>by ZCODE Studio</p>
+      <p class="small">Design Lab v2.4<br>by ZCODE Studio</p>
     </div>
     <div class="settings-body">
       <section class="spanel on" data-spanel="appearance" role="tabpanel">
@@ -364,6 +366,7 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
         </div>
         <label class="bw-check"><input type="checkbox" id="setBeginner"> Start in Beginner mode <span class="small">(hides Touch-up &amp; pro panels)</span></label>
         <label class="bw-check"><input type="checkbox" id="setChecker" checked> Checkerboard for transparent background</label>
+        <label class="bw-check"><input type="checkbox" id="setCursors" checked> Custom cursors <span class="small">(gold pointer, brush ring, zoom &amp; crop cursors — off = Windows cursors)</span></label>
         <p class="small">Changes save automatically on this desktop and apply instantly — no restart.</p>
       </section>
       <section class="spanel" data-spanel="sound" role="tabpanel">
@@ -401,7 +404,7 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
         <div class="keys-grid">
           <span><kbd>O</kbd> Open photo</span><span><kbd>R</kbd> Remove background</span>
           <span><kbd>E</kbd> Eraser</span><span><kbd>B</kbd> Restore brush</span>
-          <span><kbd>H</kbd> Pan / brush off</span><span><kbd>Z</kbd> Zoom in</span>
+          <span><kbd>H</kbd> Pan / brush off</span><span><kbd>Z</kbd> Zoom tool (click photo; Alt/right-click zooms out)</span>
           <span><kbd>Ctrl+S</kbd> Save (photo / sheet / ZIP)</span><span><kbd>Ctrl+Z</kbd> Undo</span>
           <span><kbd>Ctrl+,</kbd> Settings</span><span><kbd>M</kbd> Mute / unmute sound</span><span><kbd>Esc</kbd> Close dialog</span>
         </div>
@@ -418,7 +421,7 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
         <button id="settingsLogBtn">Open Log</button>
       </section>
       <section class="spanel" data-spanel="about" role="tabpanel">
-        <div class="about-head"><img class="logo" src="logo.svg" alt="Design Lab logo" width="38" height="38"><div><h3>Design Lab v2.3</h3><p class="small">Passport &amp; enlargement photo finishing, fully offline.<br>Built by <b>ZCODE Studio</b> · studio.zabdiel.tech</p></div></div>
+        <div class="about-head"><img class="logo" src="logo.svg" alt="Design Lab logo" width="38" height="38"><div><h3>Design Lab v2.4</h3><p class="small">Passport &amp; enlargement photo finishing, fully offline.<br>Built by <b>ZCODE Studio</b> · studio.zabdiel.tech</p></div></div>
         <dl class="about-list">
           <dt>Licence</dt><dd id="aboutLicence">—</dd>
           <dt>Machine ID</dt><dd><code id="aboutMachine">—</code> <button id="copyMachineBtn" class="chip">Copy</button></dd>
@@ -432,11 +435,11 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
         <ol class="help-list">
           <li>Copy the new <b>Design Lab</b> folder from USB.</li>
           <li>Replace the old folder <b>in the same location</b> — keep the <code>.chrome-profile</code> folder if asked, so licence &amp; settings carry over.</li>
-          <li>Open with <b>Start Design Lab.bat</b> (never index.html directly) and check the version at the bottom: <b>v2.3</b>.</li>
+          <li>Open with <b>Start Design Lab.bat</b> (never index.html directly) and check the version at the bottom: <b>v2.4</b>.</li>
         </ol>
         <p class="small">This PC is offline, so Design Lab cannot check for updates itself. Ask ZCODE Studio for the latest folder. Your activation code, recipes and settings stay on this desktop.</p>
-        <h3>What's new in v2.3</h3>
-        <p class="small">New cutout-portrait logo + favicon, tooltips float above the top bar, dashboard mini music player, sound/music defaults 10/20. Plus v2.2 sound fix: louder tones, audio unlocks on tap, test result shown in Settings → Sound, and fresh-file loading so an old cached copy cannot leave buttons dead. Plus v2.1 Sound tab (tones, ambient loop or your MP3/WAV, M to mute, off by default) and v2.0 themes.</p>
+        <h3>What's new in v2.4</h3>
+        <p class="small">Custom tool cursors (gold pointer, brush-size ring, pan/zoom/crop) with an Appearance toggle, and toasts now float above Settings. Plus v2.3 cutout-portrait logo + favicon, tooltips float above the top bar, dashboard mini music player, sound/music defaults 10/20. Plus v2.2 sound fix: louder tones, audio unlocks on tap, test result shown in Settings → Sound, and fresh-file loading so an old cached copy cannot leave buttons dead. Plus v2.1 Sound tab (tones, ambient loop or your MP3/WAV, M to mute, off by default) and v2.0 themes.</p>
       </section>
       <div class="settings-actions">
         <button id="settingsReset">Reset to defaults</button>
@@ -447,5 +450,5 @@ document.documentElement.setAttribute('data-uiscale',_s.uiscale||'normal');}catc
   </div>
 </div>
 <script src="lib/ort.min.js"></script>
-<script src="app.js?v=2.2"></script>
+<script src="app.js?v=2.4"></script>
 </body></html>
