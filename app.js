@@ -1,5 +1,5 @@
 'use strict';
-/* Design Lab v2.8 — offline background removal for Windows 7. MIT. */
+/* Design Lab v2.9 — offline background removal for Windows 7. MIT. */
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- Log tracker ---------- */
@@ -338,7 +338,7 @@ function removeBg(){
     pushUndo();
     var m=mask.getContext('2d');m.clearRect(0,0,mask.width,mask.height);m.drawImage(full,0,0);
     maskVersion++;hasCut=true;showBefore=false;render();
-    setStatus('Background removed ('+model+'). Fix edges with feather / eraser if needed.');toast('success','Background removed','Fix edges with feather / eraser if needed.');log('remove background DONE model='+model);applyAutoFaceIfPassport();
+    setStatus('Background removed ('+model+'). Fix edges with edge softness (feather) / eraser if needed.');toast('success','Background removed','Fix edges with edge softness (feather) / eraser if needed.');log('remove background DONE model='+model);applyAutoFaceIfPassport();
   }).catch(function(e){
     log('AI FAILED: '+(e&&e.message||e));setStatus('AI failed: '+e.message+' — click Run Check below, then Copy Log. Reopen via Start Design Lab.bat.');toast('error','Remove failed',e.message+' — Run Check in Log, then Copy Log.');
   }).then(function(){$('progress').hidden=true;$('removeBtn').disabled=false;setBusy(false)});
@@ -563,13 +563,13 @@ function refreshRecipeOptions(){
   sel.value=cur||'current';updateRecipeInfo();
 }
 function settingsSummary(st){
-  return 'bg '+(st.bg==='image'?'image':st.bg)+' · feather '+st.feather+' · '+
+  return 'bg '+(st.bg==='image'?'image':st.bg)+' · edge '+st.feather+' · '+
     (st.size&&st.size[0]?st.size.join('×'):'original')+' · '+st.fmt.toUpperCase()+' · '+model;
 }
 function updateRecipeInfo(){
   var r=recipeByKey($('batchRecipeSel').value);
   $('batchRecipeInfo').textContent=r
-    ?r.label+': bg '+r.bg+' · feather '+r.feather+' · size '+r.size+' · '+r.fmt.toUpperCase()+' · '+r.model+' model. Apply sets the editor controls for the whole batch.'
+    ?r.label+': bg '+r.bg+' · edge '+r.feather+' · size '+r.size+' · '+r.fmt.toUpperCase()+' · '+r.model+' model. Apply sets the editor controls for the whole batch.'
     :'Uses the editor settings as they are now: '+settingsSummary(currentSettings())+'.';
 }
 function applyRecipe(key){
@@ -584,11 +584,11 @@ function applyRecipe(key){
   batchItems.forEach(function(it){if(it.status==='queued'||it.status==='failed')it.recipe=r.label});
   render();batchRender();updateRecipeInfo();
   log('batch recipe applied '+r.label);
-  setStatus('Recipe applied to all: '+r.label);
+  setStatus('Saved settings applied to all: '+r.label);
 }
 function saveRecipe(){
   var name=$('batchRecipeName').value.trim();
-  if(!name){setStatus('Type a recipe name first.');$('batchRecipeName').focus();return}
+  if(!name){setStatus('Type a name for these settings first.');$('batchRecipeName').focus();return}
   var st=currentSettings();
   var key='saved-'+name.toLowerCase().replace(/[^\w]+/g,'-');
   var all=savedRecipes();
@@ -597,7 +597,7 @@ function saveRecipe(){
     feather:st.feather,bright:st.bright,contrast:st.contrast,saturate:st.saturate,skin:st.skin,fmt:st.fmt,model:model};
   try{localStorage.setItem('dl_recipes',JSON.stringify(all))}catch(e){}
   $('batchRecipeName').value='';refreshRecipeOptions();$('batchRecipeSel').value=key;updateRecipeInfo();
-  log('batch recipe saved '+name);setStatus('Recipe saved: '+name);toast('success','Recipe saved',name);
+  log('batch recipe saved '+name);setStatus('Settings saved: '+name);toast('success','Settings saved',name);
 }
 function loadImageFile(file){
   return new Promise(function(resolve,reject){
@@ -658,7 +658,7 @@ function batchRender(){
       :st==='working'?'Processing':st==='failed'?'Failed':st==='flagged'?'Flagged edge':'Queued';
     tr.innerHTML='<td><button class="bw-thumbbtn" data-thumb="1" title="Compare before / after" aria-label="Preview '+it.name.replace(/"/g,'')+'">'+(it.thumb?'<img class="bw-thumb" alt="">':'<span class="bw-thumb"></span>')+'<span class="bw-expand">'+BATCH_ICONS.expand+'</span></button></td>'+
       '<td class="bw-name"></td><td class="bw-recipe"></td>'+
-      '<td><input type="number" class="bw-feather" min="-10" max="12" placeholder="—" aria-label="Feather override"></td>'+
+      '<td><input type="number" class="bw-feather" min="-10" max="12" placeholder="—" aria-label="Edge softness for this photo only"></td>'+
       '<td><span class="bw-st '+st+'">'+stText+'</span></td>'+
       '<td><span class="bw-act">'+
       '<button data-act="preview" title="Compare before / after">'+BATCH_ICONS.preview+'Preview</button>'+
@@ -692,7 +692,7 @@ function batchRender(){
   $('batchStartBtn').disabled=batchRunning||!batchItems.some(function(it){return it.status==='queued'||it.status==='failed'});
   $('batchRetryBtn').disabled=batchRunning||!c.failed;
   $('batchZipBtn').disabled=batchRunning||!c.done;
-  $('batchZipBtn').textContent='Download ZIP'+(c.done?' ('+c.done+')':'');
+  $('batchZipBtn').textContent='Download all (ZIP)'+(c.done?' ('+c.done+')':'');
   $('batchRedoFlaggedBtn').disabled=batchRunning||!c.flagged;
   if($('batchClearBtn'))$('batchClearBtn').disabled=batchRunning||!batchItems.length;
   $('batchRedoFlaggedBtn').textContent='Redo flagged ('+c.flagged+')';
@@ -701,7 +701,7 @@ function batchRender(){
 function batchRenderReview(){
   var grid=$('batchReview');if(!grid)return;
   var done=batchItems.filter(function(it){return it.status==='done'});
-  grid.innerHTML=done.length?'':'<p class="small">Finished photos appear here for checking before you download the ZIP.</p>';
+  grid.innerHTML=done.length?'':'<p class="small">Finished photos appear here for checking before you download them all as one ZIP file.</p>';
   done.forEach(function(it){
     var card=document.createElement('div');
     card.className='bw-rev'+(it.flagged?' flagged':'');
@@ -836,7 +836,7 @@ function initLightbox(){
     var it=batchItems[lbIndex];if(!it)return;
     if(it.flagged){it.flagged=false;log('batch review '+it.name+' ok (lightbox)');batchRender()}
     if(lbIndex<batchItems.length-1)lbStep(1);
-    else{closeLightbox();toast('success','Review complete','Download the ZIP when ready.')}
+    else{closeLightbox();toast('success','Review complete','Download all as one ZIP file when ready.')}
   };
   document.addEventListener('keydown',function(e){
     if($('lightboxBackdrop').hidden)return;
@@ -947,7 +947,7 @@ function renderBatchOverlay(){
   if(cur){
     var idx=batchItems.indexOf(cur)+1;
     $('batchNowName').textContent='Now: '+idx+'. '+cur.name;
-    $('batchNowDetail').textContent=(cur.dims?cur.dims+' · ':'')+(cur.status==='working'?batchStage.toLowerCase():'waiting')+' — then review + ZIP';
+    $('batchNowDetail').textContent=(cur.dims?cur.dims+' · ':'')+(cur.status==='working'?batchStage.toLowerCase():'waiting')+' — then review + download';
     var th=$('batchNowThumb');
     if(cur.thumb){th.src=cur.thumb;th.hidden=false;$('batchNowPlaceholder').hidden=true}
     else{th.hidden=true;$('batchNowPlaceholder').hidden=false}
@@ -1031,8 +1031,8 @@ function runBatch(only){
     $('batchPauseBtn').disabled=true;$('batchPauseBtn').textContent='Pause';$('batchCancelBtn').disabled=true;$('batchOpenBtn').disabled=false;
     var c=batchCounts();
     $('batchStatus').textContent='Batch '+(batchCancel?'cancelled':'finished')+': '+c.done+' done, '+c.failed+' failed'+
-      (c.done?'. Review below, flag bad edges, then Download ZIP.':'');
-    toast(c.failed?'info':'success','Batch '+(batchCancel?'cancelled':'finished'),c.done+' done, '+c.failed+' failed'+(c.flagged?', '+c.flagged+' flagged — redo before ZIP.':'. Review, then Download ZIP.'));
+      (c.done?'. Review below, flag bad edges, then download all as one ZIP file.':'');
+    toast(c.failed?'info':'success','Batch '+(batchCancel?'cancelled':'finished'),c.done+' done, '+c.failed+' failed'+(c.flagged?', '+c.flagged+' flagged — redo before downloading.':'. Review, then download all as one ZIP file.'));
     log('batch ended done='+c.done+' failed='+c.failed+' cancelled='+batchCancel);
     batchRender();
   }
@@ -1053,12 +1053,12 @@ function downloadBatchZip(){
     push(it.sheetName,it.sheetBytes);
     push(it.transparentName,it.transparentBytes);
   });
-  if(!files.length){setStatus('No finished photos to zip yet.');return}
+  if(!files.length){setStatus('No finished photos to download yet.');return}
   var zip=zipStore(files);
   var a=document.createElement('a');a.href=URL.createObjectURL(zip);
   a.download='design-lab-batch-'+files.length+'-files.zip';a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
-  $('batchStatus').textContent='ZIP downloaded ('+files.length+' files).';toast('success','ZIP downloaded',files.length+' files.');
+  $('batchStatus').textContent='Downloaded all as one ZIP file ('+files.length+' files).';toast('success','Downloaded all (ZIP)',files.length+' files in one ZIP file.');
   log('batch zip downloaded files='+files.length+' bytes='+zip.size);
 }
 function saveEditBackToBatch(){
@@ -1806,7 +1806,7 @@ function initSettings(){
 
 /* ---------- Wire UI ---------- */
 function init(){
-  log('Design Lab v2.8 started protocol='+location.protocol);
+  log('Design Lab v2.9 started protocol='+location.protocol);
   log('browser='+navigator.userAgent);
   log('href='+location.href);
   $('diagBtn').onclick=runDiagnostics;
