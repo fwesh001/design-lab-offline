@@ -16,7 +16,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=2.13">
+<link rel="stylesheet" href="style.css?v=2.14">
 </head><body>
 <header>
   <img class="logo" src="logo.svg" alt="Design Lab logo" width="38" height="38">
@@ -44,7 +44,8 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
     <label>Activation code<textarea id="codeInput" rows="3" placeholder="Paste activation code"></textarea></label>
     <button id="activateBtn" class="primary big">Activate</button>
     <p id="lockMsg" class="msg"></p>
-    <p class="small">Codes expire and work on one desktop only.</p>
+    <p id="lockWarn" class="warn-box" hidden></p>
+    <p class="small">Codes expire and work on one desktop only. Always open with <b>Start Design Lab.bat</b> — opening index.html directly uses a different browser profile and can ask for a new code.</p>
   </div>
 </div>
 
@@ -122,11 +123,29 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
       <section class="card pro-only" data-panel="background">
         <h3 class="card-head" data-collapse>AI Model <span class="chev">▾</span></h3>
         <div class="card-body">
-          <div class="row" id="modelRow">
-            <button data-model="fast" class="chip sel">Fast</button>
-            <button data-model="quality" class="chip">Quality · hair · slower</button>
+          <div id="modelRow" role="radiogroup" aria-label="AI model">
+            <button type="button" data-model="people" class="model-card sel" role="radio" aria-checked="true">
+              <span class="model-head">People <span class="model-pill">DEFAULT</span></span>
+              <span class="model-desc">Best for passport &amp; people photos. Clean hair edges, works on the shop PC.</span>
+              <span class="model-meta"><span>MODNet</span><span>25 MB · included</span><span>Win 7 · 2 GB RAM</span><span>~2s / photo</span></span>
+            </button>
+            <button type="button" data-model="objects" class="model-card" role="radio" aria-checked="false">
+              <span class="model-head">Objects</span>
+              <span class="model-desc">Products, shoes, bags — anything that is not a person.</span>
+              <span class="model-meta"><span>U2Net lite</span><span>5 MB · included</span><span>Win 7 · 2 GB RAM</span></span>
+            </button>
+            <div class="model-card pro" id="proCard">
+              <button type="button" data-model="pro" class="model-pro-pick" role="radio" aria-checked="false">
+                <span class="model-head">Pro · BiRefNet <span class="model-pill gold">OPTIONAL</span></span>
+                <span class="model-desc">Cleanest edges on complex photos — tested 14–15 of 15 clean. Slower, for an 8 GB PC.</span>
+                <span class="model-meta"><span>BiRefNet-Lite 512</span><span>94 MB download</span><span>8 GB RAM +</span><span>~20s / photo</span></span>
+              </button>
+              <button type="button" id="proDownloadBtn" class="gold pro-dl">Download Pro model · 94 MB</button>
+              <div id="proProgress" class="pro-progress" hidden><div id="proProgressBar"></div></div>
+              <p id="proStatus" class="small pro-status">Not downloaded yet. Online: downloads once, then cached in this browser. Offline: copy the Pro pack file into the app <b>model</b> folder.</p>
+            </div>
           </div>
-          <p class="small">Fast (4 MB) is best for old Windows 7 PCs. Quality (25 MB, MODNet portrait matting) gives cleaner hair/edges on people — best for passport/enlargement portraits; use Fast for products/objects. <b>Slower — best hair, strong PCs.</b> Needs more RAM than Fast; on the online test version the first Quality use downloads 25 MB (the offline folder already includes it). Remove Background again after switching.</p>
+          <p class="warn-box pro-warn"><b>Pro is not for the 2 GB shop PC.</b> It needs 8 GB RAM or more and can freeze a small PC — People stays the safe default there. If Pro fails on a photo, Design Lab falls back to People automatically. Remove Background again after switching model.</p>
         </div>
       </section>
 
@@ -482,7 +501,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
           <dt>Licence</dt><dd id="aboutLicence">—</dd>
           <dt>This computer’s ID (Machine ID)</dt><dd><code id="aboutMachine">—</code> <button id="copyMachineBtn" class="chip">Copy</button></dd>
           <dt>Privacy</dt><dd>Photos never leave this PC. No internet needed after install.</dd>
-          <dt>Models</dt><dd>Fast: u2netp (4 MB) · Quality: MODNet portrait matting (25 MB), bundled.</dd>
+          <dt>Models</dt><dd>People: MODNet portrait matting (25 MB, default) · Objects: u2netp (5 MB), bundled. Pro: BiRefNet-Lite 512 (94 MB, optional download, 8 GB RAM +).</dd>
           <dt>Licence of code</dt><dd>MIT open source — github.com/fwesh001/design-lab-offline</dd>
         </dl>
       </section>
@@ -495,7 +514,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
         </ol>
         <p class="small">This PC is offline, so Design Lab cannot check for updates itself. Ask ZCODE Studio for the latest folder. Your activation code, saved settings and preferences stay on this desktop.</p>
         <h3>What's new in <span data-version></span></h3>
-        <p class="small">Maintainability (audit Batch D): one version number everywhere, automated smoke tests and structure docs for safer updates — no behaviour change. Plus polish: pictures in Help topics, music mini-player stays with a Stop button once music has been used, clearer keyboard focus, named slider value boxes for screen readers, reduced-motion respected everywhere, light-theme check pass. Plus shop safety: warnings before a very large batch (over 30 photos or about 150 MB) or a very large photo can slow an old PC, a slower/strong-PC warning on Quality, licence-expiry warnings at 30/7/1 days, copy buttons on the activation screen, and bottom steps that open their panel. Plus v2.9 easier to read: bigger labels and buttons, plain words (edge softness, saved settings, download all as one ZIP file), and flagged photos now show amber while failed stay red. Plus: drag the left edge of the adjustment column to resize it (260–520px, remembered on this desktop; double-click the edge to reset). Batch rows have icon buttons, and clicking a thumbnail or review card opens a before/after compare lightbox (drag handle, Flag/Redo/OK-Next). Batch progress shows centre screen while a batch runs — big percent, current photo, time left, Pause / Minimise to corner / Cancel; minimise and keep editing, tap the corner pill to bring the card back. Plus v2.5 detailed Help (9 topics + search), v2.4 custom cursors and v2.0 themes.</p>
+        <p class="small">Pro model + shop fixes: People (MODNet) is now the default model — tested faster and cleaner than the old Fast on people, including complex photos; Objects is for products. Optional Pro model (BiRefNet-Lite 512, 94 MB one-time download, cached in the browser; offline Pro pack file) gives the cleanest edges on complex photos for 8 GB PCs (~20s/photo, never the 2 GB shop PC) and falls back to People if it fails. A wrong PC clock after restart no longer locks out a valid licence, and opening index.html directly now warns it can ask for a new code. Plus maintainability (audit Batch D): one version number everywhere, automated smoke tests and structure docs for safer updates — no behaviour change. Plus polish: pictures in Help topics, music mini-player stays with a Stop button once music has been used, clearer keyboard focus, named slider value boxes for screen readers, reduced-motion respected everywhere, light-theme check pass. Plus shop safety: warnings before a very large batch (over 30 photos or about 150 MB) or a very large photo can slow an old PC, a slower/strong-PC warning on Quality, licence-expiry warnings at 30/7/1 days, copy buttons on the activation screen, and bottom steps that open their panel. Plus v2.9 easier to read: bigger labels and buttons, plain words (edge softness, saved settings, download all as one ZIP file), and flagged photos now show amber while failed stay red. Plus: drag the left edge of the adjustment column to resize it (260–520px, remembered on this desktop; double-click the edge to reset). Batch rows have icon buttons, and clicking a thumbnail or review card opens a before/after compare lightbox (drag handle, Flag/Redo/OK-Next). Batch progress shows centre screen while a batch runs — big percent, current photo, time left, Pause / Minimise to corner / Cancel; minimise and keep editing, tap the corner pill to bring the card back. Plus v2.5 detailed Help (9 topics + search), v2.4 custom cursors and v2.0 themes.</p>
       </section>
       <div class="settings-actions">
         <button id="settingsReset">Reset to defaults</button>
@@ -506,5 +525,5 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
   </div>
 </div>
 <script src="lib/ort.min.js"></script>
-<script src="app.js?v=2.13"></script>
+<script src="app.js?v=2.14"></script>
 </body></html>

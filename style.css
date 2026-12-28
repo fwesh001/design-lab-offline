@@ -615,3 +615,29 @@ html[data-theme="light"] .mini-mute{color:#3d5546;border-left-color:#c9d4c6}
 html[data-theme="light"] .help-fig img{border-color:#c9d4c6}
 html[data-theme="light"] .help-fig figcaption{color:#5d7263}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* v2.14 model cards: People default / Objects / Pro BiRefNet */
+.model-card{display:block;width:100%;text-align:left;border:1.5px solid #2a3830;border-radius:14px;padding:12px 13px;margin-bottom:10px;background:#151d18;color:#e8efe9}
+.model-card.sel{border-color:#22a876;background:#12271d}
+.model-card.pro{border-color:#f5b921;background:linear-gradient(160deg,#241c08,#171a10);cursor:default}
+.model-card.pro.sel{border-color:#f5b921;box-shadow:0 0 0 1.5px #f5b921 inset}
+.model-pro-pick{display:block;width:100%;text-align:left;background:transparent;border:0;padding:0;min-height:0;color:inherit}
+.model-pro-pick:hover:not(:disabled){background:transparent}
+.model-head{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
+.model-pill{margin-left:auto;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:#123c2a;color:#5fd598}
+.model-pill.gold{background:#f5b921;color:#2e1d05}
+.model-desc{display:block;margin-top:5px;font-size:12px;color:#9db3a4;line-height:1.45;font-weight:400}
+.model-meta{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.model-meta span{font-size:11px;background:#1d2b22;color:#c6d4ca;border-radius:999px;padding:3px 9px}
+.model-card.pro .model-meta span{background:#2e270f;color:#f3d98b}
+.pro-dl{width:100%;margin-top:12px}
+.pro-progress{height:10px;background:#2a2410;border-radius:999px;margin-top:12px;overflow:hidden}
+.pro-progress div{height:100%;width:0;background:repeating-linear-gradient(45deg,#f5b921 0 12px,#d99e12 12px 24px);border-radius:999px;transition:width .2s}
+.pro-status{margin:8px 0 0}
+.pro-warn{margin-top:2px}
+html[data-theme="light"] .model-card{background:#fff;border-color:#c9d4c6;color:#17231b}
+html[data-theme="light"] .model-card.sel{background:#e7f4ec;border-color:#0b6b4f}
+html[data-theme="light"] .model-card.pro{background:linear-gradient(160deg,#fff7dd,#fdf3d0);border-color:#d99e12}
+html[data-theme="light"] .model-desc{color:#5d7263}
+html[data-theme="light"] .model-meta span{background:#eef3ee;color:#3d5546}
+html[data-theme="light"] .model-card.pro .model-meta span{background:#f7e7b8;color:#6b4a00}
