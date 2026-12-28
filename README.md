@@ -12,6 +12,13 @@ Offline background removal + passport/enlargement photo finishing for
 - Auto Face Centre passport crop (gold crop box, manual sliders;
   batch auto-centres per photo), zoom/pan canvas (buttons, wheel, drag).
 - CS6-style fixes: feather, eraser + restore brush, undo/redo.
+- Shop launcher (v2.13): finds Chrome/Edge/Brave in standard +
+  per-user + Beta paths, a portable `browser/` folder beside the
+  app, or PATH; if none, offers the separately-supplied Edge
+  109.0.1518.140 x64 offline installer (134 MB, Microsoft-signed,
+  SHA-256 verified, not in repo/zip - GitHub 100 MB limit) placed
+  in the app folder/Desktop/Downloads, installs it, then launches.
+  Warns to fix the Windows date first (shop PC clock read 2010).
 - Maintainability (v2.12, audit Batch D): single `VERSION` source
   (DOM + log injected), `tools/smoke.mjs` automated smoke test,
   `tools/bump-version.mjs`, `STRUCTURE.md` release checklist.
@@ -72,8 +79,10 @@ Offline background removal + passport/enlargement photo finishing for
 ## Run it
 
 Copy the folder to the PC and double-click **`Start Design Lab.bat`**
-(Chrome 109, the last Windows 7 version). The launcher lets Chrome load
-the bundled model files from disk. See `README.txt` for shop steps.
+(Chrome/Edge 109, the last Windows 7 versions; if neither is
+installed, put the Edge 109 offline installer beside the app and
+the launcher offers to install it). The launcher lets the browser
+load the bundled model files from disk. See `README.txt`.
 
 ## Develop / release
 

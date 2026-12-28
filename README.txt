@@ -1,13 +1,27 @@
-Design Lab v2.12 — by ZCODE Studio
+Design Lab v2.13 — by ZCODE Studio
 Offline background removal + passport/enlargement finishing for Windows 7.
 
 START (shop PC)
 1. Copy the whole "design-lab" folder to the desktop (USB is fine).
-2. Double-click "Start Design Lab.bat".
-   - It opens the app in Chrome. Chrome 109 is the last version for Windows 7.
-   - The .bat lets Chrome load the AI model files from this folder.
-     Without it, Chrome blocks local files and Remove Background will fail.
-3. First run: the app shows a Machine ID. Send it to ZCODE Studio,
+2. Set the Windows date and time correctly first (click the clock,
+   bottom-right). A wrong date can stop the browser installer and
+   the activation code from working.
+3. Double-click "Start Design Lab.bat".
+   - It opens the app in Chrome or Edge (109 is the last version
+     of either for Windows 7). Internet Explorer cannot run it.
+   - The .bat lets the browser load the AI model files from this
+     folder. Without it, local files are blocked and Remove
+     Background will fail.
+   - NO CHROME/EDGE ON THE PC? Copy
+     "MicrosoftEdge_X64_109.0.1518.140.exe" (134 MB, supplied
+     separately by ZCODE Studio - it is not inside this zip)
+     into this folder or onto the Desktop, then double-click
+     "Start Design Lab.bat" again. It will offer to install
+     Edge 109 for you; press a key, wait for the installer to
+     finish, and Design Lab opens by itself. No internet needed.
+     64-bit Windows only - check System type in Control Panel >
+     System if unsure.
+4. First run: the app shows a Machine ID. Send it to ZCODE Studio,
    paste the activation code you receive, click Activate.
    Codes expire and work on one desktop only.
 
@@ -54,6 +68,11 @@ BATCH MODE
   listed, the rest continue. Result downloads as one ZIP file.
 
 NOTES
+- 2 GB RAM PCs (e.g. Pentium shop desktop): use the Fast model,
+  close Photoshop/Corel before batch work, and keep batches to
+  about 5-10 photos at a time. Quality model is for stronger PCs.
+- Launcher (v2.13): finds Chrome/Edge/Brave in more places and
+  offers the Edge 109 offline installer when no browser exists.
 - Maintainability (v2.12): single version source, smoke tests.
 - Shop safety (v2.11): warns before very large batches/photos,
   Quality is slower (strong PCs), licence expiry warns at 30/7/1 days.
@@ -68,6 +87,8 @@ Open source (MIT): https://github.com/fwesh001/design-lab-offline
 AI models: u2netp (Fast) + MODNet (Quality). Runtime: ONNX Runtime Web.
 
 TROUBLESHOOTING
+- "Chrome or Edge was not found": follow step 3 above - copy the
+  Edge 109 installer beside the app/Desktop and run the .bat again.
 - Always open with Start Design Lab.bat, not index.html directly.
 - The launcher uses its own .chrome-profile folder so local AI files load
   even if Chrome is already open. First launch with new profile shows a
