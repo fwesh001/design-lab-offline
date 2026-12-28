@@ -396,3 +396,13 @@ html[data-theme="light"] .aside-scroll,html[data-theme="light"] #batchWorkspace,
 html[data-uiscale="large"] .accent-dot{min-height:34px;height:34px;width:34px}
 html[data-theme="light"] .stab{background:transparent}
 html[data-theme="light"] .stab.sel{background:var(--accent)}
+
+/* v2.1 sound tab */
+.snd-tests{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.snd-tests button{flex:1;min-width:130px}
+.snd-file{display:flex;gap:10px;align-items:center;margin:10px 0 2px;flex-wrap:wrap}
+#musicSourceRow .theme-card{align-items:flex-start;text-align:left;flex:1;min-width:180px}
+.now-playing{display:flex;gap:8px;align-items:center;margin:12px 0 2px;padding:10px 12px;border:1px solid #3a4d40;border-radius:10px;background:#151d18;font-size:13px}
+.now-playing[hidden]{display:none}
+.snd-note{margin-top:12px;line-height:1.6}
+html[data-theme="light"] .now-playing{background:#eef3ea;border-color:#c9d4c6}
