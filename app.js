@@ -1319,6 +1319,133 @@ function showSettingsTab(name){
   Array.prototype.forEach.call(document.querySelectorAll('.spanel'),function(pn){
     pn.classList.toggle('on',pn.getAttribute('data-spanel')===name);});
 }
+
+/* ---------- v2.5 detailed Help: 9 topics + search/highlight ---------- */
+var HELP_TOPICS=[
+{id:'start',label:'Start',title:'Start here — your first photo',key:'',
+ what:'Design Lab removes photo backgrounds and finishes passport and enlargement photos, fully offline. Photos never leave this PC. The steps bar at the bottom always shows where you are: 1 Open, 2 Remove, 3 Fix, 4 Size, 5 Save.',
+ steps:['Open the app with Start Design Lab.bat — never index.html directly, or the AI model cannot load from disk.','Pick a preset at the top if you know the job: Passport White, Passport Blue or Enlargement. It sets background and print size in one tap.','Click Open on the left rail (or press O, or drag the photo in) and choose the photo.','Click Remove Background in the action bar at the bottom right.','Fix edges if needed, check the size, then Save Photo. Saved files are 300 DPI for printing.'],
+ tips:['Beginner mode (top right) hides pro panels for new staff; Pro shows everything.','Every slider number is also a type-in box — click it, type the exact figure, press Enter.','The action bar changes with the job: Editor shows Remove/Save, Sheet shows Make/Save Sheet, Batch shows Start/Pause/Download ZIP.'],
+ mistake:'Opening index.html instead of Start Design Lab.bat. The app opens but Remove Background fails to load the model.'},
+{id:'remove',label:'Remove',title:'Remove background',key:'R',
+ what:'One click cuts the person or object out of the photo. The checkerboard means transparent — nothing is there. Then choose the new background in the Background panel: Transparent, White, Blue, Red, your own Colour, or a background Image.',
+ steps:['Open the photo.','In the Background panel (top bar), pick the AI model: Fast for old Windows 7 PCs and products/objects, Quality for cleaner hair on people and passport portraits.','Click Remove Background (or press R). First run takes longer while the model loads; after that it is a few seconds per photo.','Choose the background colour or image. Passport work is usually White or Blue.'],
+ tips:['Hair looking rough or faded? Switch to Quality and click Remove Background again — switching model alone does not re-cut the photo.','Quality is slower and needs more RAM. If the PC struggles, stay on Fast and clean up with Fix Edges.','A plain, well-lit original photo always cuts cleaner than a busy background.'],
+ mistake:'Expecting the cut to change when you only switch Fast/Quality. You must click Remove Background again after switching.'},
+{id:'fix',label:'Fix',title:'Fix Edges — feather and brush',key:'E / B',
+ what:'Fix Edges cleans the cut line. Feather shrinks or softens the edge; the Eraser removes leftover background bits and the Restore brush brings back parts of the person that were cut away. The ring cursor shows the exact brush size.',
+ steps:['Open Fix Edges from the top bar.','Feather: drag left (towards -10) to sharpen and shrink the edge and remove the faded halo; drag right to soften. Default is -2; passport photos often look best between -2 and -5.','Pick Eraser (E) for leftovers or Restore (B) for missing parts, set Brush size, then paint on the photo.','Press H or Brush Off to stop painting and pan the photo instead. Ctrl+Z undoes brush strokes.'],
+ tips:['Zoom in (Z, then click the photo; Alt-click zooms out) before brush work on hair and shoulders.','Small brush for edges, big brush for clearing large leftover areas.','If the whole edge has a light halo, feather left first — it fixes most photos without any brushing.'],
+ mistake:'Feather too far right. The person looks faded and ghostly at the edges. Move it back left.'},
+{id:'touch',label:'Touch',title:'Touch-up — light, colour, skin',key:'',
+ what:'Touch-up adjusts the photo itself: Brightness, Contrast, Colour and Skin smooth. It works before or after removing the background, and it is included when you save. Touch-up is a Pro panel — switch from Beginner to Pro at the top right if you cannot see it.',
+ steps:['Open Touch-up from the top bar (Pro mode).','Brightness and Contrast: 100 is normal. Dark photo? Raise Brightness a little, then Contrast a little.','Colour: 100 is normal, higher is stronger colour, lower is faded. 0 is black and white.','Skin smooth: small values (10-25) soften skin for passport and enlargement. Reset touch-up returns everything to normal.'],
+ tips:['Make small moves — 5 to 10 points at a time — and watch the face, not the background.','Skin smooth too high makes faces look plastic. Keep it gentle.','Touch-up settings are part of a Batch recipe, so a whole class set can get the same light fix.'],
+ mistake:'Pushing brightness until the face washes out white. If detail disappears, you have gone too far.'},
+{id:'print',label:'Print',title:'Print Size, passport crop and sheet',key:'Ctrl+S',
+ what:'Print Size sets the exact saved size at 300 DPI: Passport 35x45 mm (413x531 px), Passport 2x2 in (600x600), Enlargement 5x7, 8x10 or 12x16 in, Original size, or a Custom size in inches. The Sheet panel puts 4, 6 or 8 passport copies on 4x6 in or A4 paper with cut guides.',
+ steps:['Pick the size in Print Size. For passport sizes the gold crop box appears on the photo — that box is exactly what will be saved.','After Remove Background, Auto Face Centre centres the head in the box. Adjust Crop left/right, up/down and zoom sliders if needed; Centre Crop resets.','Save Photo (Ctrl+S) saves one photo at 300 DPI as PNG or JPG.','For copies: open Sheet, choose 4/6/8-up and paper, click Make Passport Sheet, check the preview, then Save Sheet.'],
+ tips:['Print the sheet at 100% / Actual size in the printer dialog, never Fit to page, or passport photos come out the wrong size.','Transparent background on a sheet becomes white automatically.','If the size warning appears, the original photo is small for that enlargement — it may print soft. Ask for a bigger original if quality matters.'],
+ mistake:'Printing with Fit to page. The sheet shrinks and every passport photo is undersized.'},
+{id:'batch',label:'Batch',title:'Batch — many photos at once',key:'',
+ what:'Batch processes a whole queue with the same recipe: background, feather, touch-up, size and format. You review before/after cards, flag bad edges, redo only the flagged ones, then download one ZIP. Passport sheet per person and a transparent PNG copy can be added per photo.',
+ steps:['Open Batch from the top bar and click Open Batch Photos; select all the photos.','Choose a Recipe: Current settings, Passport White, Passport Blue, Enlargement, or your own saved recipe. Apply recipe to all.','Click Start Batch in the action bar. Pause/Resume, Cancel and Retry failed are there too, with progress and time left.','Review the before/after cards. Flag bad edges, then Redo flagged reprocesses only those. A corrupt photo is skipped and listed — the rest continue.','Set the filename pattern ({name}, {n}, {size}), tick sheet-per-person or transparent copy if needed, then Download ZIP.'],
+ tips:['Per-photo feather: type a value in a queue row to override the recipe for that photo only.','Edit on a row opens that photo in the editor; Save edit back to batch returns it to the queue.','Passport sizes auto-centre the face per photo in batch.','Save your shop recipe once (name it, Save recipe) and reuse it every day.'],
+ mistake:'Downloading the ZIP before reviewing. Flag and redo bad edges first — the ZIP is made when you click Download ZIP, so fixes are included.'},
+{id:'settings',label:'Settings',title:'Settings, sound and licence',key:'Ctrl+,',
+ what:'Settings (gear on the left rail, or Ctrl+,) has Appearance, Sound, Help, About and Updates. Changes save automatically on this desktop. About shows your licence days left and Machine ID; Updates explains USB updating.',
+ steps:['Appearance: Dark, Light or Match Windows theme, accent colour, interface size, Start in Beginner mode, checkerboard and custom cursors on/off.','Sound: app tones (click, success, error) and background music — built-in loop or your own MP3/WAV file. Everything is off by default; press M to mute. A mini player appears on the dashboard while music plays.','About: check licence expiry and copy the Machine ID when asking ZCODE Studio for a new activation code.','Updates: copy the new folder from USB, replace the old folder in the same location, keep .chrome-profile so licence and settings carry over.'],
+ tips:['Sound defaults are quiet (sound 10, music 20). Test buttons in the Sound tab play even while app sounds are off.','A chosen music file must be picked again after restarting the app — that is browser security, not a fault.','Reset to defaults only resets settings. Licence, recipes and photos are not affected.'],
+ mistake:'Replacing the app folder in a different location or deleting .chrome-profile. The licence then looks lost and a new activation code is needed.'},
+{id:'shortcuts',label:'Shortcuts',title:'Keyboard shortcuts',key:'',
+ what:'Shortcuts speed up repeated shop work. They work when you are not typing in a box.',
+ steps:['O — Open photo. R — Remove background.','E — Eraser. B — Restore brush. H — Pan / brush off.','Z — Zoom tool: click photo to zoom in, Alt-click or right-click to zoom out.','Ctrl+S — Save (photo, sheet or ZIP, matching the action bar). Ctrl+Z — Undo.','Ctrl+, — Settings. M — Mute/unmute sound. Esc — Close dialog.'],
+ tips:['The left rail shows each tool letter under its icon until the shortcuts are memorised.','Hover any top-bar tool and the gold pill names it.'],
+ mistake:'Pressing shortcut letters while typing a filename or recipe name — they type letters instead, which is correct behaviour.'},
+{id:'trouble',label:'Troubleshoot',title:'Troubleshooting',key:'',
+ what:'Most problems are the launcher, the model choice, or the printer setting. The Log records what happened — Run Check, then Copy Log and send it to ZCODE Studio when you need help.',
+ steps:['Remove Background fails to load: close the app and open Start Design Lab.bat, not index.html.','Cut edges rough or hair faded: switch to Quality model and Remove again, or feather left in Fix Edges.','Very slow: use Fast model, close other programs, and avoid huge originals for passport size. Quality needs more RAM.','No sound: check Windows volume and output device, then Settings, Sound, test buttons. The status line confirms the tone played.','Passport print wrong size: print at 100% / Actual size, not Fit to page.','Licence expired or new PC: open Settings, About, copy the Machine ID and send it to ZCODE Studio for a code. Each desktop has its own Machine ID.'],
+ tips:['Still stuck? Open Log from the left rail, click Run Check, Copy Log, and send the text with a screenshot of the problem.','Activation codes are locked to one desktop and expire — a code from another PC will not work here.'],
+ mistake:'Reinstalling or deleting the folder to fix a small problem. That can lose the licence profile; check the Log first.'}
+];
+var helpState={topic:'remove',query:''};
+function helpEsc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function helpHi(text,q){
+  var out=helpEsc(text);if(!q)return out;
+  var words=q.toLowerCase().split(/\s+/).filter(function(w){return w.length>1});
+  words.forEach(function(w){
+    var re=new RegExp('('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig');
+    out=out.replace(re,'<mark>$1</mark>');
+  });
+  return out;
+}
+function helpTopicText(t){return (t.title+' '+t.what+' '+t.steps.join(' ')+' '+t.tips.join(' ')+' '+t.mistake).toLowerCase()}
+function helpHits(t,q){
+  if(!q)return 0;var text=helpTopicText(t),n=0;
+  q.toLowerCase().split(/\s+/).filter(function(w){return w.length>1}).forEach(function(w){
+    var i=0;while((i=text.indexOf(w,i))>=0){n++;i+=w.length}
+  });
+  return n;
+}
+function renderHelp(){
+  var q=helpState.query.trim();
+  $('helpTabs').innerHTML=HELP_TOPICS.map(function(t){
+    var hits=helpHits(t,q);
+    return '<button class="htab'+(t.id===helpState.topic&&!q?' sel':'')+'" role="tab" aria-selected="'+(t.id===helpState.topic)+'" data-htab="'+t.id+'">'+helpEsc(t.label)+(q&&hits?'<span class="hit">'+hits+'</span>':'')+'</button>';
+  }).join('');
+  Array.prototype.forEach.call($('helpTabs').querySelectorAll('[data-htab]'),function(b){
+    b.onclick=function(){helpState.topic=b.getAttribute('data-htab');helpState.query='';$('helpSearch').value='';$('helpSearchClear').hidden=true;renderHelp();log('help topic '+helpState.topic)};
+  });
+  if(q){
+    var results=[];
+    HELP_TOPICS.forEach(function(t){
+      var parts=[t.what].concat(t.steps,t.tips,[t.mistake]);
+      parts.forEach(function(p){
+        if(helpHits({title:'',what:p,steps:[],tips:[],mistake:''},q)>0)results.push({t:t,text:p});
+      });
+    });
+    $('helpSearchInfo').textContent=results.length?results.length+' result'+(results.length===1?'':'s')+' for "'+q+'" — tap one to open its topic.':'No results for "'+q+'". Try hair, passport, batch, sound or licence.';
+    $('helpTopic').innerHTML=results.map(function(r,i){
+      return '<button class="help-result" data-hresult="'+r.t.id+'"><b>'+helpEsc(r.t.label)+'</b> — '+helpHi(r.text,q)+'</button>';
+    }).join('')||'<p class="small">Nothing matched. Clear the search to browse all 9 topics.</p>';
+    Array.prototype.forEach.call($('helpTopic').querySelectorAll('[data-hresult]'),function(b){
+      b.onclick=function(){helpState.topic=b.getAttribute('data-hresult');renderHelpTopicOnly(q);log('help search open '+helpState.topic+' q='+q)};
+    });
+    return;
+  }
+  $('helpSearchInfo').textContent='9 topics · every topic: what it does, steps, tips, common mistake.';
+  renderHelpTopicOnly('');
+}
+function renderHelpTopicOnly(q){
+  var t=HELP_TOPICS.filter(function(x){return x.id===helpState.topic})[0]||HELP_TOPICS[0];
+  var idx=HELP_TOPICS.indexOf(t),next=HELP_TOPICS[(idx+1)%HELP_TOPICS.length];
+  function list(items,tag){return '<'+tag+'>'+items.map(function(s){return '<li>'+helpHi(s,q)+'</li>'}).join('')+'</'+tag+'>'}
+  $('helpTopic').innerHTML=
+    '<div class="help-topic"><h3 class="help-title">'+helpHi(t.title,q)+(t.key?' <kbd>'+helpEsc(t.key)+'</kbd>':'')+'</h3>'+
+    '<p class="help-what">'+helpHi(t.what,q)+'</p>'+
+    '<div class="help-card"><h4>Steps</h4>'+list(t.steps,'ol')+'</div>'+
+    '<div class="help-card tips"><h4>Tips</h4>'+list(t.tips,'ul')+'</div>'+
+    '<div class="help-card mistake"><h4>Common mistake</h4><ul><li>'+helpHi(t.mistake,q)+'</li></ul></div>'+
+    '<div class="help-next"><button class="chip" id="helpNextBtn">Next topic: '+helpEsc(next.label)+' →</button></div></div>';
+  $('helpNextBtn').onclick=function(){helpState.topic=next.id;helpState.query='';$('helpSearch').value='';$('helpSearchClear').hidden=true;renderHelp();log('help next '+next.id)};
+  /* keep tab highlight in sync when arriving from search */
+  Array.prototype.forEach.call($('helpTabs').querySelectorAll('[data-htab]'),function(b){
+    b.classList.toggle('sel',b.getAttribute('data-htab')===t.id);
+  });
+}
+function initHelp(){
+  renderHelp();
+  $('helpSearch').addEventListener('input',function(){
+    helpState.query=this.value;
+    $('helpSearchClear').hidden=!this.value;
+    renderHelp();
+  });
+  $('helpSearchClear').onclick=function(){
+    helpState.query='';$('helpSearch').value='';this.hidden=true;renderHelp();$('helpSearch').focus();
+  };
+  log('help ready topics='+HELP_TOPICS.length);
+}
+
 function initSettings(){
   applySettings();
   if(window.matchMedia){
@@ -1424,7 +1551,7 @@ function initSettings(){
 
 /* ---------- Wire UI ---------- */
 function init(){
-  log('Design Lab v2.4 started protocol='+location.protocol);
+  log('Design Lab v2.5 started protocol='+location.protocol);
   log('browser='+navigator.userAgent);
   log('href='+location.href);
   $('diagBtn').onclick=runDiagnostics;
@@ -1568,6 +1695,7 @@ function init(){
   $('zoomFitBtn').onclick=function(){setViewZoom(1,0,0);log('view zoom fit')};
   $('sizeSel').onchange=function(){updateSizeWarn();render();if(hasCut)applyAutoFaceIfPassport();uiSync()};$('customW').oninput=updateSizeWarn;$('customH').oninput=updateSizeWarn;
   initSettings();
+  initHelp();
   initComponents();
   initUI();
 }
