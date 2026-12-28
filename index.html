@@ -15,7 +15,7 @@ document.documentElement.setAttribute('data-cursors',_s.cursors===false?'off':'o
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=2.5">
+<link rel="stylesheet" href="style.css?v=2.6">
 </head><body>
 <header>
   <img class="logo" src="logo.svg" alt="Design Lab logo" width="38" height="38">
@@ -251,10 +251,8 @@ document.documentElement.setAttribute('data-cursors',_s.cursors===false?'off':'o
           </div>
           <label class="bw-check"><input type="checkbox" id="batchTransparentToggle"> Also save transparent PNG</label>
           <h4 class="bw-h">Progress</h4>
-          <p class="small">Start / Pause / Download ZIP are in the action bar below.</p>
-          <div id="batchProgress" class="progress" hidden><div id="batchBar"></div></div>
+          <p class="small">Progress shows <b>centre screen</b> while the batch runs — settings stay here. Minimise it to the corner to keep editing.</p>
           <p id="batchStatus" class="small"></p>
-          <p id="batchEta" class="small"></p>
         </div>
       </section>
     </div>
@@ -307,13 +305,50 @@ document.documentElement.setAttribute('data-cursors',_s.cursors===false?'off':'o
   <span class="step" data-step="5">5 Save</span>
   <span class="spacer"></span>
   <span class="keys"><kbd>R</kbd> Remove <kbd>E</kbd> Eraser <kbd>B</kbd> Restore <kbd>Ctrl+S</kbd> Save <kbd>Ctrl+Z</kbd> Undo</span>
-  <span class="ver">Design Lab v2.5 · ZCODE Studio · offline Win7</span>
+  <span class="ver">Design Lab v2.6 · ZCODE Studio · offline Win7</span>
 </nav>
 <div id="miniPlayer" class="mini-player" hidden>
   <button id="miniPauseBtn" class="mini-pause" aria-label="Pause music" title="Pause / resume music">❚❚</button>
   <div class="mini-track"><b id="miniTrackName">Built-in loop</b><small id="miniTrackState">Playing · tap to pause</small></div>
   <div class="mini-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <button id="miniMuteBtn" class="mini-mute" title="Mute / unmute (M)">Vol <span id="miniVol">20</span> · M</button>
+</div>
+<div id="batchOverlay" class="batch-overlay" hidden>
+  <div class="batch-card" role="dialog" aria-modal="false" aria-labelledby="batchOvTitle">
+    <div class="batch-callout">Batch progress</div>
+    <div class="batch-ov-head">
+      <div class="batch-spin" id="batchOvSpin" aria-hidden="true"></div>
+      <div class="batch-ov-titles"><h2 id="batchOvTitle">Processing batch…</h2><p id="batchOvSub">Keep this PC on</p></div>
+      <div class="batch-pct"><span id="batchOvPct">0%</span><small id="batchOvCount">0 of 0 finished</small></div>
+    </div>
+    <div class="batch-ov-bar" role="progressbar" aria-label="Batch progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="batchOvBarWrap"><i id="batchOvBar"></i></div>
+    <div class="batch-ov-meta"><span id="batchOvMetaLeft"></span><span class="spacer"></span><span id="batchOvEta"></span></div>
+    <div class="batch-now">
+      <img id="batchNowThumb" class="batch-now-thumb" alt="" hidden>
+      <span id="batchNowPlaceholder" class="batch-now-thumb placeholder" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c1.2-3.6 3.6-5.4 6.5-5.4s5.3 1.8 6.5 5.4"/></svg></span>
+      <div class="batch-now-text"><b id="batchNowName">Waiting…</b><span id="batchNowDetail"></span></div>
+      <div class="batch-now-stage"><span id="batchNowStage">Step 1 of 3</span><small>background → crop → save</small></div>
+    </div>
+    <div class="batch-stats">
+      <div class="batch-stat g"><b id="batchStatDone">0</b><span>Done</span></div>
+      <div class="batch-stat r"><b id="batchStatFailed">0</b><span>Failed</span></div>
+      <div class="batch-stat y"><b id="batchStatLeft">0</b><span>Left</span></div>
+      <div class="batch-stat"><b id="batchStatElapsed">0s</b><span>Elapsed</span></div>
+    </div>
+    <div class="batch-ov-actions">
+      <button id="batchOvPauseBtn" class="gold"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg><span>Pause</span></button>
+      <button id="batchOvMinBtn"><svg viewBox="0 0 24 24"><path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5"/></svg>Minimise to corner</button>
+      <button id="batchOvCancelBtn" class="danger-o"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Cancel</button>
+    </div>
+    <p class="batch-ov-hint">Minimise and <b>keep editing</b> — the batch continues. Tap the corner pill to bring this card back.</p>
+  </div>
+</div>
+<div id="batchMini" class="batch-mini" hidden>
+  <div class="batch-spin small" id="batchMiniSpin" aria-hidden="true"></div>
+  <div class="batch-mini-mid"><b id="batchMiniTitle">Batch</b><div class="batch-mini-sub" id="batchMiniSub"></div>
+    <div class="batch-ov-bar mini"><i id="batchMiniBar"></i></div></div>
+  <button id="batchMiniPauseBtn" class="batch-mini-btn solid" title="Pause / resume batch" aria-label="Pause or resume batch"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
+  <button id="batchMiniExpandBtn" class="batch-mini-btn" title="Show batch progress" aria-label="Show batch progress"><svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
 </div>
 <div id="brushRing" class="brush-ring" hidden aria-hidden="true"><span id="brushRingLabel"></span></div>
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
@@ -339,7 +374,7 @@ document.documentElement.setAttribute('data-cursors',_s.cursors===false?'off':'o
       <button class="stab" role="tab" aria-selected="false" data-stab="about">About</button>
       <button class="stab" role="tab" aria-selected="false" data-stab="updates">Updates</button>
       <span class="spacer"></span>
-      <p class="small">Design Lab v2.5<br>by ZCODE Studio</p>
+      <p class="small">Design Lab v2.6<br>by ZCODE Studio</p>
     </div>
     <div class="settings-body">
       <section class="spanel on" data-spanel="appearance" role="tabpanel">
@@ -410,7 +445,7 @@ document.documentElement.setAttribute('data-cursors',_s.cursors===false?'off':'o
         <div class="row" style="margin-top:14px"><button id="settingsLogBtn">Open Log</button></div>
       </section>
       <section class="spanel" data-spanel="about" role="tabpanel">
-        <div class="about-head"><img class="logo" src="logo.svg" alt="Design Lab logo" width="38" height="38"><div><h3>Design Lab v2.5</h3><p class="small">Passport &amp; enlargement photo finishing, fully offline.<br>Built by <b>ZCODE Studio</b> · studio.zabdiel.tech</p></div></div>
+        <div class="about-head"><img class="logo" src="logo.svg" alt="Design Lab logo" width="38" height="38"><div><h3>Design Lab v2.6</h3><p class="small">Passport &amp; enlargement photo finishing, fully offline.<br>Built by <b>ZCODE Studio</b> · studio.zabdiel.tech</p></div></div>
         <dl class="about-list">
           <dt>Licence</dt><dd id="aboutLicence">—</dd>
           <dt>Machine ID</dt><dd><code id="aboutMachine">—</code> <button id="copyMachineBtn" class="chip">Copy</button></dd>
@@ -424,11 +459,11 @@ document.documentElement.setAttribute('data-cursors',_s.cursors===false?'off':'o
         <ol class="help-list">
           <li>Copy the new <b>Design Lab</b> folder from USB.</li>
           <li>Replace the old folder <b>in the same location</b> — keep the <code>.chrome-profile</code> folder if asked, so licence &amp; settings carry over.</li>
-          <li>Open with <b>Start Design Lab.bat</b> (never index.html directly) and check the version at the bottom: <b>v2.5</b>.</li>
+          <li>Open with <b>Start Design Lab.bat</b> (never index.html directly) and check the version at the bottom: <b>v2.6</b>.</li>
         </ol>
         <p class="small">This PC is offline, so Design Lab cannot check for updates itself. Ask ZCODE Studio for the latest folder. Your activation code, recipes and settings stay on this desktop.</p>
         <h3>What's new in v2.5</h3>
-        <p class="small">Detailed Help: 9 topics (Start, Remove, Fix, Touch, Print, Batch, Settings, Shortcuts, Troubleshoot) with search and highlighting — every topic has what it does, steps, tips and the common mistake. Plus v2.4 custom cursors and toasts above Settings, v2.3 logo/tooltips/mini player, v2.1 Sound tab and v2.0 themes.</p>
+        <p class="small">Batch progress now shows centre screen while a batch runs — big percent, current photo, time left, Pause / Minimise to corner / Cancel; minimise and keep editing, tap the corner pill to bring the card back. Plus v2.5 detailed Help (9 topics + search), v2.4 custom cursors and v2.0 themes.</p>
       </section>
       <div class="settings-actions">
         <button id="settingsReset">Reset to defaults</button>
@@ -439,5 +474,5 @@ document.documentElement.setAttribute('data-cursors',_s.cursors===false?'off':'o
   </div>
 </div>
 <script src="lib/ort.min.js"></script>
-<script src="app.js?v=2.5"></script>
+<script src="app.js?v=2.6"></script>
 </body></html>
