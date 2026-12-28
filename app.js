@@ -1,5 +1,5 @@
 'use strict';
-/* Design Lab v1.9 — offline background removal for Windows 7. MIT. */
+/* Design Lab v2.0 — offline background removal for Windows 7. MIT. */
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- Log tracker ---------- */
@@ -58,7 +58,9 @@ function checkLicence(){
       return now<lic.expiry?lic:null;
     }).catch(function(){return null});
 }
+var licenceInfo=null;
 function showApp(lic){
+  licenceInfo=lic;
   $('lockScreen').hidden=true;$('app').hidden=false;$('stepsBar').hidden=false;$('adjustBar').hidden=false;
   var days=Math.ceil((lic.expiry-Date.now())/864e5);
   $('licenceBadge').textContent='Licensed · '+days+' day'+(days===1?'':'s')+' left';
@@ -188,7 +190,7 @@ function render(){
   if(showBefore){c.drawImage(img,0,0,v.width,v.height);drawCropOverlay(c,v.width,v.height);return}
   /* touch-up sliders apply even before Remove Background (mask is all-white) */
   if(!hasCut){c.drawImage(cutoutCanvas(v.width,v.height),0,0);drawCropOverlay(c,v.width,v.height);return}
-  if(bg==='transparent')checker(c,v.width,v.height);
+  if(bg==='transparent'){if(dlSettings.checker)checker(c,v.width,v.height);else{c.fillStyle=document.documentElement.getAttribute('data-theme')==='light'?'#e8e8e8':'#2b362f';c.fillRect(0,0,v.width,v.height)}}
   else if(bg==='image'&&bgImage)drawCover(c,bgImage,v.width,v.height);
   else{c.fillStyle=bg==='image'?'#ffffff':bg;c.fillRect(0,0,v.width,v.height)}
   c.drawImage(cutoutCanvas(v.width,v.height),0,0);
@@ -957,7 +959,7 @@ function initComponents(){
   /* slider fill */
   function paint(sl){
     var pct=(+sl.value-+sl.min)/((+sl.max-+sl.min)||1)*100;
-    sl.style.background='linear-gradient(90deg,#22a876 '+pct+'%,#2a3830 '+pct+'%)';
+    var ac=getComputedStyle(document.documentElement).getPropertyValue('--accent2')||'#22a876';var tr=document.documentElement.getAttribute('data-theme')==='light'?'#c9d4c6':'#2a3830';sl.style.background='linear-gradient(90deg,'+ac+' '+pct+'%,'+tr+' '+pct+'%)';
   }
   Array.prototype.forEach.call(document.querySelectorAll('input[type=range]'),function(sl){
     paint(sl);sl.addEventListener('input',function(){paint(sl)});
@@ -1045,9 +1047,132 @@ function initComponents(){
   log('custom components ready');
 }
 
+
+/* ---------- v2.0 settings: theme/accent/size/checker/help/about/updates ---------- */
+var DL_DEFAULTS={theme:'dark',accent:'green',uiscale:'normal',checker:true,beginner:false};
+var dlSettings=(function(){
+  var out={theme:DL_DEFAULTS.theme,accent:DL_DEFAULTS.accent,uiscale:DL_DEFAULTS.uiscale,checker:true,beginner:false};
+  try{var raw=JSON.parse(localStorage.getItem('dl_settings')||'{}');
+    for(var k in out)if(raw[k]!==undefined)out[k]=raw[k];}catch(e){}
+  return out;
+})();
+var ACCENT_NAMES={green:'Studio Green',gold:'Gold',blue:'Blue',coral:'Coral',purple:'Purple'};
+function resolvedTheme(){
+  if(dlSettings.theme==='system')
+    return (window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';
+  return dlSettings.theme==='light'?'light':'dark';
+}
+function applySettings(){
+  var h=document.documentElement;
+  h.setAttribute('data-theme',resolvedTheme());
+  h.setAttribute('data-accent',dlSettings.accent);
+  h.setAttribute('data-uiscale',dlSettings.uiscale);
+  /* sync controls */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-theme-pick]'),function(b){
+    var on=b.getAttribute('data-theme-pick')===dlSettings.theme;
+    b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on?'true':'false');});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-accent-pick]'),function(b){
+    var on=b.getAttribute('data-accent-pick')===dlSettings.accent;
+    b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on?'true':'false');});
+  var an=$('accentName');if(an)an.textContent=ACCENT_NAMES[dlSettings.accent]||dlSettings.accent;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-uiscale-pick]'),function(b){
+    var on=b.getAttribute('data-uiscale-pick')===dlSettings.uiscale;
+    b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on?'true':'false');});
+  var sc=$('setChecker');if(sc)sc.checked=!!dlSettings.checker;
+  var sb=$('setBeginner');if(sb)sb.checked=!!dlSettings.beginner;
+  if(img)render();
+}
+function saveSettings(quiet){
+  try{localStorage.setItem('dl_settings',JSON.stringify(dlSettings))}catch(e){}
+  if(!quiet)log('settings saved '+JSON.stringify(dlSettings));
+}
+var settingsReturnFocus=null;
+function fillAbout(){
+  $('aboutMachine').textContent=machineId();
+  if(licenceInfo){
+    var days=Math.ceil((licenceInfo.expiry-Date.now())/864e5);
+    $('aboutLicence').textContent='Active · '+days+' day'+(days===1?'':'s')+' left (expires '+new Date(licenceInfo.expiry).toDateString()+')';
+  }else $('aboutLicence').textContent='Not activated on this desktop yet.';
+}
+function openSettings(tab){
+  settingsReturnFocus=document.activeElement;
+  fillAbout();applySettings();
+  $('settingsBackdrop').hidden=false;
+  if(tab)showSettingsTab(tab);
+  var sel=document.querySelector('.stab.sel');if(sel)sel.focus();
+  log('settings open');
+}
+function closeSettings(){
+  $('settingsBackdrop').hidden=true;
+  if(settingsReturnFocus&&settingsReturnFocus.focus)settingsReturnFocus.focus();
+  log('settings closed theme='+dlSettings.theme+' accent='+dlSettings.accent+' uiscale='+dlSettings.uiscale+' checker='+dlSettings.checker);
+}
+function showSettingsTab(name){
+  Array.prototype.forEach.call(document.querySelectorAll('.stab'),function(b){
+    var on=b.getAttribute('data-stab')===name;
+    b.classList.toggle('sel',on);b.setAttribute('aria-selected',on?'true':'false');});
+  Array.prototype.forEach.call(document.querySelectorAll('.spanel'),function(pn){
+    pn.classList.toggle('on',pn.getAttribute('data-spanel')===name);});
+}
+function initSettings(){
+  applySettings();
+  if(window.matchMedia){
+    var mq=matchMedia('(prefers-color-scheme: light)');
+    var onSys=function(){if(dlSettings.theme==='system'){applySettings();log('settings system theme -> '+resolvedTheme())}};
+    if(mq.addEventListener)mq.addEventListener('change',onSys);
+    else if(mq.addListener)mq.addListener(onSys);
+  }
+  $('railSettings').onclick=function(){openSettings()};
+  $('settingsDone').onclick=closeSettings;
+  $('settingsBackdrop').addEventListener('click',function(e){if(e.target===this)closeSettings()});
+  Array.prototype.forEach.call(document.querySelectorAll('.stab'),function(b){
+    b.onclick=function(){showSettingsTab(b.getAttribute('data-stab'))};});
+  $('themeRow').addEventListener('click',function(e){
+    var b=e.target.closest('[data-theme-pick]');if(!b)return;
+    dlSettings.theme=b.getAttribute('data-theme-pick');saveSettings();applySettings();
+    toast('info','Theme: '+b.textContent.trim(),'Saved for this desktop.');});
+  $('accentRow').addEventListener('click',function(e){
+    var b=e.target.closest('[data-accent-pick]');if(!b)return;
+    dlSettings.accent=b.getAttribute('data-accent-pick');saveSettings();applySettings();});
+  $('uiscaleRow').addEventListener('click',function(e){
+    var b=e.target.closest('[data-uiscale-pick]');if(!b)return;
+    dlSettings.uiscale=b.getAttribute('data-uiscale-pick');saveSettings();applySettings();});
+  $('setChecker').onchange=function(){dlSettings.checker=this.checked;saveSettings();applySettings()};
+  $('setBeginner').onchange=function(){
+    dlSettings.beginner=this.checked;saveSettings();
+    setMode(this.checked?'beginner':'pro');};
+  $('settingsReset').onclick=function(){
+    confirmModal('Reset settings?','Theme, accent, interface size and toggles go back to defaults. Licence, recipes and photos are not affected.','Reset',function(){
+      dlSettings={theme:DL_DEFAULTS.theme,accent:DL_DEFAULTS.accent,uiscale:DL_DEFAULTS.uiscale,checker:true,beginner:false};
+      saveSettings();applySettings();setMode('pro');
+      toast('success','Settings reset','Back to defaults.');log('settings reset to defaults');
+    });};
+  $('settingsLogBtn').onclick=function(){
+    closeSettings();$('logPanel').hidden=false;$('railLog').classList.add('sel');};
+  $('copyMachineBtn').onclick=function(){
+    var id=machineId();
+    function done(){toast('success','Machine ID copied',id)}
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(id).then(done,function(){done()});
+    else done();};
+  document.addEventListener('keydown',function(e){
+    if($('settingsBackdrop').hidden)return;
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeSettings()}
+    else if(e.key==='Tab'){ /* focus trap */
+      var f=Array.prototype.filter.call(
+        document.querySelectorAll('#settingsBackdrop button, #settingsBackdrop input'),
+        function(el){return el.offsetParent!==null&&!el.disabled});
+      if(!f.length)return;
+      var i=f.indexOf(document.activeElement);
+      e.preventDefault();
+      f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus();
+    }
+  },true);
+  log('settings ready theme='+dlSettings.theme+'('+resolvedTheme()+') accent='+dlSettings.accent);
+}
+
 /* ---------- Wire UI ---------- */
 function init(){
-  log('Design Lab v1.9 started protocol='+location.protocol);
+  log('Design Lab v2.0 started protocol='+location.protocol);
   log('browser='+navigator.userAgent);
   log('href='+location.href);
   $('diagBtn').onclick=runDiagnostics;
@@ -1183,6 +1308,7 @@ function init(){
   $('zoomOutBtn').onclick=function(){setViewZoom(viewZoom/1.25)};
   $('zoomFitBtn').onclick=function(){setViewZoom(1,0,0);log('view zoom fit')};
   $('sizeSel').onchange=function(){updateSizeWarn();render();if(hasCut)applyAutoFaceIfPassport();uiSync()};$('customW').oninput=updateSizeWarn;$('customH').oninput=updateSizeWarn;
+  initSettings();
   initComponents();
   initUI();
 }
@@ -1226,6 +1352,8 @@ function setMode(m){
     b.classList.toggle('sel',b.getAttribute('data-mode')===m);
   });
   try{localStorage.setItem('dl_mode',m)}catch(e){}
+  var sb=$('setBeginner');if(sb)sb.checked=(m==='beginner');
+  if(typeof dlSettings!=='undefined'){dlSettings.beginner=(m==='beginner');saveSettings(true)}
   log('mode '+m);
   var cur=document.querySelector('#adjustBar .adj.sel');
   if(m==='beginner'&&cur&&cur.getAttribute('data-panel')==='touchup')showPanel('fix');
@@ -1291,7 +1419,7 @@ function initUI(){
   $('modeRow').addEventListener('click',function(e){
     var b=e.target.closest('[data-mode]');if(b)setMode(b.getAttribute('data-mode'));
   });
-  var savedMode='pro';try{savedMode=localStorage.getItem('dl_mode')||'pro'}catch(e){}
+  var savedMode='pro';try{savedMode=localStorage.getItem('dl_mode')||(dlSettings.beginner?'beginner':'pro')}catch(e){}
   setMode(savedMode==='beginner'?'beginner':'pro');
   /* rail proxies existing controls — single source of truth */
   $('railOpen').onclick=function(){$('fileInput').click()};
@@ -1313,6 +1441,7 @@ function initUI(){
     if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(t&&t.isContentEditable))return;
     if($('app').hidden)return;
     var k=(e.key||'').toLowerCase();
+    if((e.ctrlKey||e.metaKey)&&k===','){e.preventDefault();openSettings();return}
     if((e.ctrlKey||e.metaKey)&&k==='s'){e.preventDefault();if(currentPanel==='batch'){if(!$('batchZipBtn').disabled)downloadBatchZip()}else if(currentPanel==='sheet'){if(!$('saveSheetBtn').disabled)saveSheet()}else if(!$('saveBtn').disabled)save();return}
     if(e.ctrlKey||e.metaKey||e.altKey)return; /* Ctrl+Z handled in init */
     if(k==='o'){$('fileInput').click()}
