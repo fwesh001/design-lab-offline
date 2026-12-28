@@ -13,7 +13,7 @@ Keep it that way — anything needing a bundler breaks the USB workflow.
 | `style.css` | All styles, section-commented in version order. Theme/accent/type-scale are CSS variables set pre-paint by the inline head script. |
 | `app.js` | All logic (~2,100 lines, section banners). `VERSION` at the top is the single version source. |
 | `lib/` | ONNX Runtime Web (`ort.min.js` + WASM). Do not edit. |
-| `model/` | `u2netp.onnx` (Fast, 4 MB) + `modnet.onnx` (Quality, 25 MB). |
+| `model/` | `modnet.onnx` (People, 25 MB, default) + `u2netp.onnx` (Objects, 5 MB). Pro BiRefNet-Lite 512 fp16 (94 MB) is NOT in repo/zip: online it downloads from Hugging Face into Cache Storage; offline Pro pack file is copied into `model/` by hand (gitignored). |
 | `help/` | Small screenshots shown in Help topics. |
 | `logo.svg`, favicons | Cutout-portrait mark (v2.3). |
 | `README.txt` | Shop-facing steps (goes in the zip). |
@@ -24,7 +24,7 @@ Keep it that way — anything needing a bundler breaks the USB workflow.
 ## app.js sections (in order)
 
 Log tracker → licence/activation → image load/render → AI remove
-(Fast/Quality, `graphOptimizationLevel:'basic'` — do not remove, larger
+(People/Objects/Pro, `graphOptimizationLevel:'basic'` — do not remove, larger
 models hang without it) → feather/brush/undo → touch-up → print sizes +
 face-centre crop → sheet → batch queue/recipe/review → centre progress →
 lightbox → custom components (selects/toasts/modal) → sound/music →

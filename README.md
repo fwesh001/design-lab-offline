@@ -4,14 +4,23 @@ Offline background removal + passport/enlargement photo finishing for
 **Windows 7** shop PCs. By [ZCODE Studio](https://studio.zabdiel.tech).
 
 - One-click AI cutout, fully local — photos never leave the computer.
-  **Fast** model (u2netp, 4 MB, default for old Win7 PCs) or **Quality**
-  model (MODNet portrait matting, 25 MB, cleaner hair on people;
-  slower, more RAM). Full U2Net/ISNet were rejected: 168 MB and far too
-  slow single-thread WASM on shop PCs.
+  **People** model (MODNet portrait matting, 25 MB, default — tested
+  faster + cleaner than the old Fast on people incl. complex photos,
+  even on the 2 GB shop PC), **Objects** model (u2netp, 5 MB), or
+  optional **Pro** model (BiRefNet-Lite 512 fp16, 94 MB one-time
+  download from Hugging Face `studioludens/birefnet-lite-512`, MIT,
+  cached in Cache Storage; offline Pro pack file in `model/`;
+  8 GB RAM +, ~20s/photo WASM, falls back to People on failure).
+  Full U2Net/ISNet/BiRefNet-1024 rejected: size + WASM OOM/slow.
 - Background: transparent / white / blue / red / custom colour / image.
 - Auto Face Centre passport crop (gold crop box, manual sliders;
   batch auto-centres per photo), zoom/pan canvas (buttons, wheel, drag).
 - CS6-style fixes: feather, eraser + restore brush, undo/redo.
+- Pro model + licence fixes (v2.14): model cards People/Objects/Pro,
+  presets/recipes default People (legacy fast/quality recipe values
+  mapped), Pro download progress + cache + fallback, wrong-clock
+  licence no longer locks out (warns instead), direct index.html
+  open warns about profile/activation, launcher passes ?via=launcher.
 - Shop launcher (v2.13): finds Chrome/Edge/Brave in standard +
   per-user + Beta paths, a portable `browser/` folder beside the
   app, or PATH; if none, offers the separately-supplied Edge
