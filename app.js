@@ -1,6 +1,6 @@
 'use strict';
 /* Design Lab — offline background removal for Windows 7. MIT. */
-var VERSION='2.13'; /* single version source: DOM [data-version], log. Bump with tools/bump-version.mjs (also updates cache-bust queries + README.txt). */
+var VERSION='2.14'; /* single version source: DOM [data-version], log. Bump with tools/bump-version.mjs (also updates cache-bust queries + README.txt). */
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- Log tracker ---------- */
@@ -28,7 +28,7 @@ function runDiagnostics(){
   log('browser='+navigator.userAgent);
   log('ort loaded='+(typeof ort!=='undefined'));
   if(typeof ort!=='undefined')log('ort wasmPaths='+(ort.env.wasm.wasmPaths||'(default)'));
-  return fetchTest('model/'+MODELS[model].file)
+  return (model==='pro'?Promise.resolve(log('fetch test skipped for Pro (94 MB, state='+proState+')')):fetchTest('model/'+MODELS[model].file))
     .then(function(){return fetchTest('lib/ort-wasm-simd.wasm')})
     .then(function(){return fetchTest('lib/ort-wasm.wasm')})
     .then(function(){
@@ -54,8 +54,11 @@ function checkLicence(){
     .then(function(ok){
       if(!ok)return null;
       var last=+(localStorage.getItem('dl_last')||0),now=Date.now();
-      if(now<last-864e5)return null; /* clock rollback */
-      localStorage.setItem('dl_last',String(Math.max(last,now)));
+      /* v2.14: a wrong PC clock (dead CMOS battery resets to 2010 on
+         restart) must not lock out a valid licence. Warn, don't reject. */
+      lic.clockWarn=(now<last-864e5)||now<1577836800000; /* before 2020 */
+      if(lic.clockWarn)log('licence clock warning now='+new Date(now).toISOString()+' last='+(last?new Date(last).toISOString():'-'));
+      if(now>last)localStorage.setItem('dl_last',String(now));
       return now<lic.expiry?lic:null;
     }).catch(function(){return null});
 }
@@ -65,7 +68,8 @@ function showApp(lic){
   $('lockScreen').hidden=true;$('app').hidden=false;$('stepsBar').hidden=false;$('adjustBar').hidden=false;
   var days=Math.ceil((lic.expiry-Date.now())/864e5);
   var badge=$('licenceBadge');
-  badge.textContent=days<=30?('Licence expires in '+days+' day'+(days===1?'':'s')):('Licensed · '+days+' days left');
+  badge.textContent=lic.clockWarn?'Licensed · check PC date/time':(days<=30?('Licence expires in '+days+' day'+(days===1?'':'s')):('Licensed · '+days+' days left'));
+  if(lic.clockWarn)setTimeout(function(){if(typeof toast==='function')toast('error','PC date/time looks wrong','Your licence is still valid, but set the Windows date and time correctly (click the clock, bottom-right) so expiry works.')},600);
   badge.classList.toggle('warn-badge',days<=30&&days>7);
   badge.classList.toggle('danger-badge',days<=7);
   if(days<=30){log('licence expiry warning days='+days);
@@ -80,6 +84,11 @@ function copyText(text,okTitle){
 }
 function initLicence(){
   $('machineId').textContent=machineId();
+  if(location.protocol==='file:'&&location.search.indexOf('via=launcher')<0){
+    log('opened directly (no via=launcher) - profile may differ from launcher profile');
+    var lw=$('lockWarn');
+    if(lw){lw.hidden=false;lw.textContent='You opened index.html directly. That uses a different browser profile from Start Design Lab.bat, so it can ask for a new code even on an activated PC. Close this and open Start Design Lab.bat instead.'}
+  }
   if($('copyMachineLockBtn'))$('copyMachineLockBtn').onclick=function(){copyText(machineId(),'Computer ID copied')};
   if($('copyWhatsLockBtn'))$('copyWhatsLockBtn').onclick=function(){copyText('Hello ZCODE Studio, please send my Design Lab activation code. My computer ID is '+machineId(),'WhatsApp message copied')};
   checkLicence().then(function(lic){
@@ -101,8 +110,124 @@ function initLicence(){
 
 /* ---------- Image state ---------- */
 var img=null,imgName='photo',mask=null,hasCut=false,showBefore=false,bg='transparent',brush='off';
-var model='fast',bgImage=null,bgImageName='';
-var MODELS={fast:{file:'u2netp.onnx',label:'Fast (u2netp, 4 MB)'},quality:{file:'modnet.onnx',label:'Quality (MODNet portrait matting, 25 MB)'}};
+var model='people',bgImage=null,bgImageName=''; /* v2.14 People (MODNet) default: faster + cleaner than Objects on people, incl. 2GB shop PC */
+var MODELS={
+  people:{file:'modnet.onnx',label:'People (MODNet portrait matting, 25 MB)',short:'People'},
+  objects:{file:'u2netp.onnx',label:'Objects (u2netp, 5 MB)',short:'Objects'},
+  pro:{file:'birefnet-lite-512-fp16.onnx',label:'Pro (BiRefNet-Lite 512, 94 MB)',short:'Pro'}};
+var MODEL_ALIAS={fast:'objects',quality:'people'};
+function normModel(m){return MODELS[m]?m:(MODEL_ALIAS[m]||'people')}
+var PRO_URL='https://huggingface.co/studioludens/birefnet-lite-512/resolve/main/onnx/model_fp16.onnx';
+var PRO_BYTES=98484532,PRO_CACHE='design-lab-pro-v1',proState='unknown',proBuffer=null,proDownloading=false;
+function proStatus(t){var el=$('proStatus');if(el)el.textContent=t;log('pro: '+t)}
+function proSetState(st,msg){
+  proState=st;
+  var btn=$('proDownloadBtn');
+  if(btn){btn.hidden=(st==='ready'||st==='downloading');
+    btn.textContent=st==='error'?'Retry Pro download · 94 MB':'Download Pro model · 94 MB';}
+  var pr=$('proProgress');if(pr&&st!=='downloading')pr.hidden=true;
+  if(msg)proStatus(msg);
+}
+function proCacheMatch(){
+  if(!window.caches)return Promise.resolve(null);
+  return caches.open(PRO_CACHE).then(function(c){return c.match(PRO_URL)}).catch(function(){return null});
+}
+function proCheck(){
+  /* online: cached copy? offline: local Pro pack file beside the app? */
+  return proCacheMatch().then(function(hit){
+    if(hit){proSetState('ready','Pro model ready — downloaded and cached in this browser. Pick Pro, then Remove Background (~20s/photo).');return true}
+    if(location.protocol==='file:'){
+      return fetch(baseUrl()+'model/'+MODELS.pro.file,{method:'HEAD'}).then(function(r){
+        if(r.ok){proSetState('ready','Pro model ready — found in the app model folder. Pick Pro, then Remove Background (~20s/photo).');return true}
+        proSetState('missing','Pro pack not installed on this PC. Copy birefnet-lite-512-fp16.onnx into the app model folder, or open the online link on an 8 GB PC to download it.');return false;
+      }).catch(function(){proSetState('missing','Pro pack not installed on this PC. Copy birefnet-lite-512-fp16.onnx into the app model folder.');return false});
+    }
+    proSetState('missing','Not downloaded yet. Download once (94 MB), then it is cached in this browser. Needs 8 GB RAM +; ~20s/photo.');
+    return false;
+  });
+}
+function proDownload(){
+  if(proDownloading)return Promise.resolve(false);
+  if(location.protocol==='file:'){proCheck();toast('info','Pro pack needed offline','Copy birefnet-lite-512-fp16.onnx into the app model folder, then pick Pro again.');return Promise.resolve(false)}
+  proDownloading=true;proSetState('downloading');
+  var bar=$('proProgressBar'),wrap=$('proProgress');
+  if(wrap)wrap.hidden=false;if(bar)bar.style.width='0%';
+  proStatus('Downloading Pro model… 0 of 94 MB');
+  log('pro download start '+PRO_URL);
+  return fetch(PRO_URL).then(function(r){
+    if(!r.ok)throw new Error('download HTTP '+r.status);
+    var total=+(r.headers.get('content-length')||PRO_BYTES)||PRO_BYTES;
+    if(!r.body||!r.body.getReader)return r.arrayBuffer().then(function(ab){return {ab:ab,total:total}});
+    var reader=r.body.getReader(),chunks=[],got=0;
+    function pump(){
+      return reader.read().then(function(x){
+        if(x.done){
+          var ab=new Uint8Array(got),off=0;
+          chunks.forEach(function(ch){ab.set(ch,off);off+=ch.length});
+          return {ab:ab.buffer,total:total};
+        }
+        chunks.push(x.value);got+=x.value.length;
+        var pct=Math.min(100,Math.round(got/total*100));
+        if(bar)bar.style.width=pct+'%';
+        proStatus('Downloading Pro model… '+Math.round(got/1048576)+' of '+Math.round(total/1048576)+' MB ('+pct+'%)');
+        return pump();
+      });
+    }
+    return pump();
+  }).then(function(res){
+    if(res.ab.byteLength<50e6)throw new Error('download too small ('+res.ab.byteLength+' bytes)');
+    proBuffer=res.ab;
+    var store=window.caches?caches.open(PRO_CACHE).then(function(c){
+      return c.put(PRO_URL,new Response(res.ab.slice(0),{headers:{'Content-Type':'application/octet-stream'}}));
+    }).catch(function(e){log('pro cache put FAILED '+(e&&e.message||e))}):Promise.resolve();
+    return store.then(function(){
+      proDownloading=false;
+      proSetState('ready','Pro model ready — cached in this browser. Pick Pro, then Remove Background (~20s/photo).');
+      toast('success','Pro model downloaded','94 MB cached. It will not download again in this browser.');
+      return true;
+    });
+  }).catch(function(e){
+    proDownloading=false;
+    log('pro download FAILED '+(e&&e.message||e));
+    proSetState('error','Pro download failed: '+(e&&e.message||e)+' — check internet and retry. People model still works.');
+    toast('error','Pro download failed','Check internet and retry. People model still works.');
+    return false;
+  });
+}
+function proLoadBuffer(){
+  if(proBuffer)return Promise.resolve(proBuffer);
+  return proCacheMatch().then(function(hit){
+    if(hit)return hit.arrayBuffer();
+    /* offline Pro pack file in model/ (also works online if ever bundled) */
+    return fetch(baseUrl()+'model/'+MODELS.pro.file).then(function(r){
+      if(!r.ok)throw new Error('Pro model not downloaded yet');
+      return r.arrayBuffer();
+    });
+  }).then(function(ab){
+    if(ab.byteLength<50e6)throw new Error('Pro model file looks incomplete');
+    proBuffer=ab;return ab;
+  });
+}
+function selectModel(m,quiet){
+  model=normModel(m);
+  Array.prototype.forEach.call($('modelRow').querySelectorAll('[data-model]'),function(x){
+    var on=x.getAttribute('data-model')===model;
+    x.classList.toggle('sel',on);x.setAttribute('aria-checked',on?'true':'false');
+  });
+  var pc=$('proCard');if(pc)pc.classList.toggle('sel',model==='pro');
+  log('model selected='+model+' '+MODELS[model].label);
+  if(quiet)return;
+  if(model==='people')setStatus('People model selected — default for passport/people. Click Remove Background.');
+  else if(model==='objects')setStatus('Objects model selected — products/objects, not people. Click Remove Background.');
+  else{
+    setStatus('Pro model selected — cleanest edges, ~20s/photo, 8 GB RAM +. Click Remove Background.');
+    if(navigator.deviceMemory&&navigator.deviceMemory<=4&&!window._proRamWarned){
+      window._proRamWarned=true;
+      toast('error','This PC may be too small for Pro','Pro needs 8 GB RAM +. On a 2 GB shop PC use People — Pro can freeze it.');
+    }
+    if(proState!=='ready'&&proState!=='downloading')proCheck();
+  }
+}
 var crop={cx:0.5,cy:0.5,zoom:1,auto:false};
 var viewZoom=1,panX=0,panY=0;
 var maskVersion=0,maskCache={key:'',canvas:null};
@@ -134,7 +259,7 @@ function loadFile(file){
     $('removeBtn').disabled=false;$('beforeBtn').disabled=false;$('saveBtn').disabled=false;$('sheetBtn').disabled=false;$('autoFaceBtn').disabled=false;setCrop(0.5,0.5,1,false);setViewZoom(1,0,0);
     var mp=im.naturalWidth*im.naturalHeight/1e6,mb=(file.size||0)/1048576;
     setStatus(file.name+' · '+im.naturalWidth+'×'+im.naturalHeight+(mp>12||mb>15?' · very large photo — may be slow on old PCs':''));log('photo loaded '+file.name+' '+im.naturalWidth+'x'+im.naturalHeight+' mp='+mp.toFixed(1)+' mb='+mb.toFixed(1));
-    if(mp>12||mb>15){log('large photo warning mp='+mp.toFixed(1));setTimeout(function(){toast('info','Very large photo',im.naturalWidth+'×'+im.naturalHeight+' — editing may be slow on an old PC. For passport size, Fast model is recommended.')},300)}
+    if(mp>12||mb>15){log('large photo warning mp='+mp.toFixed(1));setTimeout(function(){toast('info','Very large photo',im.naturalWidth+'×'+im.naturalHeight+' — editing may be slow on an old PC. For passport size, People model is recommended.')},300)}
     render();updateSizeWarn();
   };
   im.onerror=function(){setStatus('Could not open that image.');toast('error','Could not open photo',file.name);log('photo load FAILED '+file.name)};
@@ -306,17 +431,32 @@ function getSession(){
   ort.env.wasm.numThreads=1;ort.env.wasm.simd=true;
   ort.env.wasm.wasmPaths=baseUrl()+'lib/';
   log('ORT wasmPaths='+ort.env.wasm.wasmPaths);
-  log('ORT model='+MODELS[model].label+' '+baseUrl()+'model/'+MODELS[model].file);
-  var t0=Date.now();
-  return ort.InferenceSession.create(baseUrl()+'model/'+MODELS[model].file,{executionProviders:['wasm'],graphOptimizationLevel:'basic'})
-    .then(function(s){session=s;log('ORT session ready ('+model+') in '+(Date.now()-t0)+'ms, inputs='+s.inputNames.join(','));return s});
+  log('ORT model='+MODELS[model].label);
+  var t0=Date.now(),want=model;
+  var src=(want==='pro')?proLoadBuffer():Promise.resolve(baseUrl()+'model/'+MODELS[want].file);
+  return src.then(function(modelSrc){
+    return ort.InferenceSession.create(modelSrc,{executionProviders:['wasm'],graphOptimizationLevel:'basic'});
+  }).then(function(s){session=s;sessionModel=want;log('ORT session ready ('+want+') in '+(Date.now()-t0)+'ms, inputs='+s.inputNames.join(','));return s});
 }
 function aiMaskFor(srcImg){
-  var quality=model==='quality';
-  /* Fast: u2netp 320x320. Quality: MODNet portrait matting, aspect kept,
-     long edge 512, dims multiple of 32 — cleaner hair, still light. */
+  var want=model;
+  return aiMaskOnce(srcImg,want).catch(function(e){
+    if(want!=='pro')throw e;
+    /* Pro must never strand the user: fall back to People and say so. */
+    log('PRO FAILED, falling back to People: '+(e&&e.message||e));
+    selectModel('people',true);
+    if(typeof toast==='function')toast('error','Pro failed — used People instead',(e&&e.message||e)+'');
+    setStatus('Pro failed, People model used instead. Fix edges if needed.');
+    return aiMaskOnce(srcImg,'people');
+  });
+}
+function aiMaskOnce(srcImg,want){
+  var quality=want==='people',pro=want==='pro';
+  /* Objects: u2netp 320x320. People: MODNet portrait matting, aspect kept,
+     long edge 512, dims multiple of 32. Pro: BiRefNet-Lite fixed 512x512. */
   var W=320,H=320;
-  if(quality){
+  if(pro){W=512;H=512}
+  else if(quality){
     var sc=512/Math.max(srcImg.naturalWidth,srcImg.naturalHeight);
     W=Math.max(32,Math.round(srcImg.naturalWidth*sc/32)*32);
     H=Math.max(32,Math.round(srcImg.naturalHeight*sc/32)*32);
@@ -324,20 +464,25 @@ function aiMaskFor(srcImg){
   var cv=document.createElement('canvas');cv.width=W;cv.height=H;
   var c=cv.getContext('2d');c.drawImage(srcImg,0,0,W,H);
   var d=c.getImageData(0,0,W,H).data;
-  var mean=quality?[0.5,0.5,0.5]:[0.485,0.456,0.406],std=quality?[0.5,0.5,0.5]:[0.229,0.224,0.225];
+  var mean=quality?[0.5,0.5,0.5]:[0.485,0.456,0.406],std=quality?[0.5,0.5,0.5]:[0.229,0.224,0.225]; /* pro+objects: ImageNet */
   var input=new Float32Array(3*W*H);
   var max=0,i;for(i=0;i<d.length;i+=4){var m=Math.max(d[i],d[i+1],d[i+2])/255;if(m>max)max=m}
-  if(!max||quality)max=1;
+  if(!max||quality||pro)max=1;
   for(var y=0;y<H;y++)for(var x=0;x<W;x++){
     var p=(y*W+x)*4;
     for(var ch=0;ch<3;ch++)input[ch*W*H+y*W+x]=((d[p+ch]/255/max)-mean[ch])/std[ch];
   }
+  var prevModel=model;model=want;
   return getSession().then(function(s){
+    model=prevModel;
     var feeds={};feeds[s.inputNames[0]]=new ort.Tensor('float32',input,[1,3,H,W]);
-    return s.run(feeds);
-  }).then(function(out){
+    var tRun=Date.now();
+    return s.run(feeds).then(function(out){log('AI run '+want+' '+(Date.now()-tRun)+'ms');return out});
+  },function(e){model=prevModel;throw e}).then(function(out){
     var o=out[Object.keys(out)[0]].data,mn=1e9,mx=-1e9;
-    if(quality){mn=0;mx=1}else for(i=0;i<o.length;i++){if(o[i]<mn)mn=o[i];if(o[i]>mx)mx=o[i]}
+    if(pro){mn=0;mx=1;for(i=0;i<o.length;i++)o[i]=1/(1+Math.exp(-o[i]))} /* BiRefNet logits -> sigmoid */
+    else if(quality){mn=0;mx=1}
+    else for(i=0;i<o.length;i++){if(o[i]<mn)mn=o[i];if(o[i]>mx)mx=o[i]}
     var mc=document.createElement('canvas');mc.width=W;mc.height=H;
     var mctx=mc.getContext('2d'),id=mctx.createImageData(W,H);
     for(i=0;i<W*H;i++){var v=Math.round(255*Math.min(1,Math.max(0,(o[i]-mn)/(mx-mn||1))));id.data[i*4]=id.data[i*4+1]=id.data[i*4+2]=255;id.data[i*4+3]=v}
@@ -354,7 +499,7 @@ function removeBg(){
     pushUndo();
     var m=mask.getContext('2d');m.clearRect(0,0,mask.width,mask.height);m.drawImage(full,0,0);
     maskVersion++;hasCut=true;showBefore=false;render();
-    setStatus('Background removed ('+model+'). Fix edges with edge softness (feather) / eraser if needed.');toast('success','Background removed','Fix edges with edge softness (feather) / eraser if needed.');log('remove background DONE model='+model);applyAutoFaceIfPassport();
+    setStatus('Background removed ('+MODELS[model].short+'). Fix edges with edge softness (feather) / eraser if needed.');toast('success','Background removed','Fix edges with edge softness (feather) / eraser if needed.');log('remove background DONE model='+model);applyAutoFaceIfPassport();
   }).catch(function(e){
     log('AI FAILED: '+(e&&e.message||e));setStatus('AI failed: '+e.message+' — click Run Check below, then Copy Log. Reopen via Start Design Lab.bat.');toast('error','Remove failed',e.message+' — Run Check in Log, then Copy Log.');
   }).then(function(){$('progress').hidden=true;$('removeBtn').disabled=false;setBusy(false)});
@@ -562,9 +707,9 @@ var batchAvgSec=0,editingBatchId=null;
 /* v2.7 centre progress card state */
 var batchQueueRef=null,batchStartedAt=0,batchTimer=null,batchMinimised=false,batchStage='Removing background',batchRecipeLabel='';
 var BUILTIN_RECIPES={
-  'passport-white':{label:'Passport White',bg:'#ffffff',size:'413x531',feather:-2,bright:100,contrast:100,saturate:100,skin:0,fmt:'jpg',model:'fast'},
-  'passport-blue':{label:'Passport Blue',bg:'#2f6fd0',size:'413x531',feather:-2,bright:100,contrast:100,saturate:100,skin:0,fmt:'jpg',model:'fast'},
-  'enlargement':{label:'Enlargement 5×7',bg:'transparent',size:'1500x2100',feather:-2,bright:100,contrast:100,saturate:100,skin:0,fmt:'png',model:'fast'}
+  'passport-white':{label:'Passport White',bg:'#ffffff',size:'413x531',feather:-2,bright:100,contrast:100,saturate:100,skin:0,fmt:'jpg',model:'people'},
+  'passport-blue':{label:'Passport Blue',bg:'#2f6fd0',size:'413x531',feather:-2,bright:100,contrast:100,saturate:100,skin:0,fmt:'jpg',model:'people'},
+  'enlargement':{label:'Enlargement 5×7',bg:'transparent',size:'1500x2100',feather:-2,bright:100,contrast:100,saturate:100,skin:0,fmt:'png',model:'people'}
 };
 function savedRecipes(){try{return JSON.parse(localStorage.getItem('dl_recipes')||'{}')}catch(e){return{}}}
 function recipeByKey(key){
@@ -582,12 +727,12 @@ function refreshRecipeOptions(){
 }
 function settingsSummary(st){
   return 'bg '+(st.bg==='image'?'image':st.bg)+' · edge '+st.feather+' · '+
-    (st.size&&st.size[0]?st.size.join('×'):'original')+' · '+st.fmt.toUpperCase()+' · '+model;
+    (st.size&&st.size[0]?st.size.join('×'):'original')+' · '+st.fmt.toUpperCase()+' · '+MODELS[normModel(st.model)].short;
 }
 function updateRecipeInfo(){
   var r=recipeByKey($('batchRecipeSel').value);
   $('batchRecipeInfo').textContent=r
-    ?r.label+': bg '+r.bg+' · edge '+r.feather+' · size '+r.size+' · '+r.fmt.toUpperCase()+' · '+r.model+' model. Apply sets the editor controls for the whole batch.'
+    ?r.label+': bg '+r.bg+' · edge '+r.feather+' · size '+r.size+' · '+r.fmt.toUpperCase()+' · '+MODELS[normModel(r.model)].short+' model. Apply sets the editor controls for the whole batch.'
     :'Uses the editor settings as they are now: '+settingsSummary(currentSettings())+'.';
 }
 function applyRecipe(key){
@@ -598,7 +743,7 @@ function applyRecipe(key){
     $(pair[0]).value=pair[1];var n=$(pair[0]+'Val');if(n)n.value=pair[1];
   });
   $('fmtSel').value=r.fmt;
-  var mb=$('modelRow').querySelector('[data-model="'+r.model+'"]');if(mb&&model!==r.model)mb.click();
+  if(model!==normModel(r.model))selectModel(r.model);
   batchItems.forEach(function(it){if(it.status==='queued'||it.status==='failed')it.recipe=r.label});
   render();batchRender();updateRecipeInfo();
   log('batch recipe applied '+r.label);
@@ -968,7 +1113,7 @@ function renderBatchOverlay(){
     :c.left?'About '+etaSec+' second'+(etaSec===1?'':'s')+' left'+(batchAvgSec?' · '+batchAvgSec.toFixed(1)+'s per photo':'')
     :'Finishing…';
   $('batchOvTitle').textContent=batchPaused?'Batch paused':'Processing batch…';
-  $('batchOvSub').textContent=(batchRecipeLabel?batchRecipeLabel+' · ':'')+(model==='quality'?'Quality':'Fast')+' model · keep this PC on';
+  $('batchOvSub').textContent=(batchRecipeLabel?batchRecipeLabel+' · ':'')+MODELS[model].short+' model · keep this PC on';
   $('batchOvPct').textContent=pct+'%';
   $('batchOvCount').textContent=finished+' of '+total+' finished';
   $('batchOvBar').style.width=pct+'%';
@@ -1620,9 +1765,9 @@ var HELP_TOPICS=[
  mistake:'Opening index.html instead of Start Design Lab.bat. The app opens but Remove Background fails to load the model.'},
 {id:'remove',label:'Remove',title:'Remove background',key:'R',
  what:'One click cuts the person or object out of the photo. The checkerboard means transparent — nothing is there. Then choose the new background in the Background panel: Transparent, White, Blue, Red, your own Colour, or a background Image.',
- steps:['Open the photo.','In the Background panel (top bar), pick the AI model: Fast for old Windows 7 PCs and products/objects, Quality for cleaner hair on people and passport portraits.','Click Remove Background (or press R). First run takes longer while the model loads; after that it is a few seconds per photo.','Choose the background colour or image. Passport work is usually White or Blue.'],
- tips:['Hair looking rough or faded? Switch to Quality and click Remove Background again — switching model alone does not re-cut the photo.','Quality is slower and needs more RAM. If the PC struggles, stay on Fast and clean up with Fix Edges.','A plain, well-lit original photo always cuts cleaner than a busy background.'],
- mistake:'Expecting the cut to change when you only switch Fast/Quality. You must click Remove Background again after switching.'},
+ steps:['Open the photo.','In the Background panel (top bar), pick the AI model: People (default) for passport/people — it is faster and cleaner than Objects on people, even on the 2 GB shop PC. Objects for products. Pro (BiRefNet, optional 94 MB download) for the cleanest edges on complex photos, 8 GB RAM + only.','Click Remove Background (or press R). First run takes longer while the model loads; after that it is a few seconds per photo.','Choose the background colour or image. Passport work is usually White or Blue.'],
+ tips:['Hair looking rough or faded? Make sure People is selected and click Remove Background again — switching model alone does not re-cut the photo. On an 8 GB PC, Pro gives the cleanest edges.','Pro is slow (~20s/photo) and needs 8 GB RAM +. Never use Pro on the 2 GB shop PC — People is the safe default there.','A plain, well-lit original photo always cuts cleaner than a busy background.'],
+ mistake:'Expecting the cut to change when you only switch model. You must click Remove Background again after switching.'},
 {id:'fix',label:'Fix',title:'Fix Edges — feather and brush',key:'E / B',
  what:'Fix Edges cleans the cut line. Feather shrinks or softens the edge; the Eraser removes leftover background bits and the Restore brush brings back parts of the person that were cut away. The ring cursor shows the exact brush size.',
  steps:['Open Fix Edges from the top bar.','Feather: drag left (towards -10) to sharpen and shrink the edge and remove the faded halo; drag right to soften. Default is -2; passport photos often look best between -2 and -5.','Pick Eraser (E) for leftovers or Restore (B) for missing parts, set Brush size, then paint on the photo.','Press H or Brush Off to stop painting and pan the photo instead. Ctrl+Z undoes brush strokes.'],
@@ -1655,7 +1800,7 @@ var HELP_TOPICS=[
  mistake:'Pressing shortcut letters while typing a filename or recipe name — they type letters instead, which is correct behaviour.'},
 {id:'trouble',label:'Troubleshoot',title:'Troubleshooting',key:'',
  what:'Most problems are the launcher, the model choice, or the printer setting. The Log records what happened — Run Check, then Copy Log and send it to ZCODE Studio when you need help.',
- steps:['Remove Background fails to load: close the app and open Start Design Lab.bat, not index.html.','Cut edges rough or hair faded: switch to Quality model and Remove again, or feather left in Fix Edges.','Very slow: use Fast model, close other programs, and avoid huge originals for passport size. Quality needs more RAM.','No sound: check Windows volume and output device, then Settings, Sound, test buttons. The status line confirms the tone played.','Passport print wrong size: print at 100% / Actual size, not Fit to page.','Licence expired or new PC: open Settings, About, copy the Machine ID and send it to ZCODE Studio for a code. Each desktop has its own Machine ID.'],
+ steps:['Remove Background fails to load: close the app and open Start Design Lab.bat, not index.html.','Cut edges rough or hair faded: use People model (or Pro on an 8 GB PC) and Remove again, or feather left in Fix Edges.','Very slow: use People model, close other programs, and avoid huge originals for passport size. Pro needs 8 GB RAM + and takes ~20s/photo.','No sound: check Windows volume and output device, then Settings, Sound, test buttons. The status line confirms the tone played.','Passport print wrong size: print at 100% / Actual size, not Fit to page.','Licence expired or new PC: open Settings, About, copy the Machine ID and send it to ZCODE Studio for a code. Each desktop has its own Machine ID. Always open Start Design Lab.bat — opening index.html directly can ask for a new code. If the PC date is wrong (e.g. 2010 after restart), fix the Windows date/time; your licence still works.'],
  tips:['Still stuck? Open Log from the left rail, click Run Check, Copy Log, and send the text with a screenshot of the problem.','Activation codes are locked to one desktop and expire — a code from another PC will not work here.'],
  mistake:'Reinstalling or deleting the folder to fix a small problem. That can lose the licence profile; check the Log first.'}
 ];
@@ -1915,13 +2060,15 @@ function init(){
   });
   $('bgColor').oninput=function(){bg=this.value;render()};
   $('modelRow').addEventListener('click',function(e){
+    if(e.target.closest('#proDownloadBtn'))return;
     var b=e.target.closest('[data-model]');if(!b)return;
-    model=b.getAttribute('data-model');
-    Array.prototype.forEach.call($('modelRow').querySelectorAll('.chip'),function(x){x.classList.toggle('sel',x===b)});
-    log('model selected='+model+' '+MODELS[model].label);
-    setStatus(model==='quality'?'Quality model selected — slower, best hair, strong PCs. Click Remove Background.':'Fast model selected. Click Remove Background.');
-    if(model==='quality'&&!window._qualityWarned){window._qualityWarned=true;toast('info','Quality is slower','Best hair on people, but needs more RAM. On an old Windows 7 PC, Fast is safer.')}
+    selectModel(b.getAttribute('data-model'));
   });
+  if($('proDownloadBtn'))$('proDownloadBtn').onclick=function(){
+    proDownload().then(function(ok){if(ok)selectModel('pro')});
+  };
+  selectModel('people',true);
+  proCheck();
   $('bgImageBtn').onclick=function(){$('bgImageInput').click()};
   $('bgImageInput').onchange=function(){
     var f=this.files[0];if(!f)return;
