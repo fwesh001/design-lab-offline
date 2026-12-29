@@ -510,6 +510,7 @@ function setViewZoom(z,px,py){
 }
 function loadFile(file){
   if(!file)return;
+  clearSheet('Open a photo, remove background, then Make Passport Sheet.'); /* never hand over previous customer sheet */
   imgName=file.name.replace(/\.[^.]+$/,'');
   var url=URL.createObjectURL(file),im=new Image();
   im.onload=function(){
@@ -1212,6 +1213,7 @@ function save(){
 
 /* ---------- Passport sheet (4/6/8-up, 4x6 or A4, 300 DPI) ---------- */
 var sheetCanvas=null;
+function clearSheet(msg){sheetCanvas=null;var b=$('saveSheetBtn');if(b)b.disabled=true;var v=$('sheetView');if(v)v.hidden=true;var i=$('sheetInfo');if(i)i.textContent=msg||''}
 function sheetLayout(count,paper,pw,ph){
   var papers=paper==='a4'?[[2480,3508],[3508,2480]]:[[1200,1800],[1800,1200]];
   var gap=24,margin=36,best=null;
@@ -1259,17 +1261,17 @@ function scheduleSheetRefresh(){
   },250);
 }
 function makeSheet(quiet){
-  if(!img)return;
+  if(!img){clearSheet('Open a photo, remove background, then Make Passport Sheet.');return}
   var st=currentSettings();
   var pw=413,ph=531; /* passport 35x45mm default */
   if(st.size[0]===600&&st.size[1]===600){pw=600;ph=600}
   if(st.bg==='transparent')st.bg='#ffffff'; /* passport needs a background */
   var count=+$('sheetCount').value,paper=$('sheetPaper').value;
   var lay=sheetLayout(count,paper,pw,ph);
-  if(!lay){setStatus('That sheet does not fit — try A4 paper.');log('sheet FAILED no layout count='+count+' paper='+paper);return}
+  if(!lay){clearSheet('That sheet does not fit — try A4 paper.');setStatus('That sheet does not fit — try A4 paper.');log('sheet FAILED no layout count='+count+' paper='+paper);return}
   st.size=[pw,ph];var photo=exportCanvasFor(img,mask,st,pw,ph);
   var sheet=buildSheetCanvas(photo,count,paper,pw,ph);
-  if(!sheet){setStatus('That sheet does not fit — try A4 paper.');return}
+  if(!sheet){clearSheet('That sheet does not fit — try A4 paper.');setStatus('That sheet does not fit — try A4 paper.');return}
   lay=sheet._layout;
   sheetCanvas=sheet;
   var v=$('sheetView');v.hidden=false;
@@ -2827,7 +2829,7 @@ function init(){
   $('saveBtn').onclick=save;
   $('sheetBtn').onclick=function(){makeSheet()};
   ['sheetCount','sheetPaper'].forEach(function(id){
-    $(id).addEventListener('change',function(){if(img&&hasCut)makeSheet(true)});
+    $(id).addEventListener('change',function(){if(img&&hasCut)makeSheet(true);else clearSheet('Remove background first, then Make Passport Sheet.')});
   });
   $('saveSheetBtn').onclick=saveSheet;
   $('batchOpenBtn').onclick=function(){$('batchInput').click()};
@@ -3179,7 +3181,7 @@ function showPanel(name){
   var bw=name==='automate';
   $('batchWorkspace').hidden=!bw;$('drop').hidden=bw;$('stageBar').hidden=bw;
   if(bw){batchRender();syncAutoUI()}
-  if(name==='sheet'&&img&&hasCut)makeSheet(true);
+  if(name==='sheet'){if(img&&hasCut)makeSheet(true);else clearSheet('Remove background first, then Make Passport Sheet.')}
   if(name==='crop'||name==='touchup')render();updateCropStudio();
   syncCursor();
   log('panel '+name);
