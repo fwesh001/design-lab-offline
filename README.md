@@ -93,6 +93,11 @@ Offline background removal + passport/enlargement photo finishing for
   transparent PNG copy, Pause/Resume, Retry failed, ETA, one ZIP.
   Thumbnails are small and full images load one at a time for old PCs.
 - Touch-up: brightness, contrast, colour, skin smooth.
+- Crop Studio (v2.17): PC 4×6 postcard, 5×7, 8×10, 10×12, 12×16,
+  A6/A5/A4, wallet, passport, custom — draggable gold frame with
+  thirds + safe margin (head + headwear inside), Portrait/Landscape,
+  Fill/Fit (cut nobody), straighten, DPI badge, exact preview,
+  5×7/8×10/PC presets, batch crop recipes auto-centred per photo.
 - Print sizes at 300 DPI: passport 35×45 mm & 2×2 in, enlargement
   5×7 / 8×10 / 12×16 in + custom.
 - Per-desktop activation code with expiry (deterrent — this is open

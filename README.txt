@@ -1,4 +1,4 @@
-Design Lab v2.16 — by ZCODE Studio
+Design Lab v2.17 — by ZCODE Studio
 Offline background removal + passport/enlargement finishing for Windows 7.
 
 START (shop PC)
@@ -69,6 +69,17 @@ USE
   theme, accent colour, interface size, Beginner-mode default,
   checkerboard toggle, Help (9 topics + search), About (licence + Machine ID),
   and USB update steps. Settings save on this desktop automatically.
+
+CROP & PRINT (PC / 5x7 / 8x10)
+- Open Crop & Print, tap size: PC 4x6 postcard, 5x7, 8x10, 10x12,
+  A6, A4, passport or Custom. Drag the gold frame to compose;
+  corners/scroll zoom, Straighten fixes tilt.
+- Keep the whole head including cap / gele / headtie inside the
+  dashed safe margin. Fill crops edges; Fit cuts nobody (background
+  fills gaps). Portrait/Landscape flips the frame.
+- DPI badge: green sharp, amber okay, red will look soft (small
+  WhatsApp photo printed big). Preview = exact saved file.
+- Batch: PC / 5x7 / 8x10 recipes auto-centre each person.
 
 PASSPORT SHEET
 - Remove background, pick White/Blue background and Passport size,
