@@ -1173,6 +1173,8 @@ function applyRecipe(key){
   });
   $('fmtSel').value=r.fmt;
   if(model!==normModel(r.model))selectModel(r.model);
+  if(/^print-/.test(key))$('batchNamePattern').value='{name}_'+(key==='print-pc'?'PC4x6':key.replace('print-',''));
+  else if(/^passport-/.test(key))$('batchNamePattern').value='{name}_passport';
   batchItems.forEach(function(it){if(it.status==='queued'||it.status==='failed')it.recipe=r.label});
   render();batchRender();updateRecipeInfo();
   log('batch recipe applied '+r.label);
@@ -2709,7 +2711,7 @@ function applyPreset(name){
     showPanel('crop');
   }
   log('preset '+name+' bg='+bg+' size='+$('sizeSel').value);
-  setStatus('Preset: '+name.replace('-',' ')+'. '+(img?(hasCut?'Adjust, then Save Photo.':'Click Remove Background.'):'Open a photo to start.'));
+  setStatus('Preset: '+({ 'passport-white':'Passport White','passport-blue':'Passport Blue','print-5x7':'5×7 Print','print-8x10':'8×10 Print','print-pc':'PC Print'}[name]||name)+'. '+(img?(hasCut?'Adjust, then Save Photo.':'Click Remove Background.'):'Open a photo to start.'));
   uiSync();
 }
 function setMode(m){
