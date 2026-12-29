@@ -16,6 +16,12 @@ Offline background removal + passport/enlargement photo finishing for
   8 GB RAM +, ~20s/photo WASM, falls back to People on failure).
   Full U2Net/ISNet/BiRefNet-1024 rejected: size + WASM OOM/slow.
 - Background: transparent / white / blue / red / custom colour / image.
+- Safety fixes (v2.21): stale passport sheet cleared on new/corrupt
+  load + layout fail; Automate sheet keeps photo bg colour; crop
+  zoom clamped >=1 (rect inside photo); editor custom size 1–24 in;
+  Beta `_betaModelSent` reset on failure; global shortcuts ignore
+  dialogs/lightbox/custom selects/inputs; Pro/Beta exact model size
+  check + streamed cap + bad-cache eviction; README.txt refreshed.
 - Passport Studio crop (guides, compliance check, straighten;
   Automate auto-centres per photo), zoom/pan canvas (buttons, wheel, drag).
 - CS6-style fixes: feather, eraser + restore brush, undo/redo.
