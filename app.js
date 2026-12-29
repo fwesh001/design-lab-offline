@@ -1,6 +1,6 @@
 'use strict';
 /* Design Lab — offline background removal for Windows 7. MIT. */
-var VERSION='2.15'; /* single version source: DOM [data-version], log. Bump with tools/bump-version.mjs (also updates cache-bust queries + README.txt). */
+var VERSION='2.16'; /* single version source: DOM [data-version], log. Bump with tools/bump-version.mjs (also updates cache-bust queries + README.txt). */
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- Log tracker ---------- */
@@ -331,14 +331,15 @@ function selectModel(m,quiet){
     if(proState!=='ready'&&proState!=='downloading')proCheck();
   }
 }
-var crop={cx:0.5,cy:0.5,zoom:1,auto:false};
+var crop={cx:0.5,cy:0.5,zoom:1,angle:0,auto:false};
+var lastFace=null; /* passport guide metrics from latest mask */
 var viewZoom=1,panX=0,panY=0;
 var maskVersion=0,maskCache={key:'',canvas:null};
 var undoStack=[],redoStack=[];
 function currentSettings(){
   return {bg:bg,bgImage:bgImage,model:model,feather:+$('feather').value,bright:+$('bright').value,contrast:+$('contrast').value,
     saturate:+$('saturate').value,skin:+$('skin').value,fmt:$('fmtSel').value,size:exportSize(),
-    crop:{cx:crop.cx,cy:crop.cy,zoom:crop.zoom,auto:crop.auto}};
+    crop:{cx:crop.cx,cy:crop.cy,zoom:crop.zoom,angle:crop.angle||0,auto:crop.auto}};
 }
 function setStatus(t){$('status').textContent=t}
 function setViewZoom(z,px,py){
@@ -359,7 +360,7 @@ function loadFile(file){
     var c=mask.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,mask.width,mask.height);
     undoStack=[];redoStack=[];
     $('empty').hidden=true;$('view').hidden=false;
-    $('removeBtn').disabled=false;$('beforeBtn').disabled=false;$('saveBtn').disabled=false;$('sheetBtn').disabled=false;$('autoFaceBtn').disabled=false;setCrop(0.5,0.5,1,false);setViewZoom(1,0,0);
+    $('removeBtn').disabled=false;$('beforeBtn').disabled=false;$('saveBtn').disabled=false;$('sheetBtn').disabled=false;$('autoFaceBtn').disabled=false;lastFace=null;setCrop(0.5,0.5,1,false,0);setViewZoom(1,0,0);
     var mp=im.naturalWidth*im.naturalHeight/1e6,mb=(file.size||0)/1048576;
     setStatus(file.name+' · '+im.naturalWidth+'×'+im.naturalHeight+(mp>12||mb>15?' · very large photo — may be slow on old PCs':''));log('photo loaded '+file.name+' '+im.naturalWidth+'x'+im.naturalHeight+' mp='+mp.toFixed(1)+' mb='+mb.toFixed(1));
     if(mp>12||mb>15){log('large photo warning mp='+mp.toFixed(1));setTimeout(function(){toast('info','Very large photo',im.naturalWidth+'×'+im.naturalHeight+' — editing may be slow on an old PC. For passport size, People model is recommended.')},300)}
@@ -455,18 +456,131 @@ function cropRect(srcW,srcH,aspect,cr){
   var y=Math.min(Math.max(cr.cy*srcH-h/2,0),srcH-h);
   return {x:x,y:y,w:w,h:h};
 }
+function isPassportSize(sz){sz=sz||exportSize();return (sz[0]===413&&sz[1]===531)||(sz[0]===600&&sz[1]===600)}
+function passportMetrics(){
+  if(!img||!lastFace)return null;
+  var sz=exportSize();if(!sz[0])return null;
+  var r=cropRect(img.naturalWidth,img.naturalHeight,sz[0]/sz[1]);
+  var f=lastFace,H=img.naturalHeight;
+  var headPct=f.headH*H/r.h*100;
+  var crownPct=(f.crown*H-r.y)/r.h*100;
+  var eyePct=(f.eyeY*H-r.y)/r.h*100;
+  var chinPct=(f.chin*H-r.y)/r.h*100;
+  return {rect:r,headPct:headPct,crownPct:crownPct,eyePct:eyePct,chinPct:chinPct,
+    chinIn:chinPct>0&&chinPct<96,shoulders:chinPct<88};
+}
 function drawCropOverlay(c,vw,vh){
   var sz=exportSize();if(!sz[0])return;
   var r=cropRect(img.naturalWidth,img.naturalHeight,sz[0]/sz[1]);
   var kx=vw/img.naturalWidth,ky=vh/img.naturalHeight;
-  c.strokeStyle='#E8A33D';c.lineWidth=Math.max(2,vw/400);
-  c.setLineDash([10,7]);c.strokeRect(r.x*kx,r.y*ky,r.w*kx,r.h*ky);c.setLineDash([]);
+  var x=r.x*kx,y=r.y*ky,w=r.w*kx,h=r.h*ky;
+  if(!isPassportSize(sz)){
+    c.strokeStyle='#E8A33D';c.lineWidth=Math.max(2,vw/400);
+    c.setLineDash([10,7]);c.strokeRect(x,y,w,h);c.setLineDash([]);
+    return;
+  }
+  /* Passport Studio guides: dim outside frame, crown/eye/chin lines */
+  c.fillStyle='rgba(5,10,8,0.45)';
+  c.fillRect(0,0,vw,y);c.fillRect(0,y+h,vw,vh-y-h);
+  c.fillRect(0,y,x,h);c.fillRect(x+w,y,vw-x-w,h);
+  c.strokeStyle='#F5B921';c.lineWidth=Math.max(2.5,vw/350);
+  c.strokeRect(x,y,w,h);
+  c.strokeStyle='rgba(255,255,255,0.55)';c.lineWidth=1;c.setLineDash([5,5]);
+  c.strokeRect(x+w*0.04,y+h*0.03,w*0.92,h*0.94); /* safe margin */
+  c.beginPath();c.moveTo(x+w/2,y);c.lineTo(x+w/2,y+h);c.stroke();c.setLineDash([]);
+  var m=passportMetrics();
+  var lines=m?[
+    {pct:m.crownPct,label:'CROWN',col:'#F5B921'},
+    {pct:m.eyePct,label:'EYE LINE',col:'#4ADE80'},
+    {pct:m.chinPct,label:'CHIN',col:'#FF8A7A'}
+  ]:[
+    {pct:8,label:'CROWN',col:'#F5B921'},
+    {pct:42,label:'EYE LINE',col:'#4ADE80'},
+    {pct:72,label:'CHIN',col:'#FF8A7A'}
+  ];
+  c.font='700 '+Math.max(10,Math.round(vw/90))+'px "Segoe UI",Arial,sans-serif';
+  lines.forEach(function(L){
+    var ly=y+h*L.pct/100;
+    if(ly<y-2||ly>y+h+2)return;
+    c.strokeStyle=L.col;c.lineWidth=1.6;c.setLineDash([7,5]);
+    c.beginPath();c.moveTo(x,ly);c.lineTo(x+w,ly);c.stroke();c.setLineDash([]);
+    var tw=c.measureText(L.label).width+14;
+    c.fillStyle='rgba(10,18,14,0.88)';
+    c.fillRect(x+6,ly-10,tw,18);
+    c.strokeStyle=L.col;c.lineWidth=1;c.strokeRect(x+6,ly-10,tw,18);
+    c.fillStyle=L.col;c.fillText(L.label,x+13,ly+3);
+  });
+  if(m){
+    var label='HEAD '+Math.round(m.headPct)+'%'+(m.headPct>=60&&m.headPct<=75?' ✓':' !');
+    c.font='800 '+Math.max(11,Math.round(vw/80))+'px "Segoe UI",Arial,sans-serif';
+    var tw2=c.measureText(label).width+18;
+    var bx=Math.min(vw-tw2-6,x+w+8),by=y+h*0.42;
+    c.fillStyle=(m.headPct>=60&&m.headPct<=75)?'#F5B921':'#E4572E';
+    c.fillRect(bx,by,tw2,24);
+    c.fillStyle='#2E1D05';c.fillText(label,bx+9,by+16);
+    /* head bracket */
+    var hx=x+w+3;
+    if(hx<vw-4){
+      c.strokeStyle='#F5B921';c.lineWidth=2.5;
+      c.beginPath();
+      c.moveTo(hx-4,y+h*m.crownPct/100);c.lineTo(hx,y+h*m.crownPct/100);
+      c.lineTo(hx,y+h*m.chinPct/100);c.lineTo(hx-4,y+h*m.chinPct/100);
+      c.stroke();
+    }
+  }
+  updatePassportCheck(m);
 }
-function setCrop(cx,cy,zoom,auto){
-  crop={cx:Math.min(1,Math.max(0,cx)),cy:Math.min(1,Math.max(0,cy)),zoom:Math.min(3,Math.max(0.5,zoom)),auto:!!auto};
+var ppCheckTimer=null;
+function updatePassportCheck(m){
+  /* called from render overlay; throttle DOM + exact preview */
+  if(ppCheckTimer)return;
+  ppCheckTimer=setTimeout(function(){
+    ppCheckTimer=null;
+    m=passportMetrics(); /* recompute: first call may predate the mask */
+    var ul=$('passportCheck');if(!ul)return;
+    var sz=exportSize();
+    document.querySelectorAll('[data-pp-size]').forEach(function(b){
+      b.classList.toggle('sel',b.getAttribute('data-pp-size')===$('sizeSel').value);
+    });
+    document.querySelectorAll('[data-pp-bg]').forEach(function(b){
+      b.classList.toggle('sel',b.getAttribute('data-pp-bg')===bg);
+    });
+    /* exact preview */
+    var pv=$('passportPreview');
+    if(pv&&img){
+      var pw=isPassportSize(sz)?sz[0]:413,ph=isPassportSize(sz)?sz[1]:531;
+      pv.width=124;pv.height=Math.round(124*ph/pw);
+      var st=currentSettings();st.size=[pw,ph];
+      if(st.bg==='transparent')st.bg='#ffffff';
+      try{pv.getContext('2d').drawImage(exportCanvasFor(img,mask,st,pw,ph),0,0,pv.width,pv.height)}catch(e){}
+    }
+    if(!img||!hasCut||!m){
+      ul.innerHTML='<li class="warn">! '+(img?'Remove Background first':'Open a photo')+' — then head, eye line and chin are checked here.</li>'
+        +'<li class="warn">! Glasses glare: check manually</li>';
+      return;
+    }
+    function row(ok,label,val){
+      return '<li><span class="'+(ok?'ok':'bad')+'">'+(ok?'✓':'✕')+'</span> '+label+(val?' <b>'+val+'</b>':'')+'</li>';
+    }
+    var plainBg=(bg!=='image'&&bg!=='transparent');
+    ul.innerHTML=
+      row(m.headPct>=60&&m.headPct<=75,'Head height 60–75%',Math.round(m.headPct)+'%')+
+      row(m.eyePct>=34&&m.eyePct<=52,'Eye line centred',Math.round(m.eyePct)+'%')+
+      row(m.crownPct>=3&&m.crownPct<=16,'Crown space above head',Math.round(m.crownPct)+'%')+
+      row(m.chinIn&&m.shoulders,'Chin &amp; shoulders visible')+
+      row(plainBg,'Plain background, no shadows')+
+      row(isPassportSize(sz),'Print quality',sz[0]+'×'+sz[1]+' · 300 DPI')+
+      '<li class="warn">! Glasses glare: check manually</li>';
+  },120);
+}
+function setCrop(cx,cy,zoom,auto,angle){
+  crop={cx:Math.min(1,Math.max(0,cx)),cy:Math.min(1,Math.max(0,cy)),zoom:Math.min(3,Math.max(0.5,zoom)),
+    angle:Math.min(15,Math.max(-15,angle===undefined?(crop.angle||0):angle)),auto:!!auto};
   $('cropX').value=Math.round(crop.cx*100);$('cropXVal').value=Math.round(crop.cx*100);
   $('cropY').value=Math.round(crop.cy*100);$('cropYVal').value=Math.round(crop.cy*100);
   $('cropZoom').value=Math.round(crop.zoom*100);$('cropZoomVal').value=Math.round(crop.zoom*100);
+  var ca=$('cropAngle');if(ca){ca.value=crop.angle;$('cropAngleVal').value=crop.angle}
+  if(sheetCanvas&&img&&hasCut)scheduleSheetRefresh();
 }
 /* Lightweight offline face estimate from the AI mask: head = top of subject,
    neck = first width narrowing below the head, shoulders widen after.
@@ -480,39 +594,62 @@ function detectFace(srcMask){
   for(var y=0;y<H;y++){
     var n=0,sx=0,l=W,r=-1;
     for(var x=0;x<W;x++)if(d[(y*W+x)*4+3]>128){n++;sx+=x;if(x<l)l=x;if(x>r)r=x}
-    rows.push({n:n,cx:n?sx/n:W/2,l:l,r:r});
+    rows.push({n:n,cx:n?sx/n:W/2,l:l,r:r,w:r>=l?r-l+1:0});
     if(n>2){if(top<0)top=y;bottom=y;if(l<left)left=l;if(r>right)right=r}
   }
   if(top<0)return null;
   var subjH=bottom-top+1,subjW=right-left+1;
-  /* smooth width profile */
   var prof=rows.map(function(rw,i){
     var s=0,k=0;for(var j=-2;j<=2;j++){var q=rows[i+j];if(q){s+=q.n;k++}}return s/k;
   });
-  var headPeak=top,peak=0,limit=top+Math.round(subjH*0.4);
-  for(var i=top;i<Math.min(limit,H);i++)if(prof[i]>peak){peak=prof[i];headPeak=i}
-  var neck=-1;
+  var wprof=rows.map(function(rw,i){
+    var s=0,k=0;for(var j=-2;j<=2;j++){var q=rows[i+j];if(q){s+=q.w;k++}}return s/k;
+  });
+  /* head peak: widest subject row in the top 40% (ears/cheeks) */
+  var headPeak=top,peak=0,limit=top+Math.round(subjH*0.42);
+  for(var i=top;i<Math.min(limit,H);i++)if(wprof[i]>peak){peak=wprof[i];headPeak=i}
+  /* neck: sustained narrowing below the head peak (jaw -> neck) */
+  var neck=-1,run=0;
   for(var i2=headPeak+2;i2<Math.min(limit,H);i2++){
-    if(prof[i2]<peak*0.62){neck=i2;break}
+    if(prof[i2]<peak*0.62){run++;if(run>=3){neck=i2-2;break}}else run=0;
   }
-  var headH=neck>top?neck-top:Math.round(subjH*0.22);
-  headH=Math.max(headH,Math.round(subjH*0.08));
-  /* face centre x: centroid over head rows */
+  /* head height estimates (same pixel scale in x and y here):
+     a) crown -> neck narrowing, chin sits a little above the neck minimum
+     b) head width x 1.32 (typical head height/width ratio)
+     Take the larger sane estimate: under-estimating head height was the
+     over-zoom bug (sheet cutting chin). Clamp to subject proportions. */
+  var estNeck=neck>top?(neck-top)*0.92:0;
+  var estWidth=peak*1.32;
+  var headH=Math.max(estNeck,estWidth);
+  if(!headH)headH=subjH*0.24;
+  headH=Math.min(Math.max(headH,subjH*0.10),subjH*0.62);
+  var chin=top+headH;
   var fx=0,fn=0;
-  for(var y2=top;y2<Math.min(top+headH,H);y2++){fx+=rows[y2].cx*rows[y2].n;fn+=rows[y2].n}
+  for(var y2=top;y2<Math.min(Math.round(chin),H);y2++){fx+=rows[y2].cx*rows[y2].n;fn+=rows[y2].n}
   fx=fn?fx/fn:(left+right)/2;
-  return {cx:fx/W,top:top/H,headH:headH/H,subjH:subjH/H,neckFound:neck>top,subjW:subjW/W};
+  return {cx:fx/W,crown:top/H,top:top/H,chin:chin/H,eyeY:(top+headH*0.46)/H,
+    headH:headH/H,headW:peak/W,subjH:subjH/H,subjTop:top/H,subjBottom:(bottom+1)/H,
+    neckFound:neck>top,subjW:subjW/W};
 }
 function autoFaceCrop(srcMask,srcW,srcH,aspect){
   var f=detectFace(srcMask);
   if(!f)return null;
-  /* head should fill ~72% of passport frame height */
-  var cropHfrac=Math.min(1,f.headH/0.72);
-  var baseWfrac=Math.min(1,(srcH/srcW)*aspect); /* base crop width as frac of imgW at zoom 1... in height terms below */
+  /* Passport Studio target: head 64% of frame height (60-75% range),
+     crown 8% from top, chin ~72%, shoulders below. */
+  var cropHfrac=f.headH/0.64;
+  /* never crop tighter than 55% of the visible subject height when the
+     subject is a head-and-shoulders portrait: keeps shoulders in frame */
+  if(f.subjH>0.45)cropHfrac=Math.max(cropHfrac,Math.min(f.subjH*0.92,f.headH/0.60));
+  cropHfrac=Math.min(1,cropHfrac);
   var baseHfrac=Math.min(1,(srcW/srcH)/aspect);
   var zoom=baseHfrac/Math.max(0.05,cropHfrac);
-  var cy=f.top+cropHfrac/2-0.02;
-  return {cx:f.cx,cy:cy,zoom:Math.min(3,Math.max(0.5,zoom)),face:f};
+  var topFrac=f.crown-0.08*cropHfrac;
+  var cy=topFrac+cropHfrac/2;
+  /* actual head % after zoom clamping, for logs/checklist */
+  var zoomClamped=Math.min(3,Math.max(0.5,zoom));
+  var actualCropH=baseHfrac/zoomClamped;
+  return {cx:f.cx,cy:cy,zoom:zoomClamped,angle:0,face:f,
+    headPct:f.headH/actualCropH*100};
 }
 function applyAutoFace(){
   if(!img)return;
@@ -520,9 +657,10 @@ function applyAutoFace(){
   var sz=exportSize(),aspect=sz[0]?sz[0]/sz[1]:413/531;
   var r=autoFaceCrop(mask,img.naturalWidth,img.naturalHeight,aspect);
   if(!r){setStatus('No face found — use crop sliders.');log('auto face: none found');return}
-  setCrop(r.cx,r.cy,r.zoom,true);render();
-  setStatus('Face centred'+(r.face.neckFound?'':' (estimate)')+' — adjust crop sliders if needed.');
-  log('auto face cx='+r.cx.toFixed(3)+' cy='+r.cy.toFixed(3)+' zoom='+r.zoom.toFixed(2)+' neck='+r.face.neckFound);
+  lastFace=r.face;
+  setCrop(r.cx,r.cy,r.zoom,true,0);render();
+  setStatus('Face centred — head '+Math.round(r.headPct)+'% of frame'+(r.face.neckFound?'':' (estimate)')+'. Check guides, adjust sliders if needed.');
+  log('auto face cx='+r.cx.toFixed(3)+' cy='+r.cy.toFixed(3)+' zoom='+r.zoom.toFixed(2)+' headPct='+r.headPct.toFixed(0)+' crown='+r.face.crown.toFixed(3)+' chin='+r.face.chin.toFixed(3)+' neck='+r.face.neckFound);
 }
 
 /* ---------- AI cutout (u2netp via ONNX Runtime Web, WASM) ---------- */
@@ -635,7 +773,7 @@ function removeBg(){
     pushUndo();
     var m=mask.getContext('2d');m.clearRect(0,0,mask.width,mask.height);m.drawImage(full,0,0);
     maskVersion++;hasCut=true;showBefore=false;render();
-    setStatus('Background removed ('+MODELS[model].short+'). Fix edges with edge softness (feather) / eraser if needed.');toast('success','Background removed','Fix edges with edge softness (feather) / eraser if needed.');log('remove background DONE model='+model);applyAutoFaceIfPassport();
+    setStatus('Background removed ('+MODELS[model].short+'). Fix edges with edge softness (feather) / eraser if needed.');toast('success','Background removed','Fix edges with edge softness (feather) / eraser if needed.');log('remove background DONE model='+model);lastFace=detectFace(mask);applyAutoFaceIfPassport();render();
   }).catch(function(e){
     log('AI FAILED: '+(e&&e.message||e));setStatus('AI failed: '+e.message+' — click Run Check below, then Copy Log. Reopen via Start Design Lab.bat.');toast('error','Remove failed',e.message+' — Run Check in Log, then Copy Log.');
   }).then(function(){$('progress').hidden=true;$('removeBtn').disabled=false;setBusy(false)});
@@ -709,13 +847,21 @@ function exportCanvasFor(srcImg,srcMask,st,W,H){
   var sized=!!(st.size&&st.size[0]);
   if(sized){
     /* crop rectangle (face/manual) fills the print frame exactly */
-    var cr=st.crop||{cx:0.5,cy:0.5,zoom:1};
+    var cr=st.crop||{cx:0.5,cy:0.5,zoom:1};var af=null;
     if(cr.auto&&st.autoFaceMask){
-      var af=autoFaceCrop(st.autoFaceMask,srcImg.naturalWidth,srcImg.naturalHeight,W/H);
+      af=autoFaceCrop(st.autoFaceMask,srcImg.naturalWidth,srcImg.naturalHeight,W/H);
       if(af)cr=af;
     }
     var rect=cropRect(srcImg.naturalWidth,srcImg.naturalHeight,W/H,cr);
-    c.drawImage(cutoutCanvas(W,H,srcImg,srcMask,st,rect),0,0);
+    if(af)st._passport={headPct:af.headPct,face:af.face};
+    var angle=(cr.angle||0)*Math.PI/180;
+    if(!angle){c.drawImage(cutoutCanvas(W,H,srcImg,srcMask,st,rect),0,0);return out}
+    /* straighten: render an expanded crop, rotate about frame centre */
+    var k=1.3,ew=Math.round(W*k),eh=Math.round(H*k);
+    var er={x:rect.x+rect.w/2-rect.w*k/2,y:rect.y+rect.h/2-rect.h*k/2,w:rect.w*k,h:rect.h*k};
+    var big=cutoutCanvas(ew,eh,srcImg,srcMask,st,er);
+    c.save();c.translate(W/2,H/2);c.rotate(angle);
+    c.drawImage(big,-ew/2,-eh/2,ew,eh);c.restore();
     return out;
   }
   var scale=Math.max(W/srcImg.naturalWidth,H/srcImg.naturalHeight);
@@ -793,7 +939,15 @@ function buildSheetCanvas(photo,count,paper,pw,ph){
   sheet._layout=lay;
   return sheet;
 }
-function makeSheet(){
+var sheetRefreshTimer=null;
+function scheduleSheetRefresh(){
+  if(sheetRefreshTimer)clearTimeout(sheetRefreshTimer);
+  sheetRefreshTimer=setTimeout(function(){
+    sheetRefreshTimer=null;
+    if(img&&hasCut&&sheetCanvas)makeSheet(true);
+  },250);
+}
+function makeSheet(quiet){
   if(!img)return;
   var st=currentSettings();
   var pw=413,ph=531; /* passport 35x45mm default */
@@ -814,7 +968,7 @@ function makeSheet(){
   $('saveSheetBtn').disabled=false;
   var info=count+'-up on '+(paper==='a4'?'A4':'4×6 in')+' · sheet '+sheet.width+'×'+sheet.height+'px @300 DPI · each '+pw+'×'+ph+'px · '+lay.cols+'×'+lay.rows+' grid';
   $('sheetInfo').textContent=info+'. Print at 100% / Actual size, cut on guides.';
-  setStatus('Passport sheet ready — Save Sheet to download.');
+  if(!quiet)setStatus('Passport sheet ready — preview is the exact print. Save Sheet to download.');
   log('sheet made '+info);
 }
 function saveSheet(){
@@ -1216,7 +1370,8 @@ function processBatchItem(it,st,index){
       return Promise.all(jobs).then(function(){
         it.status='done';it.error='';it.seconds=(Date.now()-t0)/1000;
         var _avgSec=Math.min(it.seconds,10);batchAvgSec=batchAvgSec?batchAvgSec*0.6+_avgSec*0.4:_avgSec; /* cap: first photo includes model load */
-        log('batch done '+it.name+' -> '+out.width+'x'+out.height+' '+it.outName+' in '+it.seconds.toFixed(1)+'s');
+        log('batch done '+it.name+' -> '+out.width+'x'+out.height+' '+it.outName+' in '+it.seconds.toFixed(1)+'s'+
+          (itemSt._passport?' headPct='+Math.round(itemSt._passport.headPct):''));
         releaseImage(im);
       });
     }).catch(function(e){releaseImage(im);throw e});
@@ -1310,7 +1465,7 @@ function runBatch(only,confirmed){
   if(warn){log('batch large confirm shown count='+queue.length);
     confirmModal('Large batch — continue?',warn,'Start anyway',function(){runBatch(only,true)});return}
   var st=currentSettings();
-  if(st.size[0]&&(st.size[0]===413||st.size[0]===600))st.crop={cx:0.5,cy:0.5,zoom:1,auto:true};
+  if(st.size[0]&&(st.size[0]===413||st.size[0]===600))st.crop={cx:0.5,cy:0.5,zoom:1,angle:0,auto:true};
   batchRunning=true;batchPaused=false;batchCancel=false;setBusy(true);
   batchQueueRef=queue;batchStartedAt=Date.now();batchMinimised=false;batchStage='Removing background';
   var _r=recipeByKey($('batchRecipeSel').value);batchRecipeLabel=_r?_r.label:'Current settings';
@@ -1915,8 +2070,8 @@ var HELP_TOPICS=[
  tips:['Make small moves — 5 to 10 points at a time — and watch the face, not the background.','Skin smooth too high makes faces look plastic. Keep it gentle.','Touch-up settings are part of a Batch recipe, so a whole class set can get the same light fix.'],
  mistake:'Pushing brightness until the face washes out white. If detail disappears, you have gone too far.'},
 {id:'print',label:'Print',title:'Print Size, passport crop and sheet',key:'Ctrl+S',
- what:'Print Size sets the exact saved size at 300 DPI: Passport 35x45 mm (413x531 px), Passport 2x2 in (600x600), Enlargement 5x7, 8x10 or 12x16 in, Original size, or a Custom size in inches. The Sheet panel puts 4, 6 or 8 passport copies on 4x6 in or A4 paper with cut guides.',
- steps:['Pick the size in Print Size. For passport sizes the gold crop box appears on the photo — that box is exactly what will be saved.','After Remove Background, Auto Face Centre centres the head in the box. Adjust Crop left/right, up/down and zoom sliders if needed; Centre Crop resets.','Save Photo (Ctrl+S) saves one photo at 300 DPI as PNG or JPG.','For copies: open Sheet, choose 4/6/8-up and paper, click Make Passport Sheet, check the preview, then Save Sheet.'],
+ what:'Passport Studio sets the exact saved size at 300 DPI: Passport 35x45 mm (413x531 px), Passport 2x2 in (600x600), Enlargement 5x7, 8x10 or 12x16 in, Original size, or a Custom size in inches. The Sheet panel puts 4, 6 or 8 passport copies on 4x6 in or A4 paper with cut guides.',
+ steps:['Open Passport Studio and pick a size preset: 35x45 mm (NG/UK/EU), 2x2 in (US visa) or Custom. Pick White, Blue or Grey background.','After Remove Background, Auto centre face frames the head at 60-75% of the frame height — crown, eye line and chin guides show on the photo, and the Compliance check lists head %, eye line, crown space and shoulders. The small preview is the exact saved passport.','Adjust Zoom, Move left/right, Move up/down or Straighten if needed; Reset returns to auto centre.','Save Photo (Ctrl+S) saves one passport at 300 DPI as PNG or JPG.','For copies: open Sheet, choose 4/6/8-up and paper — the preview is the exact print. Save Sheet downloads it. Batch passport uses the same auto centre per photo.'],
  tips:['Print the sheet at 100% / Actual size in the printer dialog, never Fit to page, or passport photos come out the wrong size.','Transparent background on a sheet becomes white automatically.','If the size warning appears, the original photo is small for that enlargement — it may print soft. Ask for a bigger original if quality matters.'],
  mistake:'Printing with Fit to page. The sheet shrinks and every passport photo is undersized.'},
 {id:'batch',label:'Batch',title:'Batch — many photos at once',key:'',
@@ -2149,7 +2304,10 @@ function init(){
   $('removeBtn').onclick=removeBg;
   $('beforeBtn').onclick=function(){showBefore=!showBefore;render()};
   $('saveBtn').onclick=save;
-  $('sheetBtn').onclick=makeSheet;
+  $('sheetBtn').onclick=function(){makeSheet()};
+  ['sheetCount','sheetPaper'].forEach(function(id){
+    $(id).addEventListener('change',function(){if(img&&hasCut)makeSheet(true)});
+  });
   $('saveSheetBtn').onclick=saveSheet;
   $('batchOpenBtn').onclick=function(){$('batchInput').click()};
   $('batchInput').onchange=function(){addBatchFiles(this.files);this.value=''};
@@ -2222,11 +2380,29 @@ function init(){
     }).catch(function(e){log('background image FAILED '+(e&&e.message||e));setStatus('Could not open that background image.');toast('error','Background image failed','Try another image.')});
   };
   $('autoFaceBtn').onclick=applyAutoFace;
-  $('cropResetBtn').onclick=function(){setCrop(0.5,0.5,1,false);render();log('crop reset centre')};
-  [['cropX','cx'],['cropY','cy'],['cropZoom','zoom']].forEach(function(pair){
+  $('cropResetBtn').onclick=function(){
+    if(hasCut&&isPassportSize()){applyAutoFace();log('crop reset auto face')}
+    else{setCrop(0.5,0.5,1,false,0);render();log('crop reset centre')}
+  };
+  document.querySelectorAll('[data-pp-size]').forEach(function(b){
+    b.onclick=function(){
+      $('sizeSel').value=b.getAttribute('data-pp-size');
+      $('sizeSel').onchange();
+      log('passport size preset '+b.getAttribute('data-pp-size'));
+    };
+  });
+  document.querySelectorAll('[data-pp-bg]').forEach(function(b){
+    b.onclick=function(){
+      var v=b.getAttribute('data-pp-bg');
+      var chip=$('bgRow').querySelector('[data-bg="'+v+'"]');
+      if(chip)chip.click();else{bg=v;render()}
+      log('passport bg '+v);
+    };
+  });
+  [['cropX','cx'],['cropY','cy'],['cropZoom','zoom'],['cropAngle','angle']].forEach(function(pair){
     $(pair[0]).oninput=function(){
       var n=$(pair[0]+'Val');if(document.activeElement!==n)n.value=this.value;
-      crop[pair[1]]=+this.value/100;crop.auto=false;render();
+      crop[pair[1]]=pair[1]==='angle'?+this.value:+this.value/100;crop.auto=false;render();scheduleSheetRefresh();
     };
     $(pair[0]).onchange=function(){log('crop '+pair[1]+'='+crop[pair[1]].toFixed(2))};
   });
@@ -2326,7 +2502,7 @@ function setMode(m){
   if(m==='beginner'&&cur&&cur.getAttribute('data-panel')==='touchup')showPanel('fix');
 }
 var currentPanel='fix';
-var PANEL_TITLES={background:'Background',fix:'Fix Edges',touchup:'Touch-up',size:'Print Size',sheet:'Passport Sheet',batch:'Batch Mode'};
+var PANEL_TITLES={background:'Background',fix:'Fix Edges',touchup:'Touch-up',size:'Passport Studio',sheet:'Passport Sheet',batch:'Batch Mode'};
 function showPanel(name){
   if(document.body.classList.contains('beginner')&&name==='touchup')name='fix';
   Array.prototype.forEach.call(document.querySelectorAll('#adjustBar .adj'),function(b){
@@ -2347,6 +2523,7 @@ function showPanel(name){
   var bw=name==='batch';
   $('batchWorkspace').hidden=!bw;$('drop').hidden=bw;$('stageBar').hidden=bw;
   if(bw)batchRender();
+  if(name==='sheet'&&img&&hasCut)makeSheet(true);
   syncCursor();
   log('panel '+name);
 }
