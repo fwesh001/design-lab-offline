@@ -1,4 +1,4 @@
-Design Lab v2.18 — by ZCODE Studio
+Design Lab v2.19 — by ZCODE Studio
 Offline background removal + passport/enlargement finishing for Windows 7.
 
 START (shop PC)
@@ -33,7 +33,7 @@ USE
   eye line / chin guides and the Compliance check, adjust Zoom /
   Move / Straighten if needed. Sheet preview is the exact print. Click an adjustment tool on the
   top bar (Background / Fix Edges / Polish / Crop & Print / Sheet /
-  Batch) to open it in the right column. Slider numbers can be typed
+  Automate (was Batch)) to open it in the right column. Slider numbers can be typed
   directly into the small box beside each slider.
 - Open Photo (or drag a photo in) -> Remove Background (key R).
   Keys: E Eraser, B Restore, H Pan, Z Zoom tool (click photo to zoom in, Alt/right-click out), Ctrl+S Save, Ctrl+Z Undo. Custom cursors (gold pointer, brush ring) can be turned off in Settings > Appearance.

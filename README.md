@@ -17,14 +17,14 @@ Offline background removal + passport/enlargement photo finishing for
   Full U2Net/ISNet/BiRefNet-1024 rejected: size + WASM OOM/slow.
 - Background: transparent / white / blue / red / custom colour / image.
 - Passport Studio crop (guides, compliance check, straighten;
-  batch auto-centres per photo), zoom/pan canvas (buttons, wheel, drag).
+  Automate auto-centres per photo), zoom/pan canvas (buttons, wheel, drag).
 - CS6-style fixes: feather, eraser + restore brush, undo/redo.
 - Passport Studio (v2.16): auto-centre targets head 60–75% of
   frame (64% default, crown 8%, chin/shoulders in — fixes
   over-zoom chin-cut sheets); crown/eye/chin guides + HEAD %
   overlay, compliance checklist, exact passport preview,
   Zoom/Move/Straighten, size presets + bg swatches, exact sheet
-  preview auto-refresh; batch passport same auto-centre (head%
+  preview auto-refresh; Automate passport same auto-centre (head%
   logged per photo).
 - People+ + Beta (v2.15): flip-TTA cleaner Win 7 model, Beta
   BiRefNet-384 int8 optional pack + isolated ORT 1.26 runner.
@@ -78,20 +78,26 @@ Offline background removal + passport/enlargement photo finishing for
 - Custom components (v1.9): dropdowns, toasts, confirm modal,
   styled sliders/toggles/tooltips.
 - Dynamic action dock (v1.8): Editor=Remove/Save,
-  Sheet=Make/Save Sheet, Batch=Start/Pause/Cancel/Retry/ZIP.
+  Sheet=Make/Save Sheet, Automate=Run/Pause/Cancel/Retry/ZIP.
 - Editor UI: CS6-style top adjustment bar (Background / Fix Edges /
-  Polish / Crop & Print / Sheet / Batch), one panel at a time in the
+  Polish / Crop & Print / Sheet / Automate), one panel at a time in the
   right column, steps bar bottom, left tools rail, Passport
   White/Blue + Enlargement presets, Beginner/Pro, Save pinned
   bottom (fits 1024x768), shortcuts R/E/B/H/Z, Ctrl+S, Ctrl+Z,
   type-in slider values.
-- Batch workflow (v1.7): queue table with thumbnails/status and
-  Preview/Edit/Redo/Retry/Remove per photo, per-photo feather override,
-  recipe presets (Passport White/Blue, Enlargement) + save your own
-  recipes, before/after review grid with Flag + Redo flagged, filename
-  pattern ({name} {n} {size}), optional passport sheet per person and
-  transparent PNG copy, Pause/Resume, Retry failed, ETA, one ZIP.
-  Thumbnails are small and full images load one at a time for old PCs.
+- Automate (v2.19, replaces Batch): CS6 Automate → Batch style
+  checkbox actions — Remove / Background / Polish / Crop / Sheet /
+  Save, fields expand under each tick, presets (Passport Blue/White,
+  5x7 Polish, PC Quick, 8x10 Frame) + save your own actions
+  (dl_actions_v1; old dl_recipes migrated, kept as backup), run
+  summary, pre-flight validation/warnings, settings locked while
+  running, queue with Preview/Edit/Redo/Retry/Remove + per-photo
+  feather, auto CHECK flags (empty/full cut, soft print, passport
+  head), flagged-first review, Pause/Resume/Cancel, retry failed
+  (same snapshot), redo flagged (current settings, keeps old output
+  on failure), filename pattern ({name} {n} {size} {action}),
+  ZIP with read-me (flagged excluded unless included) or each-file.
+  One photo at a time, thumbs small — old-PC safe.
 - Polish (v2.18): Auto Enhance (sliders move visibly), Exposure /
   Shadows / Highlights / Contrast / Warm-Cool / Colour (CS6 Levels /
   Shadows-Highlights / Color Balance / Vibrance), Portraiture-style
@@ -99,12 +105,12 @@ Offline background removal + passport/enlargement photo finishing for
   speckle, print-aware Sharpness (Unsharp Mask), Vignette, B&W/Sepia,
   draggable Before/After split. Beginner = Auto + Exposure + Skin.
   Preview capped (1400x1600) for Win7 2GB; full quality on Save;
-  batch recipes carry Polish (old Touch-up recipes still load).
+  Automate actions carry Polish.
 - Crop Studio (v2.17): PC 4×6 postcard, 5×7, 8×10, 10×12, 12×16,
   A6/A5/A4, wallet, passport, custom — draggable gold frame with
   thirds + safe margin (head + headwear inside), Portrait/Landscape,
   Fill/Fit (cut nobody), straighten, DPI badge, exact preview,
-  5×7/8×10/PC presets, batch crop recipes auto-centred per photo.
+  5×7/8×10/PC presets, Automate crop auto-centred per photo.
 - Print sizes at 300 DPI: passport 35×45 mm & 2×2 in, enlargement
   5×7 / 8×10 / 12×16 in + custom.
 - Per-desktop activation code with expiry (deterrent — this is open

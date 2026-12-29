@@ -119,9 +119,17 @@ try {
       'polish auto enhance + split: ' + JSON.stringify(s));
 
     // Panels + Help search.
-    await page.click('#adjustBar [data-panel="batch"]');
+    await page.click('#adjustBar [data-panel="automate"]');
     await sleep(400);
-    assert(await page.evaluate(() => !document.getElementById('batchWorkspace').hidden), 'batch panel opens');
+    s = await page.evaluate(() => ({
+      ws: !document.getElementById('batchWorkspace').hidden,
+      steps: document.querySelectorAll('.auto-step').length,
+      summary: document.getElementById('autoSummary')?.textContent || '',
+      noBatchTab: !document.querySelector('[data-panel="batch"]'),
+      noRecipe: !document.getElementById('batchRecipeSel'),
+    }));
+    assert(s.ws && s.steps === 6 && /Remove/.test(s.summary) && s.noBatchTab && s.noRecipe,
+      'automate panel, 6 checkbox steps, no Batch/recipe UI: ' + JSON.stringify(s));
     await page.click('#railSettings');
     await sleep(400);
     await page.evaluate(() => [...document.querySelectorAll('button')]
@@ -134,19 +142,23 @@ try {
     await page.keyboard.press('Escape');
     await sleep(300);
 
-    // Batch: queue 2 copies, run, ZIP ready.
-    await page.click('#adjustBar [data-panel="batch"]');
+    // Automate: queue 2 copies, run ticked steps, ZIP ready.
+    await page.click('#adjustBar [data-panel="automate"]');
     await sleep(300);
     await (await page.$('#batchInput')).uploadFile(sample, path.join(root, 'help', 'batch.jpg'));
     await sleep(800);
     await page.click('#batchStartBtn');
+    await sleep(600);
+    // pre-flight warnings (small photos for 5x7) -> Start anyway
+    await page.evaluate(() => { const b = document.getElementById('modalConfirm');
+      if (b && !document.getElementById('modalBackdrop').hidden) b.click(); });
     await page.waitForFunction(
-      () => !document.getElementById('batchZipBtn').disabled, { timeout: 180000 }).catch(() => {});
+      () => /finished/.test(document.getElementById('batchStatus')?.textContent || ''), { timeout: 180000 }).catch(() => {});
     s = await page.evaluate(() => ({
       zip: document.getElementById('batchZipBtn')?.textContent || '',
       status: document.getElementById('batchStatus')?.textContent || '',
     }));
-    assert(/\(2\)/.test(s.zip), 'batch done, ZIP ready: ' + s.zip + ' / ' + s.status);
+    assert(/\(2\)/.test(s.zip), 'automate done, ZIP ready: ' + s.zip + ' / ' + s.status);
   }
 
   await page.setViewport({ width: 1024, height: 768 });
