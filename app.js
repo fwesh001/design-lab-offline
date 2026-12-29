@@ -627,10 +627,11 @@ function drawCover(c,im,w,h){
 /* Crop rectangle in source-photo coordinates for target aspect */
 function cropRect(srcW,srcH,aspect,cr){
   cr=cr||crop;
-  var baseW=Math.min(srcW,srcH*aspect),w=baseW/Math.max(0.2,cr.zoom),h=w/aspect;
-  if(h>srcH){h=srcH/Math.max(0.2,cr.zoom);w=h*aspect}
-  var x=Math.min(Math.max(cr.cx*srcW-w/2,0),srcW-w);
-  var y=Math.min(Math.max(cr.cy*srcH-h/2,0),srcH-h);
+  var zoom=Math.max(1,cr.zoom||1); /* zoom<1 would need pixels outside the photo */
+  var baseW=Math.min(srcW,srcH*aspect),w=baseW/zoom,h=w/aspect;
+  if(h>srcH){h=srcH/zoom;w=h*aspect}
+  var x=Math.min(Math.max(cr.cx*srcW-w/2,0),Math.max(0,srcW-w));
+  var y=Math.min(Math.max(cr.cy*srcH-h/2,0),Math.max(0,srcH-h));
   return {x:x,y:y,w:w,h:h};
 }
 function isPassportSize(sz){sz=sz||exportSize();return (sz[0]===413&&sz[1]===531)||(sz[0]===600&&sz[1]===600)}
@@ -785,7 +786,7 @@ function updatePassportCheck(m){
   },120);
 }
 function setCrop(cx,cy,zoom,auto,angle){
-  crop={cx:Math.min(1,Math.max(0,cx)),cy:Math.min(1,Math.max(0,cy)),zoom:Math.min(3,Math.max(0.5,zoom)),
+  crop={cx:Math.min(1,Math.max(0,cx)),cy:Math.min(1,Math.max(0,cy)),zoom:Math.min(3,Math.max(1,zoom)),
     angle:Math.min(15,Math.max(-15,angle===undefined?(crop.angle||0):angle)),auto:!!auto};
   $('cropX').value=Math.round(crop.cx*100);$('cropXVal').value=Math.round(crop.cx*100);
   $('cropY').value=Math.round(crop.cy*100);$('cropYVal').value=Math.round(crop.cy*100);
@@ -859,7 +860,7 @@ function autoFaceCrop(srcMask,srcW,srcH,aspect){
   var topFrac=f.crown-0.08*cropHfrac;
   var cy=topFrac+cropHfrac/2;
   /* actual head % after zoom clamping, for logs/checklist */
-  var zoomClamped=Math.min(3,Math.max(0.5,zoom));
+  var zoomClamped=Math.min(3,Math.max(1,zoom));
   var actualCropH=baseHfrac/zoomClamped;
   return {cx:f.cx,cy:cy,zoom:zoomClamped,angle:0,face:f,
     headPct:f.headH/actualCropH*100};
@@ -871,7 +872,7 @@ function autoSubjectCrop(srcMask,srcW,srcH,aspect){
   if(!f)return null;
   var cropHfrac=Math.min(1,Math.max(f.subjH/0.88,0.35));
   var baseHfrac=Math.min(1,(srcW/srcH)/aspect);
-  var zoom=Math.min(3,Math.max(0.5,baseHfrac/Math.max(0.05,cropHfrac)));
+  var zoom=Math.min(3,Math.max(1,baseHfrac/Math.max(0.05,cropHfrac)));
   return {cx:f.cx,cy:(f.subjTop+f.subjBottom)/2,zoom:zoom,angle:0,face:f,headPct:0};
 }
 function applyAutoSubject(){
