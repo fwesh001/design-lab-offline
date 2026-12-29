@@ -713,3 +713,20 @@ html[data-theme="light"] .crop-dpi.red{background:#fdecea}
 body.beginner .beginner-note{display:block}
 body.beginner .beginner-hide{display:none!important}
 html[data-theme="light"] .polish-slider .pol-label small{color:#5c7164}
+/* Automate v2.19 checkbox actions */
+.auto-presets{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.auto-presets button{padding:7px 10px;border-radius:99px}
+.auto-presets button.sel{background:var(--accent);color:#1c1403;font-weight:700}
+.auto-step{border:1px solid var(--border,#33463a);border-radius:12px;padding:10px;margin:9px 0}
+.auto-step.off{opacity:.55}.auto-step.off .auto-fields{display:none}
+.auto-step:not(.off) .auto-hint{display:none}
+.auto-step.err{border-color:#e5534b;box-shadow:0 0 0 2px rgba(229,83,75,.35)}
+.auto-head{display:flex;gap:8px;align-items:center;cursor:pointer}
+.auto-head input{width:20px;height:20px;accent-color:var(--accent)}
+.auto-head small{opacity:.75}
+.auto-fields{margin:9px 0 2px 28px;display:flex;flex-direction:column;gap:7px}
+.auto-hint{margin:5px 0 0 28px;font-size:.85em;opacity:.8}
+.auto-summary{background:rgba(245,185,33,.12);border:1px solid rgba(245,185,33,.45);border-radius:10px;padding:9px;font-size:.92em}
+.auto-swatches button.sel{background:var(--accent);color:#1c1403;font-weight:700}
+#autoSteps{border:0;padding:0;margin:0;min-width:0}
+#autoSteps:disabled{opacity:.65}

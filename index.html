@@ -16,7 +16,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=2.18">
+<link rel="stylesheet" href="style.css?v=2.19">
 </head><body>
 <header>
   <img class="logo" src="logo.svg" alt="Design Lab logo" width="38" height="38">
@@ -59,7 +59,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
   <button class="adj" data-panel="size" title="Passport Studio · guides, size, crop"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg><span>Passport Studio<small>guides · size · crop</small></span></button>
   <button class="adj" data-panel="crop" title="Crop &amp; Print · PC, 5×7, 8×10"><svg viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/></svg><span>Crop &amp; Print<small>PC · 5×7 · 8×10</small></span></button>
   <button class="adj" data-panel="sheet" title="Sheet · 4 / 6 / 8-up"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span>Sheet<small>4 / 6 / 8-up</small></span></button>
-  <button class="adj" data-panel="batch" title="Batch · many photos, download all as one ZIP file"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg><span>Batch<small>many photos · one file</small></span></button>
+  <button class="adj" data-panel="automate" title="Automate · tick steps, repeat on many photos (like CS6 Automate Batch)"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg><span>Automate<small>tick steps · many photos</small></span></button>
 </nav>
 
 <main id="app" hidden>
@@ -72,7 +72,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
     <button class="tool" id="railZoom" title="Zoom in (Z)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5M11 8.5v5M8.5 11h5"/></svg><span>Zoom</span><kbd>Z</kbd></button>
     <button class="tool" id="railUndo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M8 6 4 10l4 4"/><path d="M4 10h9a6 6 0 0 1 0 12h-3"/></svg><span>Undo</span><kbd>Ctrl+Z</kbd></button>
     <div class="spacer"></div>
-    <button class="tool" id="railBatch" title="Batch mode"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span>Batch</span></button>
+    <button class="tool" id="railBatch" title="Automate (was Batch)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span>Automate</span></button>
     <button class="tool" id="railSettings" title="Settings (Ctrl+,)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg><span>Settings</span></button>
     <button class="tool" id="railLog" title="Show / hide log"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg><span>Log</span></button>
   </div>
@@ -87,15 +87,15 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
       </div>
       <canvas id="view" hidden></canvas>
     </div>
-    <section id="batchWorkspace" hidden aria-label="Batch workspace">
+    <section id="batchWorkspace" hidden aria-label="Automate workspace">
       <div class="bw-card">
-        <h2>Batch queue <span id="batchQueueInfo">No photos yet — open batch photos on the right.</span></h2>
+        <h2>Automate queue <span id="batchQueueInfo">No photos yet — add photos on the right.</span></h2>
         <p id="batchWarn" class="warn-box" hidden></p>
         <div class="bw-tablewrap"><table class="bw-table">
-          <thead><tr><th></th><th>Photo</th><th>Saved settings</th><th>Edge*</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead><tr><th></th><th>Photo</th><th>Action</th><th>Edge*</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody id="batchQueueBody"></tbody>
         </table></div>
-        <p class="small">* Edge softness (feather) for that photo only — leave blank to use the saved settings. Click a thumbnail or review card to compare before/after. Edit opens the photo in the editor.</p>
+        <p class="small">* Edge softness (feather) for that photo only — leave blank to use the action. Click a thumbnail or review card to compare before/after. Edit opens the photo in the editor.</p>
       </div>
       <div class="bw-card">
         <h2>Review <span>before / after — flag bad edges, then redo only flagged</span>
@@ -107,7 +107,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
       <button id="beforeBtn" disabled>Before / After</button>
       <button id="undoBtn" disabled>Undo</button>
       <button id="redoBtn" disabled>Redo</button>
-      <button id="batchEditBackBtn" class="primary" hidden>Save edit back to batch</button>
+      <button id="batchEditBackBtn" class="primary" hidden>Save edit back to Automate</button>
       <span class="zoomctl">
         <button id="zoomOutBtn" title="Zoom out">−</button>
         <button id="zoomFitBtn">Fit</button>
@@ -234,7 +234,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
             <button class="chip" data-polish-mode="sepia">Sepia</button>
             <button class="chip sel" data-polish-mode="colour">Colour ✓</button>
           </div>
-          <p class="small">Caps stop plastic skin and sharpen halos. Preview is capped for Win7 2GB; full quality is applied on Save. Batch recipes carry Polish settings.</p>
+          <p class="small">Caps stop plastic skin and sharpen halos. Preview is capped for Win7 2GB; full quality is applied on Save. Automate actions carry Polish settings.</p>
         </div>
       </section>
 
@@ -297,7 +297,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
           <label class="slider">Move ↔ <input type="range" id="cropX" min="0" max="100" value="50"><input type="number" class="num" id="cropXVal" value="50" min="0" max="100" step="1" aria-label="Crop left-right value"></label>
           <label class="slider">Move ↕ <input type="range" id="cropY" min="0" max="100" value="50"><input type="number" class="num" id="cropYVal" value="50" min="0" max="100" step="1" aria-label="Crop up-down value"></label>
           <label class="slider">Straighten <input type="range" id="cropAngle" min="-15" max="15" value="0" step="0.5"><input type="number" class="num" id="cropAngleVal" value="0" min="-15" max="15" step="0.5" aria-label="Straighten degrees value"></label>
-          <p class="small">Gold frame on the photo = what will be saved. Auto centre targets head 60–75% of frame height with space above head + headwear and shoulders visible. Batch passport uses the same auto centre per photo.</p>
+          <p class="small">Gold frame on the photo = what will be saved. Auto centre targets head 60–75% of frame height with space above head + headwear and shoulders visible. Automate passport uses the same auto centre per photo.</p>
         </div>
       </section>
 
@@ -352,7 +352,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
           <div id="cropDpi" class="crop-dpi"><span class="dot"></span><div><b>Open a photo</b><small>DPI check appears here</small></div></div>
           <div class="crop-prevwrap">
             <canvas id="cropPreview" width="124" height="174" aria-label="Exact crop preview"></canvas>
-            <p class="small">Preview = exact saved file (crop, straighten, background). <b>Amber/red badge</b> warns before printing a small WhatsApp photo big &amp; soft. Batch uses this crop recipe, auto-centred per photo.</p>
+            <p class="small">Preview = exact saved file (crop, straighten, background). <b>Amber/red badge</b> warns before printing a small WhatsApp photo big &amp; soft. Automate uses this crop step, auto-centred per photo.</p>
           </div>
         </div>
       </section>
@@ -374,43 +374,94 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
         </div>
       </section>
 
-      <section class="card" id="batchCard" data-panel="batch">
-        <h3 class="card-head" data-collapse>Batch Mode <span class="chev">▾</span></h3>
+      <section class="card" id="batchCard" data-panel="automate">
+        <h3 class="card-head" data-collapse>Automate <span class="chev">▾</span></h3>
         <div class="card-body">
-          <div class="row">
-            <button id="batchOpenBtn" class="primary">Open Batch Photos</button>
-            <input type="file" id="batchInput" accept="image/*" multiple hidden>
+          <p class="small">Like CS6 <b>Automate → Batch</b>: tick the jobs, set fields under each, run on all photos. <b>Batch is now Automate</b> — saved settings came with you.</p>
+          <div class="row"><button id="batchOpenBtn" class="primary">+ Add photos</button>
+            <input type="file" id="batchInput" accept="image/jpeg,image/png,image/webp" multiple hidden></div>
+          <div id="autoPresets" class="auto-presets" role="group" aria-label="Action presets"></div>
+          <div class="row"><button id="autoFromEditorBtn" title="Fill the ticked steps from the single-photo editor">Use my current editor settings</button></div>
+          <fieldset id="autoSteps">
+          <div class="auto-step" data-step="remove">
+            <label class="auto-head"><input type="checkbox" id="aRemoveOn" checked> <b>1 · Remove background</b><small>cut the person out</small></label>
+            <div class="auto-fields">
+              <label class="bw-label">Model <select id="aModel">
+                <option value="people">People (fast, Win7)</option><option value="peopleplus">People+ (cleaner, 2× slower)</option>
+                <option value="objects">Objects</option><option value="beta" class="beginner-hide">Beta (47 MB pack)</option><option value="pro" class="beginner-hide">Pro (94 MB, 8 GB)</option></select></label>
+              <label class="bw-label">Feather (edge softness) <input type="number" id="aFeather" value="-2" min="-10" max="12"></label>
+            </div><p class="auto-hint">Tick to cut out each photo.</p>
           </div>
-          <label class="bw-label">Saved settings (recipe)
-            <select id="batchRecipeSel">
-              <option value="current">Current settings</option>
-              <option value="passport-white">Passport White</option>
-              <option value="passport-blue">Passport Blue</option>
-              <option value="print-pc">PC Print 4×6</option>
-              <option value="print-5x7">5×7 Print</option>
-              <option value="print-8x10">8×10 Print</option>
-              <option value="enlargement">Enlargement 5×7</option>
-            </select></label>
-          <p id="batchRecipeInfo" class="small"></p>
-          <div class="row">
-            <button id="batchApplyRecipeBtn">Apply saved settings to all</button>
+          <div class="auto-step" data-step="background">
+            <label class="auto-head"><input type="checkbox" id="aBgOn" checked> <b>2 · Background</b><small>what goes behind them</small></label>
+            <div class="auto-fields">
+              <div class="row auto-swatches" id="aBgRow">
+                <button data-abg="#ffffff" class="sel">White</button><button data-abg="#2f6fd0">Blue</button>
+                <button data-abg="#9aa0a6">Grey</button><button data-abg="transparent">Transparent</button>
+                <label class="auto-custom">Custom <input type="color" id="aBgCustom" value="#ffffff"></label>
+                <button id="aBgImageBtn">Image…</button><input type="file" id="aBgImageInput" accept="image/*" hidden>
+              </div><p class="small" id="aBgNote"></p>
+            </div><p class="auto-hint">Tick to set white / blue / image behind.</p>
           </div>
-          <div class="row" style="margin-top:7px">
-            <input type="text" id="batchRecipeName" placeholder="Name for these settings" aria-label="Name for these saved settings">
-            <button id="batchSaveRecipeBtn">Save settings</button>
+          <div class="auto-step" data-step="polish">
+            <label class="auto-head"><input type="checkbox" id="aPolishOn" checked> <b>3 · Polish</b><small>light · skin · noise</small></label>
+            <div class="auto-fields">
+              <div class="row"><button id="aPolishAuto" class="sel">✨ Auto per photo</button><button id="aPolishManual">Manual sliders</button></div>
+              <label class="bw-label">Skin (Portraiture) <input type="number" id="aSkin" value="45" min="0" max="100"></label>
+              <label class="bw-label">Noise (Reduce Noise) <input type="number" id="aNoise" value="50" min="0" max="100"></label>
+              <div id="aPolishManualFields" class="beginner-hide" hidden>
+                <label class="bw-label">Exposure <input type="number" class="aPol" data-k="exposure" value="0" min="-100" max="100"></label>
+                <label class="bw-label">Shadows <input type="number" class="aPol" data-k="shadows" value="0" min="-100" max="100"></label>
+                <label class="bw-label">Highlights <input type="number" class="aPol" data-k="highlights" value="0" min="-100" max="100"></label>
+                <label class="bw-label">Contrast <input type="number" class="aPol" data-k="contrast" value="0" min="-100" max="100"></label>
+                <label class="bw-label">Warm ↔ Cool <input type="number" class="aPol" data-k="warmCool" value="0" min="-100" max="100"></label>
+                <label class="bw-label">Colour <input type="number" class="aPol" data-k="colour" value="0" min="-100" max="100"></label>
+                <label class="bw-label">Sharpness <input type="number" class="aPol" data-k="sharpness" value="0" min="0" max="100"></label>
+                <label class="bw-label">Vignette <input type="number" class="aPol" data-k="vignette" value="0" min="0" max="100"></label>
+                <label class="bw-label">Finish <select id="aPolishMode"><option value="colour">Colour</option><option value="bw">B&amp;W</option><option value="sepia">Sepia</option></select></label>
+              </div>
+            </div><p class="auto-hint">Tick to polish light, skin and noise.</p>
           </div>
-          <h4 class="bw-h">Output</h4>
-          <label class="bw-label">Filename pattern
-            <input type="text" id="batchNamePattern" value="{name}_passport"></label>
-          <p class="small">{name} photo name · {n} number · {size} print size</p>
-          <label class="bw-check"><input type="checkbox" id="batchSheetToggle"> Passport sheet per person</label>
-          <div class="row">
-            <select id="batchSheetCount" aria-label="Batch sheet photos"><option value="4">4-up</option><option value="6" selected>6-up</option><option value="8">8-up</option></select>
-            <select id="batchSheetPaper" aria-label="Batch sheet paper"><option value="4x6" selected>4×6 in</option><option value="a4">A4</option></select>
+          <div class="auto-step" data-step="crop">
+            <label class="auto-head"><input type="checkbox" id="aCropOn" checked> <b>4 · Crop &amp; print size</b><small>head + headwear inside</small></label>
+            <div class="auto-fields">
+              <label class="bw-label">Size <select id="aCropSize">
+                <option value="413x531">Passport 35×45</option><option value="1200x1800">PC 4×6 postcard</option>
+                <option value="1500x2100" selected>5×7 ★ most asked</option><option value="2400x3000">8×10 frame</option>
+                <option value="3000x3600" class="beginner-hide">10×12</option><option value="1240x1748" class="beginner-hide">A6</option>
+                <option value="2480x3508" class="beginner-hide">A4</option><option value="custom" class="beginner-hide">Custom inches…</option></select></label>
+              <div class="row" id="aCustomRow" hidden><input type="number" id="aCustomW" value="5" min="1" max="24" step="0.5" aria-label="Custom width inches"> ×
+                <input type="number" id="aCustomH" value="7" min="1" max="24" step="0.5" aria-label="Custom height inches"> in</div>
+              <div class="row"><select id="aOrient" aria-label="Orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select>
+                <select id="aFit" aria-label="Fill or fit"><option value="fill">Fill — crop edges</option><option value="fit">Fit — cut nobody</option></select></div>
+            </div><p class="auto-hint">Tick to crop to a print size.</p>
           </div>
-          <label class="bw-check"><input type="checkbox" id="batchTransparentToggle"> Also save transparent PNG</label>
-          <h4 class="bw-h">Progress</h4>
-          <p class="small">Progress shows <b>centre screen</b> while the batch runs — settings stay here. Minimise it to the corner to keep editing.</p>
+          <div class="auto-step" data-step="sheet">
+            <label class="auto-head"><input type="checkbox" id="aSheetOn"> <b>5 · Passport sheet</b><small>many copies, one paper</small></label>
+            <div class="auto-fields">
+              <div class="row"><select id="aSheetCount" aria-label="Sheet copies"><option value="4">4-up</option><option value="6">6-up</option><option value="8" selected>8-up</option></select>
+                <select id="aSheetPaper" aria-label="Sheet paper"><option value="4x6" selected>4×6 paper</option><option value="a4">A4 paper</option></select></div>
+              <label class="bw-check"><input type="checkbox" id="aSheetSingle" checked> Also save single photo</label>
+              <p class="small">Sheet is always on white paper. If crop is not passport size, a passport copy is made for the sheet.</p>
+            </div><p class="auto-hint">Tick for 4/6/8-up passport sheet.</p>
+          </div>
+          <div class="auto-step" data-step="save">
+            <label class="auto-head"><input type="checkbox" id="aSaveOn" checked disabled> <b>6 · Save</b><small>format · name · ZIP</small></label>
+            <div class="auto-fields">
+              <div class="row"><select id="aFmt" aria-label="Save format"><option value="jpg" selected>JPG</option><option value="png">PNG</option></select>
+                <select id="aSaveMode" aria-label="ZIP or each file"><option value="zip" selected>One ZIP</option><option value="each">Each file</option></select></div>
+              <label class="bw-label">Filename pattern <input type="text" id="batchNamePattern" value="{name}_5x7"></label>
+              <p class="small" id="aNameExample"></p>
+              <label class="bw-check"><input type="checkbox" id="aTransparent"> Also save transparent PNG</label>
+              <label class="bw-check"><input type="checkbox" id="aReadme" checked> Include read-me list in ZIP</label>
+            </div>
+          </div>
+          </fieldset>
+          <p id="autoSummary" class="auto-summary"></p>
+          <p id="autoError" class="warn-box" hidden></p>
+          <div class="row"><input type="text" id="autoActionName" placeholder="Name for my action" aria-label="Name for my action">
+            <button id="autoSaveActionBtn">Save as my action</button></div>
+          <p class="small">Progress shows <b>centre screen</b> while running — settings lock. Minimise to keep editing. One bad photo is flagged, the rest continue.</p>
           <p id="batchStatus" class="small"></p>
         </div>
       </section>
@@ -433,15 +484,15 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
         </div>
         <p class="small dock-note">Sheet actions · print at 100% / Actual size</p>
       </div>
-      <div class="dock-group" data-dock="batch">
-        <button id="batchStartBtn" class="primary big" disabled>Start Batch</button>
+      <div class="dock-group" data-dock="automate">
+        <button id="batchStartBtn" class="primary big" disabled>Run on photos</button>
         <div class="row dock-row">
           <button id="batchPauseBtn" disabled>Pause</button>
           <button id="batchCancelBtn" disabled>Cancel</button>
           <button id="batchRetryBtn" disabled title="Retry failed photos">Retry</button>
         </div>
         <button id="batchZipBtn" class="gold big" disabled>Download all (ZIP)</button>
-        <p class="small dock-note">Batch actions · review flagged, then download all as one ZIP file</p>
+        <p class="small dock-note">Automate · tick steps, review flagged, download ZIP</p>
       </div>
     </div>
   </aside>
@@ -475,13 +526,13 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
 </div>
 <div id="batchOverlay" class="batch-overlay" hidden>
   <div class="batch-card" role="dialog" aria-modal="false" aria-labelledby="batchOvTitle">
-    <div class="batch-callout">Batch progress</div>
+    <div class="batch-callout">Automate progress</div>
     <div class="batch-ov-head">
       <div class="batch-spin" id="batchOvSpin" aria-hidden="true"></div>
-      <div class="batch-ov-titles"><h2 id="batchOvTitle">Processing batch…</h2><p id="batchOvSub">Keep this PC on</p></div>
+      <div class="batch-ov-titles"><h2 id="batchOvTitle">Running action…</h2><p id="batchOvSub">Keep this PC on</p></div>
       <div class="batch-pct"><span id="batchOvPct">0%</span><small id="batchOvCount">0 of 0 finished</small></div>
     </div>
-    <div class="batch-ov-bar" role="progressbar" aria-label="Batch progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="batchOvBarWrap"><i id="batchOvBar"></i></div>
+    <div class="batch-ov-bar" role="progressbar" aria-label="Automate progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="batchOvBarWrap"><i id="batchOvBar"></i></div>
     <div class="batch-ov-meta"><span id="batchOvMetaLeft"></span><span class="spacer"></span><span id="batchOvEta"></span></div>
     <div class="batch-now">
       <img id="batchNowThumb" class="batch-now-thumb" alt="" hidden>
@@ -500,15 +551,15 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
       <button id="batchOvMinBtn"><svg viewBox="0 0 24 24"><path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5"/></svg>Minimise to corner</button>
       <button id="batchOvCancelBtn" class="danger-o"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Cancel</button>
     </div>
-    <p class="batch-ov-hint">Minimise and <b>keep editing</b> — the batch continues. Tap the corner pill to bring this card back.</p>
+    <p class="batch-ov-hint">Minimise and <b>keep editing</b> — Automate continues. Tap the corner pill to bring this card back.</p>
   </div>
 </div>
 <div id="batchMini" class="batch-mini" hidden>
   <div class="batch-spin small" id="batchMiniSpin" aria-hidden="true"></div>
-  <div class="batch-mini-mid"><b id="batchMiniTitle">Batch</b><div class="batch-mini-sub" id="batchMiniSub"></div>
+  <div class="batch-mini-mid"><b id="batchMiniTitle">Automate</b><div class="batch-mini-sub" id="batchMiniSub"></div>
     <div class="batch-ov-bar mini"><i id="batchMiniBar"></i></div></div>
-  <button id="batchMiniPauseBtn" class="batch-mini-btn solid" title="Pause / resume batch" aria-label="Pause or resume batch"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
-  <button id="batchMiniExpandBtn" class="batch-mini-btn" title="Show batch progress" aria-label="Show batch progress"><svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
+  <button id="batchMiniPauseBtn" class="batch-mini-btn solid" title="Pause / resume" aria-label="Pause or resume Automate"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
+  <button id="batchMiniExpandBtn" class="batch-mini-btn" title="Show Automate progress" aria-label="Show Automate progress"><svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
 </div>
 <div id="lightboxBackdrop" class="lightbox-backdrop" hidden>
   <div class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lbName">
@@ -522,7 +573,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
       <img id="lbBefore" class="lb-img before" alt="Original photo">
       <span class="lb-tag before">BEFORE</span><span class="lb-tag after" id="lbAfterTag">AFTER</span>
       <div id="lbHandle" class="lb-handle" aria-hidden="true"><span>&#8249;&#8250;</span></div>
-      <p id="lbEmpty" class="lb-empty" hidden>Not processed yet — Start Batch or Redo to see the after photo.</p>
+      <p id="lbEmpty" class="lb-empty" hidden>Not processed yet — Run or Redo to see the after photo.</p>
     </div>
     <input id="lbCompare" type="range" min="0" max="100" value="50" aria-label="Before after compare slider">
     <p class="lb-caption">Drag the gold handle to compare &middot; &#8592; &#8594; switch photo &middot; Esc closes</p>
@@ -623,7 +674,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
       </section>
       <section class="spanel" data-spanel="help" role="tabpanel">
         <div class="help-search">
-          <input type="text" id="helpSearch" placeholder="Search help — try hair, passport size, batch download" aria-label="Search help">
+          <input type="text" id="helpSearch" placeholder="Search help — try hair, passport size, automate download" aria-label="Search help">
           <button id="helpSearchClear" class="chip" hidden>Clear</button>
         </div>
         <p class="small" id="helpSearchInfo">9 topics · every topic: what it does, steps, tips, common mistake.</p>
@@ -650,7 +701,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
         </ol>
         <p class="small">This PC is offline, so Design Lab cannot check for updates itself. Ask ZCODE Studio for the latest folder. Your activation code, saved settings and preferences stay on this desktop.</p>
         <h3>What's new in <span data-version></span></h3>
-        <p class="small">Polish: Auto Enhance plus Exposure/Shadows/Highlights/Contrast/Warm-Cool/Colour, Portraiture-style Skin that protects eyes/hair, Reduce-Noise grain + colour speckle, print-aware Sharpness, Vignette and B&amp;W/Sepia — with a draggable Before/After split on the photo. Beginner shows Auto + Exposure + Skin; batch recipes carry Polish; preview is capped light for the Win7 2GB shop PC and full quality applies on Save. Plus Crop Studio: PC 4×6 postcard, 5×7 (most asked), 8×10, 10×12, A6, A4, passport and Custom print sizes with a draggable gold crop frame (thirds grid, safe margin — keep head + cap/gele/headtie inside), Portrait/Landscape, Fill (crop edges) or Fit (cut nobody), Zoom/Straighten, a DPI badge warning before a small photo prints soft, and an exact preview. 5×7 / 8×10 / PC presets up top; batch crop recipes auto-centre per photo. Plus Passport Studio: auto centre now frames the head at 60–75% of the passport height (crown space, chin and shoulders inside — fixes the over-zoomed crop that cut chins on sheets). Crown / eye line / chin guides + HEAD % show on the photo, a Compliance check lists head, eye line, crown, shoulders, background and print quality, and the small preview is the exact saved passport. New Zoom / Move / Straighten sliders, size presets (35×45, 2×2, Custom) and White/Blue/Grey swatches. Sheet preview is the exact print and refreshes as you adjust; batch passport uses the same auto centre per photo. Plus People+ + Beta: People+ runs the People model twice (normal + mirrored) for cleaner Win 7 edges at about 2× time, no download. Beta BiRefNet-Lite int8 384 (47 MB optional download/cache, separate Beta pack offline) is an experimental near-Pro model for single photos on the 2 GB shop PC — close Photoshop/Corel first; it falls back to People if it fails. People stays the fast default. Plus Pro model + shop fixes: People (MODNet) is now the default model — tested faster and cleaner than the old Fast on people, including complex photos; Objects is for products. Optional Pro model (BiRefNet-Lite 512, 94 MB one-time download, cached in the browser; offline Pro pack file) gives the cleanest edges on complex photos for 8 GB PCs (~20s/photo, never the 2 GB shop PC) and falls back to People if it fails. A wrong PC clock after restart no longer locks out a valid licence, and opening index.html directly now warns it can ask for a new code. Plus maintainability (audit Batch D): one version number everywhere, automated smoke tests and structure docs for safer updates — no behaviour change. Plus polish: pictures in Help topics, music mini-player stays with a Stop button once music has been used, clearer keyboard focus, named slider value boxes for screen readers, reduced-motion respected everywhere, light-theme check pass. Plus shop safety: warnings before a very large batch (over 30 photos or about 150 MB) or a very large photo can slow an old PC, a slower/strong-PC warning on Quality, licence-expiry warnings at 30/7/1 days, copy buttons on the activation screen, and bottom steps that open their panel. Plus v2.9 easier to read: bigger labels and buttons, plain words (edge softness, saved settings, download all as one ZIP file), and flagged photos now show amber while failed stay red. Plus: drag the left edge of the adjustment column to resize it (260–520px, remembered on this desktop; double-click the edge to reset). Batch rows have icon buttons, and clicking a thumbnail or review card opens a before/after compare lightbox (drag handle, Flag/Redo/OK-Next). Batch progress shows centre screen while a batch runs — big percent, current photo, time left, Pause / Minimise to corner / Cancel; minimise and keep editing, tap the corner pill to bring the card back. Plus v2.5 detailed Help (9 topics + search), v2.4 custom cursors and v2.0 themes.</p>
+        <p class="small">Automate (v2.19) replaces Batch: like CS6 Automate → Batch, tick steps (Remove, Background, Polish, Crop, Sheet, Save), fields expand under each tick, presets Passport Blue/White, 5×7 Polish, PC Quick, 8×10 Frame, save your own action, old recipes migrated. Run summary + pre-flight checks, settings lock while running, bad photos flagged CHECK without stopping the queue, pause/cancel/retry, ZIP with read-me, flagged excluded unless you include them. Plus Polish: Auto Enhance plus Exposure/Shadows/Highlights/Contrast/Warm-Cool/Colour, Portraiture-style Skin that protects eyes/hair, Reduce-Noise grain + colour speckle, print-aware Sharpness, Vignette and B&amp;W/Sepia — with a draggable Before/After split on the photo. Beginner shows Auto + Exposure + Skin; batch recipes carry Polish; preview is capped light for the Win7 2GB shop PC and full quality applies on Save. Plus Crop Studio: PC 4×6 postcard, 5×7 (most asked), 8×10, 10×12, A6, A4, passport and Custom print sizes with a draggable gold crop frame (thirds grid, safe margin — keep head + cap/gele/headtie inside), Portrait/Landscape, Fill (crop edges) or Fit (cut nobody), Zoom/Straighten, a DPI badge warning before a small photo prints soft, and an exact preview. 5×7 / 8×10 / PC presets up top; batch crop recipes auto-centre per photo. Plus Passport Studio: auto centre now frames the head at 60–75% of the passport height (crown space, chin and shoulders inside — fixes the over-zoomed crop that cut chins on sheets). Crown / eye line / chin guides + HEAD % show on the photo, a Compliance check lists head, eye line, crown, shoulders, background and print quality, and the small preview is the exact saved passport. New Zoom / Move / Straighten sliders, size presets (35×45, 2×2, Custom) and White/Blue/Grey swatches. Sheet preview is the exact print and refreshes as you adjust; batch passport uses the same auto centre per photo. Plus People+ + Beta: People+ runs the People model twice (normal + mirrored) for cleaner Win 7 edges at about 2× time, no download. Beta BiRefNet-Lite int8 384 (47 MB optional download/cache, separate Beta pack offline) is an experimental near-Pro model for single photos on the 2 GB shop PC — close Photoshop/Corel first; it falls back to People if it fails. People stays the fast default. Plus Pro model + shop fixes: People (MODNet) is now the default model — tested faster and cleaner than the old Fast on people, including complex photos; Objects is for products. Optional Pro model (BiRefNet-Lite 512, 94 MB one-time download, cached in the browser; offline Pro pack file) gives the cleanest edges on complex photos for 8 GB PCs (~20s/photo, never the 2 GB shop PC) and falls back to People if it fails. A wrong PC clock after restart no longer locks out a valid licence, and opening index.html directly now warns it can ask for a new code. Plus maintainability (audit Batch D): one version number everywhere, automated smoke tests and structure docs for safer updates — no behaviour change. Plus polish: pictures in Help topics, music mini-player stays with a Stop button once music has been used, clearer keyboard focus, named slider value boxes for screen readers, reduced-motion respected everywhere, light-theme check pass. Plus shop safety: warnings before a very large batch (over 30 photos or about 150 MB) or a very large photo can slow an old PC, a slower/strong-PC warning on Quality, licence-expiry warnings at 30/7/1 days, copy buttons on the activation screen, and bottom steps that open their panel. Plus v2.9 easier to read: bigger labels and buttons, plain words (edge softness, saved settings, download all as one ZIP file), and flagged photos now show amber while failed stay red. Plus: drag the left edge of the adjustment column to resize it (260–520px, remembered on this desktop; double-click the edge to reset). Batch rows have icon buttons, and clicking a thumbnail or review card opens a before/after compare lightbox (drag handle, Flag/Redo/OK-Next). Batch progress shows centre screen while a batch runs — big percent, current photo, time left, Pause / Minimise to corner / Cancel; minimise and keep editing, tap the corner pill to bring the card back. Plus v2.5 detailed Help (9 topics + search), v2.4 custom cursors and v2.0 themes.</p>
       </section>
       <div class="settings-actions">
         <button id="settingsReset">Reset to defaults</button>
@@ -661,5 +712,5 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
   </div>
 </div>
 <script src="lib/ort.min.js"></script>
-<script src="app.js?v=2.18"></script>
+<script src="app.js?v=2.19"></script>
 </body></html>
