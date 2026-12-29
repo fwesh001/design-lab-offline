@@ -332,6 +332,8 @@ function selectModel(m,quiet){
   }
 }
 var crop={cx:0.5,cy:0.5,zoom:1,angle:0,auto:false};
+var cropOrient='portrait',cropFit='fill'; /* Crop Studio v2.17 */
+var PRINT_LABELS={'1200x1800':'PC 4×6','1500x2100':'5×7','2400x3000':'8×10','3000x3600':'10×12','3600x4800':'12×16','1240x1748':'A6','1748x2480':'A5','2480x3508':'A4','1050x1500':'Wallet 3.5×5','413x531':'Passport 35×45','600x600':'Passport 2×2'};
 var lastFace=null; /* passport guide metrics from latest mask */
 var viewZoom=1,panX=0,panY=0;
 var maskVersion=0,maskCache={key:'',canvas:null};
@@ -339,7 +341,7 @@ var undoStack=[],redoStack=[];
 function currentSettings(){
   return {bg:bg,bgImage:bgImage,model:model,feather:+$('feather').value,bright:+$('bright').value,contrast:+$('contrast').value,
     saturate:+$('saturate').value,skin:+$('skin').value,fmt:$('fmtSel').value,size:exportSize(),
-    crop:{cx:crop.cx,cy:crop.cy,zoom:crop.zoom,angle:crop.angle||0,auto:crop.auto}};
+    crop:{cx:crop.cx,cy:crop.cy,zoom:crop.zoom,angle:crop.angle||0,auto:crop.auto,fit:cropFit,orient:cropOrient}};
 }
 function setStatus(t){$('status').textContent=t}
 function setViewZoom(z,px,py){
@@ -360,7 +362,7 @@ function loadFile(file){
     var c=mask.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,mask.width,mask.height);
     undoStack=[];redoStack=[];
     $('empty').hidden=true;$('view').hidden=false;
-    $('removeBtn').disabled=false;$('beforeBtn').disabled=false;$('saveBtn').disabled=false;$('sheetBtn').disabled=false;$('autoFaceBtn').disabled=false;lastFace=null;setCrop(0.5,0.5,1,false,0);setViewZoom(1,0,0);
+    $('removeBtn').disabled=false;$('beforeBtn').disabled=false;$('saveBtn').disabled=false;$('sheetBtn').disabled=false;$('autoFaceBtn').disabled=false;if($('cropAutoBtn'))$('cropAutoBtn').disabled=false;lastFace=null;setCrop(0.5,0.5,1,false,0);setViewZoom(1,0,0);
     var mp=im.naturalWidth*im.naturalHeight/1e6,mb=(file.size||0)/1048576;
     setStatus(file.name+' · '+im.naturalWidth+'×'+im.naturalHeight+(mp>12||mb>15?' · very large photo — may be slow on old PCs':''));log('photo loaded '+file.name+' '+im.naturalWidth+'x'+im.naturalHeight+' mp='+mp.toFixed(1)+' mb='+mb.toFixed(1));
     if(mp>12||mb>15){log('large photo warning mp='+mp.toFixed(1));setTimeout(function(){toast('info','Very large photo',im.naturalWidth+'×'+im.naturalHeight+' — editing may be slow on an old PC. For passport size, People model is recommended.')},300)}
@@ -475,8 +477,42 @@ function drawCropOverlay(c,vw,vh){
   var kx=vw/img.naturalWidth,ky=vh/img.naturalHeight;
   var x=r.x*kx,y=r.y*ky,w=r.w*kx,h=r.h*ky;
   if(!isPassportSize(sz)){
-    c.strokeStyle='#E8A33D';c.lineWidth=Math.max(2,vw/400);
-    c.setLineDash([10,7]);c.strokeRect(x,y,w,h);c.setLineDash([]);
+    /* Crop Studio frame: dim outside, thirds, safe margin incl. headwear */
+    var fitMode=cropFit==='fit';
+    var fx=fitMode?2:x,fy=fitMode?2:y,fw=fitMode?vw-4:w,fh=fitMode?vh-4:h;
+    if(!fitMode){
+      c.fillStyle='rgba(5,10,8,0.52)';
+      c.fillRect(0,0,vw,y);c.fillRect(0,y+h,vw,vh-y-h);
+      c.fillRect(0,y,x,h);c.fillRect(x+w,y,vw-x-w,h);
+    }
+    c.strokeStyle='#F5B921';c.lineWidth=Math.max(2.5,vw/350);
+    c.strokeRect(fx,fy,fw,fh);
+    c.strokeStyle='rgba(255,255,255,0.45)';c.lineWidth=1;
+    [1/3,2/3].forEach(function(t){
+      c.beginPath();c.moveTo(fx+fw*t,fy);c.lineTo(fx+fw*t,fy+fh);c.stroke();
+      c.beginPath();c.moveTo(fx,fy+fh*t);c.lineTo(fx+fw,fy+fh*t);c.stroke();
+    });
+    var sm=Math.min(fw,fh)*0.045;
+    c.strokeStyle='rgba(255,217,122,0.9)';c.setLineDash([6,5]);
+    c.strokeRect(fx+sm,fy+sm,fw-2*sm,fh-2*sm);c.setLineDash([]);
+    c.font='700 '+Math.max(10,Math.round(vw/95))+'px "Segoe UI",Arial,sans-serif';
+    var safe='KEEP HEAD + HEADWEAR INSIDE';
+    var sw2=c.measureText(safe).width+16;
+    if(sw2<fw-8){
+      c.fillStyle='rgba(10,18,14,0.88)';c.fillRect(fx+fw-sw2-6,fy+6,sw2,19);
+      c.fillStyle='#FFD97A';c.fillText(safe,fx+fw-sw2+2,fy+19);
+    }
+    var tag=(PRINT_LABELS[$('sizeSel').value]||(sz[0]+'×'+sz[1]))+' · '+cropOrient+(fitMode?' · fit':'');
+    var tw3=c.measureText(tag).width+18;
+    c.fillStyle='#F5B921';c.fillRect(Math.max(4,fx),Math.max(4,fy-26),tw3,21);
+    c.fillStyle='#2E1D05';c.fillText(tag,Math.max(4,fx)+9,Math.max(4,fy-26)+14);
+    if(!fitMode){
+      c.fillStyle='#F5B921';c.strokeStyle='#0D1512';c.lineWidth=2;
+      [[x,y],[x+w,y],[x,y+h],[x+w,y+h]].forEach(function(pt){
+        c.fillRect(pt[0]-8,pt[1]-8,16,16);c.strokeRect(pt[0]-8,pt[1]-8,16,16);
+      });
+    }
+    updateCropStudio();
     return;
   }
   /* Passport Studio guides: dim outside frame, crown/eye/chin lines */
@@ -490,11 +526,11 @@ function drawCropOverlay(c,vw,vh){
   c.beginPath();c.moveTo(x+w/2,y);c.lineTo(x+w/2,y+h);c.stroke();c.setLineDash([]);
   var m=passportMetrics();
   var lines=m?[
-    {pct:m.crownPct,label:'CROWN',col:'#F5B921'},
+    {pct:m.crownPct,label:'CROWN + HEADWEAR',col:'#F5B921'},
     {pct:m.eyePct,label:'EYE LINE',col:'#4ADE80'},
     {pct:m.chinPct,label:'CHIN',col:'#FF8A7A'}
   ]:[
-    {pct:8,label:'CROWN',col:'#F5B921'},
+    {pct:8,label:'CROWN + HEADWEAR',col:'#F5B921'},
     {pct:42,label:'EYE LINE',col:'#4ADE80'},
     {pct:72,label:'CHIN',col:'#FF8A7A'}
   ];
@@ -566,7 +602,7 @@ function updatePassportCheck(m){
     ul.innerHTML=
       row(m.headPct>=60&&m.headPct<=75,'Head height 60–75%',Math.round(m.headPct)+'%')+
       row(m.eyePct>=34&&m.eyePct<=52,'Eye line centred',Math.round(m.eyePct)+'%')+
-      row(m.crownPct>=3&&m.crownPct<=16,'Crown space above head',Math.round(m.crownPct)+'%')+
+      row(m.crownPct>=3&&m.crownPct<=16,'Space above head + headwear',Math.round(m.crownPct)+'%')+
       row(m.chinIn&&m.shoulders,'Chin &amp; shoulders visible')+
       row(plainBg,'Plain background, no shadows')+
       row(isPassportSize(sz),'Print quality',sz[0]+'×'+sz[1]+' · 300 DPI')+
@@ -580,6 +616,8 @@ function setCrop(cx,cy,zoom,auto,angle){
   $('cropY').value=Math.round(crop.cy*100);$('cropYVal').value=Math.round(crop.cy*100);
   $('cropZoom').value=Math.round(crop.zoom*100);$('cropZoomVal').value=Math.round(crop.zoom*100);
   var ca=$('cropAngle');if(ca){ca.value=crop.angle;$('cropAngleVal').value=crop.angle}
+  var cz=$('cropStudioZoom');if(cz){cz.value=Math.round(crop.zoom*100);$('cropStudioZoomVal').value=Math.round(crop.zoom*100)}
+  var csa=$('cropStudioAngle');if(csa){csa.value=crop.angle;$('cropStudioAngleVal').value=crop.angle}
   if(sheetCanvas&&img&&hasCut)scheduleSheetRefresh();
 }
 /* Lightweight offline face estimate from the AI mask: head = top of subject,
@@ -650,6 +688,84 @@ function autoFaceCrop(srcMask,srcW,srcH,aspect){
   var actualCropH=baseHfrac/zoomClamped;
   return {cx:f.cx,cy:cy,zoom:zoomClamped,angle:0,face:f,
     headPct:f.headH/actualCropH*100};
+}
+/* Crop Studio / batch auto-centre: whole subject (head + headwear to feet)
+   inside the frame with margin, not passport head framing. */
+function autoSubjectCrop(srcMask,srcW,srcH,aspect){
+  var f=detectFace(srcMask);
+  if(!f)return null;
+  var cropHfrac=Math.min(1,Math.max(f.subjH/0.88,0.35));
+  var baseHfrac=Math.min(1,(srcW/srcH)/aspect);
+  var zoom=Math.min(3,Math.max(0.5,baseHfrac/Math.max(0.05,cropHfrac)));
+  return {cx:f.cx,cy:(f.subjTop+f.subjBottom)/2,zoom:zoom,angle:0,face:f,headPct:0};
+}
+function applyAutoSubject(){
+  if(!img)return;
+  if(!hasCut){setStatus('Remove Background first, then Auto centre person.');return}
+  var sz=exportSize(),aspect=sz[0]?sz[0]/sz[1]:5/7;
+  var r=autoSubjectCrop(mask,img.naturalWidth,img.naturalHeight,aspect);
+  if(!r){setStatus('No person found — drag the frame.');return}
+  lastFace=r.face;
+  setCrop(r.cx,r.cy,r.zoom,true,0);render();
+  setStatus('Person centred — head + headwear inside the safe margin. Drag frame to adjust.');
+  log('crop auto subject cx='+r.cx.toFixed(3)+' cy='+r.cy.toFixed(3)+' zoom='+r.zoom.toFixed(2));
+}
+var cropStudioTimer=null;
+function effectiveDpi(){
+  if(!img)return 0;
+  var sz=exportSize();if(!sz[0])return 0;
+  if(cropFit==='fit'){
+    var sc=Math.min(sz[0]/img.naturalWidth,sz[1]/img.naturalHeight);
+    return Math.round(300/sc);
+  }
+  var r=cropRect(img.naturalWidth,img.naturalHeight,sz[0]/sz[1]);
+  return Math.round(r.w/(sz[0]/300));
+}
+function updateCropStudio(){
+  if(cropStudioTimer)return;
+  cropStudioTimer=setTimeout(function(){
+    cropStudioTimer=null;
+    document.querySelectorAll('[data-crop-size]').forEach(function(b){
+      b.classList.toggle('sel',b.getAttribute('data-crop-size')===$('sizeSel').value);
+    });
+    document.querySelectorAll('[data-crop-orient]').forEach(function(b){
+      b.classList.toggle('sel',b.getAttribute('data-crop-orient')===cropOrient);
+    });
+    document.querySelectorAll('[data-crop-fit]').forEach(function(b){
+      b.classList.toggle('sel',b.getAttribute('data-crop-fit')===cropFit);
+    });
+    var cr=$('cropCustomRow');if(cr)cr.hidden=$('sizeSel').value!=='custom';
+    var ab=$('cropAutoBtn');if(ab)ab.disabled=!img;
+    var sz=exportSize(),label=PRINT_LABELS[$('sizeSel').value]||'Custom';
+    var saveBtn=$('saveBtn');
+    if(saveBtn&&typeof currentPanel!=='undefined'&&currentPanel==='crop'&&sz[0])
+      saveBtn.textContent='Save '+label;
+    else if(saveBtn)saveBtn.textContent='Save Photo';
+    var badge=$('cropDpi');if(!badge)return;
+    if(!img||!sz[0]){
+      badge.className='crop-dpi';
+      badge.innerHTML='<span class="dot"></span><div><b>'+(sz[0]?sz[0]+' × '+sz[1]+' px':'Original size')+'</b><small>Open a photo for the DPI check</small></div>';
+      return;
+    }
+    var dpi=effectiveDpi();
+    var cls=dpi>=250?'':(dpi>=150?' amber':' red');
+    var verdict=dpi>=250?'Sharp print':(dpi>=150?'Okay print — slight softness':'Will look soft — smaller size advised');
+    badge.className='crop-dpi'+cls;
+    badge.innerHTML='<span class="dot"></span><div><b>'+sz[0]+' × '+sz[1]+' · '+verdict+'</b><small>About '+dpi+' DPI at '+label+' '+cropOrient+' ('+(cropFit==='fit'?'fit — cut nobody':'fill — crop edges')+')'+(dpi>=250?' — this photo is big enough ✓':'')+'</small></div>';
+    /* exact preview, scaled: same composition as saved file */
+    var pv=$('cropPreview');
+    if(pv&&typeof currentPanel!=='undefined'&&currentPanel==='crop'){
+      var pw=124,ph=Math.round(124*sz[1]/sz[0]);
+      if(ph>220){ph=220;pw=Math.round(220*sz[0]/sz[1])}
+      pv.width=pw;pv.height=ph;
+      var st=currentSettings();st.size=[pw,ph];
+      try{
+        var pc=pv.getContext('2d');
+        if(st.bg==='transparent')checker(pc,pw,ph);
+        pc.drawImage(exportCanvasFor(img,mask,st,pw,ph),0,0);
+      }catch(e){}
+    }
+  },90);
 }
 function applyAutoFace(){
   if(!img)return;
@@ -808,9 +924,13 @@ function brushAt(e){
 
 /* ---------- Export with 300 DPI ---------- */
 function exportSize(){
-  var v=$('sizeSel').value;
-  if(v==='custom')return[Math.round(+$('customW').value*300),Math.round(+$('customH').value*300)];
-  var p=v.split('x');return[+p[0],+p[1]];
+  var v=$('sizeSel').value,sz;
+  if(v==='custom')sz=[Math.round(+$('customW').value*300),Math.round(+$('customH').value*300)];
+  else{var p=v.split('x');sz=[+p[0],+p[1]]}
+  /* Crop Studio orientation swaps print sizes (passport/sheet stay portrait) */
+  if(cropOrient==='landscape'&&sz[0]&&!((sz[0]===413&&sz[1]===531)||(sz[0]===600&&sz[1]===600)))
+    return[sz[1],sz[0]];
+  return sz;
 }
 function updateSizeWarn(){
   var s=exportSize();$('customRow').hidden=$('sizeSel').value!=='custom';
@@ -848,9 +968,23 @@ function exportCanvasFor(srcImg,srcMask,st,W,H){
   if(sized){
     /* crop rectangle (face/manual) fills the print frame exactly */
     var cr=st.crop||{cx:0.5,cy:0.5,zoom:1};var af=null;
+    if(cr.fit==='fit'){
+      /* Fit — cut nobody: whole photo inside frame, background fills gaps */
+      var fsc=Math.min(W/srcImg.naturalWidth,H/srcImg.naturalHeight);
+      var fdw=Math.round(srcImg.naturalWidth*fsc),fdh=Math.round(srcImg.naturalHeight*fsc);
+      var fsrc=cutoutCanvas(fdw,fdh,srcImg,srcMask,st);
+      var fang=(cr.angle||0)*Math.PI/180;
+      if(!fang){c.drawImage(fsrc,(W-fdw)/2,(H-fdh)/2);return out}
+      c.save();c.translate(W/2,H/2);c.rotate(fang);
+      c.drawImage(fsrc,-fdw/2,-fdh/2,fdw,fdh);c.restore();
+      return out;
+    }
     if(cr.auto&&st.autoFaceMask){
-      af=autoFaceCrop(st.autoFaceMask,srcImg.naturalWidth,srcImg.naturalHeight,W/H);
-      if(af)cr=af;
+      var isPP=(W===413&&H===531)||(W===600&&H===600)||
+        (st.size&&((st.size[0]===413&&st.size[1]===531)||(st.size[0]===600&&st.size[1]===600)));
+      af=isPP?autoFaceCrop(st.autoFaceMask,srcImg.naturalWidth,srcImg.naturalHeight,W/H)
+             :autoSubjectCrop(st.autoFaceMask,srcImg.naturalWidth,srcImg.naturalHeight,W/H);
+      if(af){var keepFit=cr.fit,keepOrient=cr.orient;cr=af;cr.fit=keepFit;cr.orient=keepOrient}
     }
     var rect=cropRect(srcImg.naturalWidth,srcImg.naturalHeight,W/H,cr);
     if(af)st._passport={headPct:af.headPct,face:af.face};
@@ -999,7 +1133,10 @@ var batchQueueRef=null,batchStartedAt=0,batchTimer=null,batchMinimised=false,bat
 var BUILTIN_RECIPES={
   'passport-white':{label:'Passport White',bg:'#ffffff',size:'413x531',feather:-2,bright:100,contrast:100,saturate:100,skin:0,fmt:'jpg',model:'people'},
   'passport-blue':{label:'Passport Blue',bg:'#2f6fd0',size:'413x531',feather:-2,bright:100,contrast:100,saturate:100,skin:0,fmt:'jpg',model:'people'},
-  'enlargement':{label:'Enlargement 5×7',bg:'transparent',size:'1500x2100',feather:-2,bright:100,contrast:100,saturate:100,skin:0,fmt:'png',model:'people'}
+  'enlargement':{label:'Enlargement 5×7',bg:'transparent',size:'1500x2100',feather:-2,bright:100,contrast:100,saturate:100,skin:0,fmt:'png',model:'people',orient:'portrait',fit:'fill'},
+  'print-pc':{label:'PC Print 4×6',bg:'transparent',size:'1200x1800',feather:-2,bright:100,contrast:100,saturate:100,skin:0,fmt:'jpg',model:'people',orient:'portrait',fit:'fill'},
+  'print-5x7':{label:'5×7 Print',bg:'transparent',size:'1500x2100',feather:-2,bright:100,contrast:100,saturate:100,skin:0,fmt:'jpg',model:'people',orient:'portrait',fit:'fill'},
+  'print-8x10':{label:'8×10 Print',bg:'transparent',size:'2400x3000',feather:-2,bright:100,contrast:100,saturate:100,skin:0,fmt:'jpg',model:'people',orient:'portrait',fit:'fill'}
 };
 function savedRecipes(){try{return JSON.parse(localStorage.getItem('dl_recipes')||'{}')}catch(e){return{}}}
 function recipeByKey(key){
@@ -1022,12 +1159,14 @@ function settingsSummary(st){
 function updateRecipeInfo(){
   var r=recipeByKey($('batchRecipeSel').value);
   $('batchRecipeInfo').textContent=r
-    ?r.label+': bg '+r.bg+' · edge '+r.feather+' · size '+r.size+' · '+r.fmt.toUpperCase()+' · '+MODELS[normModel(r.model)].short+' model. Apply sets the editor controls for the whole batch.'
+    ?r.label+': bg '+r.bg+' · edge '+r.feather+' · size '+r.size+' '+(r.orient||'portrait')+'/'+(r.fit||'fill')+' · '+r.fmt.toUpperCase()+' · '+MODELS[normModel(r.model)].short+' model. Crop auto-centres per photo (head + headwear inside). Apply sets the editor controls for the whole batch.'
     :'Uses the editor settings as they are now: '+settingsSummary(currentSettings())+'.';
 }
 function applyRecipe(key){
   var r=recipeByKey(key);if(!r){updateRecipeInfo();return}
   var b=$('bgRow').querySelector('[data-bg="'+r.bg+'"]');if(b)b.click();else bg=r.bg;
+  cropOrient=r.orient==='landscape'?'landscape':'portrait';
+  cropFit=r.fit==='fit'?'fit':'fill';
   $('sizeSel').value=r.size;if($('sizeSel').onchange)$('sizeSel').onchange();
   [['feather',r.feather],['bright',r.bright],['contrast',r.contrast],['saturate',r.saturate],['skin',r.skin]].forEach(function(pair){
     $(pair[0]).value=pair[1];var n=$(pair[0]+'Val');if(n)n.value=pair[1];
@@ -1047,7 +1186,7 @@ function saveRecipe(){
   var all=savedRecipes();
   all[key]={label:name,bg:(st.bg==='image'?'transparent':st.bg),
     size:$('sizeSel').value==='custom'?st.size.join('x'):$('sizeSel').value,
-    feather:st.feather,bright:st.bright,contrast:st.contrast,saturate:st.saturate,skin:st.skin,fmt:st.fmt,model:model};
+    feather:st.feather,bright:st.bright,contrast:st.contrast,saturate:st.saturate,skin:st.skin,fmt:st.fmt,model:model,orient:cropOrient,fit:cropFit};
   try{localStorage.setItem('dl_recipes',JSON.stringify(all))}catch(e){}
   $('batchRecipeName').value='';refreshRecipeOptions();$('batchRecipeSel').value=key;updateRecipeInfo();
   log('batch recipe saved '+name);setStatus('Settings saved: '+name);toast('success','Settings saved',name);
@@ -1465,7 +1604,8 @@ function runBatch(only,confirmed){
   if(warn){log('batch large confirm shown count='+queue.length);
     confirmModal('Large batch — continue?',warn,'Start anyway',function(){runBatch(only,true)});return}
   var st=currentSettings();
-  if(st.size[0]&&(st.size[0]===413||st.size[0]===600))st.crop={cx:0.5,cy:0.5,zoom:1,angle:0,auto:true};
+  if(st.size[0]&&st.crop.fit!=='fit')
+    st.crop={cx:0.5,cy:0.5,zoom:1,angle:0,auto:true,fit:st.crop.fit,orient:st.crop.orient};
   batchRunning=true;batchPaused=false;batchCancel=false;setBusy(true);
   batchQueueRef=queue;batchStartedAt=Date.now();batchMinimised=false;batchStage='Removing background';
   var _r=recipeByKey($('batchRecipeSel').value);batchRecipeLabel=_r?_r.label:'Current settings';
@@ -1732,7 +1872,7 @@ function syncCursor(){
   v.style.cursor='';
   if(brush!=='off')v.classList.add('cursor-brush');
   else if(zoomTool)v.classList.add('cursor-zoom');
-  else if(typeof currentPanel!=='undefined'&&currentPanel==='size'&&img)v.classList.add('cursor-crop');
+  else if(typeof currentPanel!=='undefined'&&(currentPanel==='size'||currentPanel==='crop')&&img)v.classList.add('cursor-crop');
   if(brush==='off')hideBrushRing();
 }
 function updateBrushRing(e){
@@ -2399,6 +2539,47 @@ function init(){
       log('passport bg '+v);
     };
   });
+  /* Crop Studio v2.17 wiring */
+  document.querySelectorAll('[data-crop-size]').forEach(function(b){
+    b.onclick=function(){
+      $('sizeSel').value=b.getAttribute('data-crop-size');
+      $('sizeSel').onchange();
+      log('crop size '+(PRINT_LABELS[b.getAttribute('data-crop-size')]||b.getAttribute('data-crop-size')));
+      setStatus('Crop size: '+(PRINT_LABELS[b.getAttribute('data-crop-size')]||'Custom')+' — drag the gold frame, keep head + headwear inside the dashed line.');
+    };
+  });
+  document.querySelectorAll('[data-crop-orient]').forEach(function(b){
+    b.onclick=function(){
+      cropOrient=b.getAttribute('data-crop-orient');crop.auto=false;
+      log('crop orient '+cropOrient);render();updateCropStudio();
+    };
+  });
+  document.querySelectorAll('[data-crop-fit]').forEach(function(b){
+    b.onclick=function(){
+      cropFit=b.getAttribute('data-crop-fit');crop.auto=false;
+      log('crop fit '+cropFit);
+      setStatus(cropFit==='fit'?'Fit — whole photo inside the frame, nobody cut. Background fills the gaps.':'Fill — photo fills the frame, edges cropped.');
+      render();updateCropStudio();
+    };
+  });
+  $('cropAutoBtn').onclick=applyAutoSubject;
+  $('cropStudioResetBtn').onclick=function(){
+    if(hasCut)applyAutoSubject();
+    else{setCrop(0.5,0.5,1,false,0);render()}
+    log('crop studio reset');
+  };
+  [['cropStudioZoom','zoom'],['cropStudioAngle','angle']].forEach(function(pair){
+    $(pair[0]).oninput=function(){
+      var n=$(pair[0]+'Val');if(document.activeElement!==n)n.value=this.value;
+      crop[pair[1]]=pair[1]==='angle'?+this.value:+this.value/100;crop.auto=false;
+      setCrop(crop.cx,crop.cy,crop.zoom,false,crop.angle);render();
+    };
+    $(pair[0]).onchange=function(){log('crop studio '+pair[1]+'='+crop[pair[1]].toFixed(2))};
+  });
+  [['cropCustomW','customW'],['cropCustomH','customH']].forEach(function(pair){
+    $(pair[0]).oninput=function(){$(pair[1]).value=this.value;updateSizeWarn();render();updateCropStudio()};
+    $(pair[1]).addEventListener('input',function(){$(pair[0]).value=this.value;updateCropStudio()});
+  });
   [['cropX','cx'],['cropY','cy'],['cropZoom','zoom'],['cropAngle','angle']].forEach(function(pair){
     $(pair[0]).oninput=function(){
       var n=$(pair[0]+'Val');if(document.activeElement!==n)n.value=this.value;
@@ -2423,8 +2604,29 @@ function init(){
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();(e.shiftKey?$('redoBtn'):$('undoBtn')).click()}
   });
   var v=$('view');
-  var panning=null;
+  var panning=null,cropDrag=null;
+  function viewToSource(e){
+    var r=v.getBoundingClientRect();
+    return {x:(e.clientX-r.left)/r.width*img.naturalWidth,
+            y:(e.clientY-r.top)/r.height*img.naturalHeight};
+  }
   v.addEventListener('pointerdown',function(e){
+    if(currentPanel==='crop'&&brush==='off'&&!zoomTool&&img&&cropFit!=='fit'&&exportSize()[0]){
+      var pt=viewToSource(e),sz=exportSize();
+      var fr=cropRect(img.naturalWidth,img.naturalHeight,sz[0]/sz[1]);
+      var tol=Math.max(img.naturalWidth,img.naturalHeight)*0.045;
+      var corners=[[fr.x,fr.y],[fr.x+fr.w,fr.y],[fr.x,fr.y+fr.h],[fr.x+fr.w,fr.y+fr.h]];
+      var corner=corners.some(function(c){return Math.abs(pt.x-c[0])<tol&&Math.abs(pt.y-c[1])<tol});
+      var inside=pt.x>=fr.x-tol&&pt.x<=fr.x+fr.w+tol&&pt.y>=fr.y-tol&&pt.y<=fr.y+fr.h+tol;
+      if(corner||inside){
+        e.preventDefault();
+        cropDrag={mode:corner?'zoom':'move',x:pt.x,y:pt.y,
+          cx:crop.cx,cy:crop.cy,zoom:crop.zoom,
+          dist:Math.max(10,Math.hypot(pt.x-(fr.x+fr.w/2),pt.y-(fr.y+fr.h/2))),
+          fcx:fr.x+fr.w/2,fcy:fr.y+fr.h/2};
+        return;
+      }
+    }
     if(zoomTool){e.preventDefault();setViewZoom(viewZoom*((e.altKey||e.button===2)?0.8:1.25));log('zoom tool '+(e.altKey||e.button===2?'out':'in')+' '+Math.round(viewZoom*100)+'%');return}
     if(brush!=='off'&&hasCut){painting=true;pushUndo();brushAt(e);return}
     panning={x:e.clientX,y:e.clientY,panX:panX,panY:panY};
@@ -2437,18 +2639,34 @@ function init(){
   });
   v.addEventListener('pointerleave',hideBrushRing);
   window.addEventListener('pointermove',function(e){
+    if(cropDrag&&img){
+      var pt=viewToSource(e);
+      if(cropDrag.mode==='move'){
+        setCrop(cropDrag.cx+(pt.x-cropDrag.x)/img.naturalWidth,
+                cropDrag.cy+(pt.y-cropDrag.y)/img.naturalHeight,
+                cropDrag.zoom,false,crop.angle);
+      }else{
+        var d=Math.max(10,Math.hypot(pt.x-cropDrag.fcx,pt.y-cropDrag.fcy));
+        setCrop(cropDrag.cx,cropDrag.cy,cropDrag.zoom*cropDrag.dist/d,false,crop.angle);
+      }
+      render();return;
+    }
     if(painting){brushAt(e);return}
     if(panning)setViewZoom(viewZoom,panning.panX+(e.clientX-panning.x),panning.panY+(e.clientY-panning.y));
   });
-  window.addEventListener('pointerup',function(){painting=false;panning=null;document.body.classList.remove('panning');syncCursor()});
+  window.addEventListener('pointerup',function(){if(cropDrag){log('crop frame drag cx='+crop.cx.toFixed(3)+' cy='+crop.cy.toFixed(3)+' zoom='+crop.zoom.toFixed(2));cropDrag=null}painting=false;panning=null;document.body.classList.remove('panning');syncCursor()});
   $('drop').addEventListener('wheel',function(e){
     if(!img)return;e.preventDefault();
+    if(currentPanel==='crop'&&cropFit!=='fit'&&exportSize()[0]){
+      setCrop(crop.cx,crop.cy,crop.zoom*(e.deltaY<0?1.08:0.93),false,crop.angle);
+      render();return;
+    }
     setViewZoom(viewZoom*(e.deltaY<0?1.15:0.87));
   },{passive:false});
   $('zoomInBtn').onclick=function(){setViewZoom(viewZoom*1.25)};
   $('zoomOutBtn').onclick=function(){setViewZoom(viewZoom/1.25)};
   $('zoomFitBtn').onclick=function(){setViewZoom(1,0,0);log('view zoom fit')};
-  $('sizeSel').onchange=function(){updateSizeWarn();render();if(hasCut)applyAutoFaceIfPassport();uiSync()};$('customW').oninput=updateSizeWarn;$('customH').oninput=updateSizeWarn;
+  $('sizeSel').onchange=function(){updateSizeWarn();render();if(hasCut)applyAutoFaceIfPassport();updateCropStudio();uiSync()};$('customW').oninput=updateSizeWarn;$('customH').oninput=updateSizeWarn;
   initSettings();
   initHelp();
   initComponents();
@@ -2485,6 +2703,11 @@ function applyPreset(name){
   if(name==='passport-white'){pickBg('#ffffff');pickSize('413x531')}
   else if(name==='passport-blue'){pickBg('#2f6fd0');pickSize('413x531')}
   else if(name==='enlargement'){pickBg('transparent');pickSize('1500x2100')}
+  else if(name==='print-5x7'||name==='print-8x10'||name==='print-pc'){
+    cropOrient='portrait';cropFit='fill';$('fmtSel').value='jpg';
+    pickSize(name==='print-5x7'?'1500x2100':name==='print-8x10'?'2400x3000':'1200x1800');
+    showPanel('crop');
+  }
   log('preset '+name+' bg='+bg+' size='+$('sizeSel').value);
   setStatus('Preset: '+name.replace('-',' ')+'. '+(img?(hasCut?'Adjust, then Save Photo.':'Click Remove Background.'):'Open a photo to start.'));
   uiSync();
@@ -2502,7 +2725,7 @@ function setMode(m){
   if(m==='beginner'&&cur&&cur.getAttribute('data-panel')==='touchup')showPanel('fix');
 }
 var currentPanel='fix';
-var PANEL_TITLES={background:'Background',fix:'Fix Edges',touchup:'Touch-up',size:'Passport Studio',sheet:'Passport Sheet',batch:'Batch Mode'};
+var PANEL_TITLES={background:'Background',fix:'Fix Edges',touchup:'Touch-up',size:'Passport Studio',crop:'Crop & Print',sheet:'Passport Sheet',batch:'Batch Mode'};
 function showPanel(name){
   if(document.body.classList.contains('beginner')&&name==='touchup')name='fix';
   Array.prototype.forEach.call(document.querySelectorAll('#adjustBar .adj'),function(b){
@@ -2524,6 +2747,7 @@ function showPanel(name){
   $('batchWorkspace').hidden=!bw;$('drop').hidden=bw;$('stageBar').hidden=bw;
   if(bw)batchRender();
   if(name==='sheet'&&img&&hasCut)makeSheet(true);
+  if(name==='crop'){render();updateCropStudio()}else updateCropStudio();
   syncCursor();
   log('panel '+name);
 }
