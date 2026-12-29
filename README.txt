@@ -1,4 +1,4 @@
-Design Lab v2.21 — by ZCODE Studio
+Design Lab v2.22 — by ZCODE Studio
 Offline background removal + passport/enlargement finishing for Windows 7.
 
 START (shop PC)
@@ -113,8 +113,11 @@ NOTES
   migrated). Polish (v2.18): Auto Enhance + skin/noise/sharpen.
   Crop & Print + Passport Studio: gold frame, safe margin for head +
   cap/gele/headtie, DPI badge, exact preview.
-- Launcher (v2.13): finds Chrome/Edge/Brave in more places and
-  offers the Edge 109 offline installer when no browser exists.
+- Launcher fix (v2.22): finds Chrome/Edge wherever Windows put
+  it - registry, every user profile, other drives, taskbar/
+  Desktop shortcuts - and offers the Edge 109 offline installer
+  only when no browser exists anywhere. If updating, copy files
+  over the old folder and keep ".chrome-profile".
 - Fully offline. Photos never leave this computer. No account.
 - Activation/settings/actions live in the ".chrome-profile" folder
   INSIDE this app folder. Deleting it (or clearing site data) means a

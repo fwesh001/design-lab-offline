@@ -16,6 +16,12 @@ Offline background removal + passport/enlargement photo finishing for
   8 GB RAM +, ~20s/photo WASM, falls back to People on failure).
   Full U2Net/ISNet/BiRefNet-1024 rejected: size + WASM OOM/slow.
 - Background: transparent / white / blue / red / custom colour / image.
+- Launcher fix (v2.22): browser hunt now checks registry App
+  Paths (HKCU/HKLM/WOW6432), standard folders, every user
+  profile, default-browser + pinned/Desktop/Start shortcuts
+  (read-only PowerShell), other drives C:–H: + app drive, PATH;
+  Edge 109 installer offered only after all fail, then re-detects.
+  Launcher is CRLF. Copy over old folder, keep `.chrome-profile`.
 - Safety fixes (v2.21): stale passport sheet cleared on new/corrupt
   load + layout fail; Automate sheet keeps photo bg colour; crop
   zoom clamped >=1 (rect inside photo); editor custom size 1–24 in;
