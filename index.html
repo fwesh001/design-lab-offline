@@ -16,7 +16,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=2.15">
+<link rel="stylesheet" href="style.css?v=2.16">
 </head><body>
 <header>
   <img class="logo" src="logo.svg" alt="Design Lab logo" width="38" height="38">
@@ -54,7 +54,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
   <button class="adj" data-panel="background" title="Background · colour, image, model"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="10" r="3.2"/><path d="M5 20c1.5-3 4-4.5 7-4.5s5.5 1.5 7 4.5"/></svg><span>Background<small>colour · image · model</small></span></button>
   <button class="adj sel" data-panel="fix" title="Fix Edges · edge softness (feather) & brush"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5"/></svg><span>Fix Edges<small>edge softness · brush</small></span></button>
   <button class="adj pro-only" data-panel="touchup" title="Touch-up · light & skin"><svg viewBox="0 0 24 24"><path d="M4 20 14.5 9.5M12 4l2 2M17 3l1.6 1.6M20 8l-1.6 1.6M15.5 6.5l2 2"/><path d="M13 11l-6.5 6.5L4 20l2.5-2.5L13 11z"/></svg><span>Touch-up<small>light · skin</small></span></button>
-  <button class="adj" data-panel="size" title="Print Size · passport & enlargement"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg><span>Print Size<small>passport · enlargement</small></span></button>
+  <button class="adj" data-panel="size" title="Passport Studio · guides, size, crop"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg><span>Passport Studio<small>guides · size · crop</small></span></button>
   <button class="adj" data-panel="sheet" title="Sheet · 4 / 6 / 8-up"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span>Sheet<small>4 / 6 / 8-up</small></span></button>
   <button class="adj" data-panel="batch" title="Batch · many photos, download all as one ZIP file"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg><span>Batch<small>many photos · one file</small></span></button>
 </nav>
@@ -206,8 +206,19 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
       </section>
 
       <section class="card" data-panel="size">
-        <h3 class="card-head" data-collapse>Print Size · print quality (300 DPI) <span class="chev">▾</span></h3>
+        <h3 class="card-head" data-collapse>Passport Studio · size preset <span class="chev">▾</span></h3>
         <div class="card-body">
+          <div class="pp-sizes" role="group" aria-label="Passport size preset">
+            <button class="pp-size" data-pp-size="413x531"><b>35 × 45 mm</b><small>NG · UK · EU</small></button>
+            <button class="pp-size" data-pp-size="600x600"><b>2 × 2 in</b><small>US visa</small></button>
+            <button class="pp-size" data-pp-size="custom"><b>Custom</b><small>type size</small></button>
+          </div>
+          <div class="pp-sws" role="group" aria-label="Passport background">
+            <button class="pp-sw" data-pp-bg="#ffffff"><span class="pp-dot" style="background:#ffffff"></span>White</button>
+            <button class="pp-sw" data-pp-bg="#2f6fd0"><span class="pp-dot" style="background:#2f6fd0"></span>Blue</button>
+            <button class="pp-sw" data-pp-bg="#c9ced6"><span class="pp-dot" style="background:#c9ced6"></span>Grey</button>
+          </div>
+          <label class="bw-label">Print size · print quality (300 DPI)
           <select id="sizeSel">
             <option value="0x0">Original size</option>
             <option value="413x531">Passport 35×45 mm</option>
@@ -216,7 +227,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
             <option value="2400x3000">Enlargement 8×10 in</option>
             <option value="3600x4800">Enlargement 12×16 in</option>
             <option value="custom">Custom size…</option>
-          </select>
+          </select></label>
           <div id="customRow" class="row" hidden>
             <label>W in <input type="number" id="customW" value="6" min="0.5" step="0.1"></label>
             <label>H in <input type="number" id="customH" value="8" min="0.5" step="0.1"></label>
@@ -225,22 +236,34 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
         </div>
       </section>
 
-      <section class="card pro-only" data-panel="size">
-        <h3 class="card-head" data-collapse>Passport Crop <span class="chev">▾</span></h3>
+      <section class="card" data-panel="size">
+        <h3 class="card-head" data-collapse>Compliance check <span class="chev">▾</span></h3>
+        <div class="card-body">
+          <div class="pp-checkwrap">
+            <canvas id="passportPreview" width="124" height="159" aria-label="Exact passport preview"></canvas>
+            <ul id="passportCheck" class="pp-check"><li class="warn">! Open a photo and Remove Background — guides and checks appear here.</li></ul>
+          </div>
+          <p class="small">Preview = exact saved passport (crop, straighten, background). Guides on the photo: crown, eye line, chin.</p>
+        </div>
+      </section>
+
+      <section class="card" data-panel="size">
+        <h3 class="card-head" data-collapse>Adjust crop <span class="chev">▾</span></h3>
         <div class="card-body">
           <div class="row">
-            <button id="autoFaceBtn" class="chip" disabled>Auto Face Centre</button>
-            <button id="cropResetBtn" class="chip">Centre Crop</button>
+            <button id="autoFaceBtn" class="chip" disabled>◎ Auto centre face</button>
+            <button id="cropResetBtn" class="chip">Reset</button>
           </div>
-          <label class="slider">Crop ↔ <input type="range" id="cropX" min="0" max="100" value="50"><input type="number" class="num" id="cropXVal" value="50" min="0" max="100" step="1" aria-label="Crop left-right value"></label>
-          <label class="slider">Crop ↕ <input type="range" id="cropY" min="0" max="100" value="50"><input type="number" class="num" id="cropYVal" value="50" min="0" max="100" step="1" aria-label="Crop up-down value"></label>
-          <label class="slider">Crop zoom <input type="range" id="cropZoom" min="50" max="300" value="100"><input type="number" class="num" id="cropZoomVal" value="100" min="50" max="300" step="1" aria-label="Crop zoom value"></label>
-          <p class="small">Gold box on the photo = what will be saved at the print size above. Auto Face works after Remove Background; adjust with sliders if needed. Batch uses Auto Face per photo for passport sizes.</p>
+          <label class="slider">Zoom <input type="range" id="cropZoom" min="50" max="300" value="100"><input type="number" class="num" id="cropZoomVal" value="100" min="50" max="300" step="1" aria-label="Crop zoom value"></label>
+          <label class="slider">Move ↔ <input type="range" id="cropX" min="0" max="100" value="50"><input type="number" class="num" id="cropXVal" value="50" min="0" max="100" step="1" aria-label="Crop left-right value"></label>
+          <label class="slider">Move ↕ <input type="range" id="cropY" min="0" max="100" value="50"><input type="number" class="num" id="cropYVal" value="50" min="0" max="100" step="1" aria-label="Crop up-down value"></label>
+          <label class="slider">Straighten <input type="range" id="cropAngle" min="-15" max="15" value="0" step="0.5"><input type="number" class="num" id="cropAngleVal" value="0" min="-15" max="15" step="0.5" aria-label="Straighten degrees value"></label>
+          <p class="small">Gold frame on the photo = what will be saved. Auto centre targets head 60–75% of frame height with crown space and shoulders visible. Batch passport uses the same auto centre per photo.</p>
         </div>
       </section>
 
       <section class="card" id="sheetCard" data-panel="sheet">
-        <h3 class="card-head" data-collapse>Passport Sheet <span class="chev">▾</span></h3>
+        <h3 class="card-head" data-collapse>Sheet preview — exact print <span class="chev">▾</span></h3>
         <div class="card-body">
           <div class="row">
             <select id="sheetCount" aria-label="Photos per sheet">
@@ -250,7 +273,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
               <option value="4x6" selected>4×6 in paper</option><option value="a4">A4 paper</option>
             </select>
           </div>
-          <p class="small">Uses the passport size selected in Print Size (35×45 mm if none). Make / Save Sheet are in the action bar below. Print at 100% / Actual size.</p>
+          <p class="small">Preview below is the exact sheet that Save Sheet downloads — same crop, guides checked. Uses the Passport Studio size (35×45 mm if none). Print at 100% / Actual size, cut on guides.</p>
           <canvas id="sheetView" hidden></canvas>
           <p id="sheetInfo" class="small"></p>
         </div>
@@ -529,7 +552,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
         </ol>
         <p class="small">This PC is offline, so Design Lab cannot check for updates itself. Ask ZCODE Studio for the latest folder. Your activation code, saved settings and preferences stay on this desktop.</p>
         <h3>What's new in <span data-version></span></h3>
-        <p class="small">People+ + Beta: People+ runs the People model twice (normal + mirrored) for cleaner Win 7 edges at about 2× time, no download. Beta BiRefNet-Lite int8 384 (47 MB optional download/cache, separate Beta pack offline) is an experimental near-Pro model for single photos on the 2 GB shop PC — close Photoshop/Corel first; it falls back to People if it fails. People stays the fast default. Plus Pro model + shop fixes: People (MODNet) is now the default model — tested faster and cleaner than the old Fast on people, including complex photos; Objects is for products. Optional Pro model (BiRefNet-Lite 512, 94 MB one-time download, cached in the browser; offline Pro pack file) gives the cleanest edges on complex photos for 8 GB PCs (~20s/photo, never the 2 GB shop PC) and falls back to People if it fails. A wrong PC clock after restart no longer locks out a valid licence, and opening index.html directly now warns it can ask for a new code. Plus maintainability (audit Batch D): one version number everywhere, automated smoke tests and structure docs for safer updates — no behaviour change. Plus polish: pictures in Help topics, music mini-player stays with a Stop button once music has been used, clearer keyboard focus, named slider value boxes for screen readers, reduced-motion respected everywhere, light-theme check pass. Plus shop safety: warnings before a very large batch (over 30 photos or about 150 MB) or a very large photo can slow an old PC, a slower/strong-PC warning on Quality, licence-expiry warnings at 30/7/1 days, copy buttons on the activation screen, and bottom steps that open their panel. Plus v2.9 easier to read: bigger labels and buttons, plain words (edge softness, saved settings, download all as one ZIP file), and flagged photos now show amber while failed stay red. Plus: drag the left edge of the adjustment column to resize it (260–520px, remembered on this desktop; double-click the edge to reset). Batch rows have icon buttons, and clicking a thumbnail or review card opens a before/after compare lightbox (drag handle, Flag/Redo/OK-Next). Batch progress shows centre screen while a batch runs — big percent, current photo, time left, Pause / Minimise to corner / Cancel; minimise and keep editing, tap the corner pill to bring the card back. Plus v2.5 detailed Help (9 topics + search), v2.4 custom cursors and v2.0 themes.</p>
+        <p class="small">Passport Studio: auto centre now frames the head at 60–75% of the passport height (crown space, chin and shoulders inside — fixes the over-zoomed crop that cut chins on sheets). Crown / eye line / chin guides + HEAD % show on the photo, a Compliance check lists head, eye line, crown, shoulders, background and print quality, and the small preview is the exact saved passport. New Zoom / Move / Straighten sliders, size presets (35×45, 2×2, Custom) and White/Blue/Grey swatches. Sheet preview is the exact print and refreshes as you adjust; batch passport uses the same auto centre per photo. Plus People+ + Beta: People+ runs the People model twice (normal + mirrored) for cleaner Win 7 edges at about 2× time, no download. Beta BiRefNet-Lite int8 384 (47 MB optional download/cache, separate Beta pack offline) is an experimental near-Pro model for single photos on the 2 GB shop PC — close Photoshop/Corel first; it falls back to People if it fails. People stays the fast default. Plus Pro model + shop fixes: People (MODNet) is now the default model — tested faster and cleaner than the old Fast on people, including complex photos; Objects is for products. Optional Pro model (BiRefNet-Lite 512, 94 MB one-time download, cached in the browser; offline Pro pack file) gives the cleanest edges on complex photos for 8 GB PCs (~20s/photo, never the 2 GB shop PC) and falls back to People if it fails. A wrong PC clock after restart no longer locks out a valid licence, and opening index.html directly now warns it can ask for a new code. Plus maintainability (audit Batch D): one version number everywhere, automated smoke tests and structure docs for safer updates — no behaviour change. Plus polish: pictures in Help topics, music mini-player stays with a Stop button once music has been used, clearer keyboard focus, named slider value boxes for screen readers, reduced-motion respected everywhere, light-theme check pass. Plus shop safety: warnings before a very large batch (over 30 photos or about 150 MB) or a very large photo can slow an old PC, a slower/strong-PC warning on Quality, licence-expiry warnings at 30/7/1 days, copy buttons on the activation screen, and bottom steps that open their panel. Plus v2.9 easier to read: bigger labels and buttons, plain words (edge softness, saved settings, download all as one ZIP file), and flagged photos now show amber while failed stay red. Plus: drag the left edge of the adjustment column to resize it (260–520px, remembered on this desktop; double-click the edge to reset). Batch rows have icon buttons, and clicking a thumbnail or review card opens a before/after compare lightbox (drag handle, Flag/Redo/OK-Next). Batch progress shows centre screen while a batch runs — big percent, current photo, time left, Pause / Minimise to corner / Cancel; minimise and keep editing, tap the corner pill to bring the card back. Plus v2.5 detailed Help (9 topics + search), v2.4 custom cursors and v2.0 themes.</p>
       </section>
       <div class="settings-actions">
         <button id="settingsReset">Reset to defaults</button>
@@ -540,5 +563,5 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
   </div>
 </div>
 <script src="lib/ort.min.js"></script>
-<script src="app.js?v=2.15"></script>
+<script src="app.js?v=2.16"></script>
 </body></html>

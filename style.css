@@ -646,3 +646,28 @@ html[data-theme="light"] .model-card.pro{background:linear-gradient(160deg,#fff7
 html[data-theme="light"] .model-desc{color:#5d7263}
 html[data-theme="light"] .model-meta span{background:#eef3ee;color:#3d5546}
 html[data-theme="light"] .model-card.pro .model-meta span{background:#f7e7b8;color:#6b4a00}
+
+/* v2.16 Passport Studio */
+.pp-sizes{display:flex;gap:7px;margin-bottom:8px}
+.pp-size{flex:1;padding:8px 4px;text-align:center;font-size:12px;line-height:1.35}
+.pp-size b{display:block;font-size:13px}
+.pp-size small{color:#8aa392}
+.pp-size.sel{border-color:#f5b921;background:#2a2110;color:#ffd97a}
+.pp-size.sel small{color:#e8c87a}
+.pp-sws{display:flex;gap:7px;margin-bottom:9px}
+.pp-sw{flex:1;padding:7px 4px;font-size:12px;min-height:36px}
+.pp-sw.sel{border-color:#f5b921;color:#ffd97a;font-weight:700}
+.pp-dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:1px solid #5a6d60}
+.pp-checkwrap{display:flex;gap:10px;align-items:flex-start}
+#passportPreview{flex:none;width:104px;height:auto;border:2px solid #f5b921;border-radius:6px;background:#fff}
+.pp-check{list-style:none;margin:0;padding:0;font-size:12px;line-height:1.55;min-width:0}
+.pp-check li{margin:2px 0}
+.pp-check .ok{color:#7fd6ae;font-weight:800}
+.pp-check .bad{color:#ff9d94;font-weight:800}
+.pp-check .warn{color:#f5b921;font-weight:700}
+.pp-check b{color:#ffd97a}
+#sheetView{width:100%;height:auto}
+html[data-theme="light"] .pp-size.sel{background:#fdf3d7;color:#7a5a00}
+html[data-theme="light"] .pp-sw.sel{color:#7a5a00}
+html[data-theme="light"] .pp-check b{color:#7a5a00}
+html[data-theme="light"] .pp-check .ok{color:#0b6b4f}
