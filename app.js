@@ -14,6 +14,15 @@ function log(msg){
 window.addEventListener('error',function(e){log('ERROR '+(e.message||e.type)+' @ '+(e.filename||'')+':'+(e.lineno||''))});
 window.addEventListener('unhandledrejection',function(e){log('ERROR unhandled: '+((e.reason&&e.reason.message)||e.reason))});
 function baseUrl(){return location.href.replace(/[^\/]*(\?.*)?$/,'')}
+/* Global shortcuts must never fire while typing or while a dialog /
+   lightbox / custom select owns the keyboard. */
+function shortcutsBlocked(e){
+  var t=e&&e.target,tag=t&&t.tagName;
+  if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(t&&t.isContentEditable))return true;
+  var ids=['modalBackdrop','settingsBackdrop','lightboxBackdrop'];
+  for(var i=0;i<ids.length;i++){var el=$(ids[i]);if(el&&!el.hidden)return true}
+  return !!document.querySelector('.csel.open');
+}
 function fetchTest(path){
   var url=baseUrl()+path,t0=Date.now();
   log('fetch test: '+url);
@@ -3040,6 +3049,7 @@ function init(){
   $('undoBtn').onclick=function(){if(!undoStack.length)return;redoStack.push(mask.toDataURL());restoreMask(undoStack.pop());syncUndo()};
   $('redoBtn').onclick=function(){if(!redoStack.length)return;undoStack.push(mask.toDataURL());restoreMask(redoStack.pop());syncUndo()};
   document.addEventListener('keydown',function(e){
+    if(shortcutsBlocked(e))return;
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();(e.shiftKey?$('redoBtn'):$('undoBtn')).click()}
   });
   var v=$('view');
@@ -3262,8 +3272,7 @@ function initUI(){
   $('fmtSelSheet').addEventListener('change',function(){$('fmtSel').value=this.value});
   /* keyboard shortcuts (ignore while typing) */
   document.addEventListener('keydown',function(e){
-    var t=e.target,tag=t&&t.tagName;
-    if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(t&&t.isContentEditable))return;
+    if(shortcutsBlocked(e))return;
     if($('app').hidden)return;
     var k=(e.key||'').toLowerCase();
     if((e.ctrlKey||e.metaKey)&&k===','){e.preventDefault();openSettings();return}
