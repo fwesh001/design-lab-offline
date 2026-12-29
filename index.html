@@ -24,7 +24,9 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
   <div class="presets" id="presetRow" aria-label="Presets">
     <button class="preset" data-preset="passport-white">Passport White</button>
     <button class="preset" data-preset="passport-blue">Passport Blue</button>
-    <button class="preset" data-preset="enlargement">Enlargement</button>
+    <button class="preset" data-preset="print-5x7">5×7 Print</button>
+    <button class="preset" data-preset="print-8x10">8×10 Print</button>
+    <button class="preset" data-preset="print-pc">PC Print</button>
   </div>
   <div class="spacer"></div>
   <div class="mode" id="modeRow" aria-label="Experience mode">
@@ -55,6 +57,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
   <button class="adj sel" data-panel="fix" title="Fix Edges · edge softness (feather) & brush"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5"/></svg><span>Fix Edges<small>edge softness · brush</small></span></button>
   <button class="adj pro-only" data-panel="touchup" title="Touch-up · light & skin"><svg viewBox="0 0 24 24"><path d="M4 20 14.5 9.5M12 4l2 2M17 3l1.6 1.6M20 8l-1.6 1.6M15.5 6.5l2 2"/><path d="M13 11l-6.5 6.5L4 20l2.5-2.5L13 11z"/></svg><span>Touch-up<small>light · skin</small></span></button>
   <button class="adj" data-panel="size" title="Passport Studio · guides, size, crop"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg><span>Passport Studio<small>guides · size · crop</small></span></button>
+  <button class="adj" data-panel="crop" title="Crop &amp; Print · PC, 5×7, 8×10"><svg viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/></svg><span>Crop &amp; Print<small>PC · 5×7 · 8×10</small></span></button>
   <button class="adj" data-panel="sheet" title="Sheet · 4 / 6 / 8-up"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span>Sheet<small>4 / 6 / 8-up</small></span></button>
   <button class="adj" data-panel="batch" title="Batch · many photos, download all as one ZIP file"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg><span>Batch<small>many photos · one file</small></span></button>
 </nav>
@@ -223,9 +226,15 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
             <option value="0x0">Original size</option>
             <option value="413x531">Passport 35×45 mm</option>
             <option value="600x600">Passport 2×2 in</option>
+            <option value="1200x1800">PC 4×6 in postcard</option>
             <option value="1500x2100">Enlargement 5×7 in</option>
             <option value="2400x3000">Enlargement 8×10 in</option>
+            <option value="3000x3600">Enlargement 10×12 in</option>
             <option value="3600x4800">Enlargement 12×16 in</option>
+            <option value="1240x1748">A6 105×148 mm</option>
+            <option value="1748x2480">A5 148×210 mm</option>
+            <option value="2480x3508">A4 210×297 mm</option>
+            <option value="1050x1500">Wallet 3.5×5 in</option>
             <option value="custom">Custom size…</option>
           </select></label>
           <div id="customRow" class="row" hidden>
@@ -243,7 +252,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
             <canvas id="passportPreview" width="124" height="159" aria-label="Exact passport preview"></canvas>
             <ul id="passportCheck" class="pp-check"><li class="warn">! Open a photo and Remove Background — guides and checks appear here.</li></ul>
           </div>
-          <p class="small">Preview = exact saved passport (crop, straighten, background). Guides on the photo: crown, eye line, chin.</p>
+          <p class="small">Preview = exact saved passport (crop, straighten, background). Guides on the photo: crown + anything worn on the head (cap / gele / headtie), eye line, chin.</p>
         </div>
       </section>
 
@@ -258,7 +267,63 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
           <label class="slider">Move ↔ <input type="range" id="cropX" min="0" max="100" value="50"><input type="number" class="num" id="cropXVal" value="50" min="0" max="100" step="1" aria-label="Crop left-right value"></label>
           <label class="slider">Move ↕ <input type="range" id="cropY" min="0" max="100" value="50"><input type="number" class="num" id="cropYVal" value="50" min="0" max="100" step="1" aria-label="Crop up-down value"></label>
           <label class="slider">Straighten <input type="range" id="cropAngle" min="-15" max="15" value="0" step="0.5"><input type="number" class="num" id="cropAngleVal" value="0" min="-15" max="15" step="0.5" aria-label="Straighten degrees value"></label>
-          <p class="small">Gold frame on the photo = what will be saved. Auto centre targets head 60–75% of frame height with crown space and shoulders visible. Batch passport uses the same auto centre per photo.</p>
+          <p class="small">Gold frame on the photo = what will be saved. Auto centre targets head 60–75% of frame height with space above head + headwear and shoulders visible. Batch passport uses the same auto centre per photo.</p>
+        </div>
+      </section>
+
+      <section class="card" data-panel="crop">
+        <h3 class="card-head" data-collapse>Crop &amp; Print · print size <span class="chev">▾</span></h3>
+        <div class="card-body">
+          <div class="crop-sizes" role="group" aria-label="Print size">
+            <button class="crop-size" data-crop-size="1200x1800"><b>PC 4×6</b><small>postcard</small></button>
+            <button class="crop-size" data-crop-size="1500x2100"><b>5×7</b><small>★ most asked</small></button>
+            <button class="crop-size" data-crop-size="2400x3000"><b>8×10</b><small>frame size</small></button>
+            <button class="crop-size" data-crop-size="3000x3600"><b>10×12</b><small>enlargement</small></button>
+            <button class="crop-size" data-crop-size="1240x1748"><b>A6</b><small>105×148 mm</small></button>
+            <button class="crop-size" data-crop-size="2480x3508"><b>A4</b><small>photo paper</small></button>
+            <button class="crop-size" data-crop-size="413x531"><b>35×45</b><small>passport</small></button>
+            <button class="crop-size" data-crop-size="3600x4800"><b>12×16</b><small>big frame</small></button>
+            <button class="crop-size" data-crop-size="custom"><b>Custom</b><small>type size</small></button>
+          </div>
+          <div id="cropCustomRow" class="row" hidden>
+            <label>W in <input type="number" id="cropCustomW" value="6" min="0.5" step="0.1"></label>
+            <label>H in <input type="number" id="cropCustomH" value="8" min="0.5" step="0.1"></label>
+          </div>
+          <p class="small">Tap size → drag the gold frame on the photo → Save. Drag inside frame to move, corners to zoom (shape locked), scroll on photo to zoom crop.</p>
+        </div>
+      </section>
+
+      <section class="card" data-panel="crop">
+        <h3 class="card-head" data-collapse>Frame <span class="chev">▾</span></h3>
+        <div class="card-body">
+          <p class="crop-tglab">Orientation</p>
+          <div class="crop-toggle" role="group" aria-label="Orientation">
+            <button data-crop-orient="portrait" class="sel">▯ Portrait</button>
+            <button data-crop-orient="landscape">▭ Landscape ↻</button>
+          </div>
+          <p class="crop-tglab">Photo in frame</p>
+          <div class="crop-toggle" role="group" aria-label="Fill or fit">
+            <button data-crop-fit="fill" class="sel">Fill — crop edges</button>
+            <button data-crop-fit="fit">Fit — cut nobody</button>
+          </div>
+          <label class="slider">Zoom <input type="range" id="cropStudioZoom" min="50" max="300" value="100"><input type="number" class="num" id="cropStudioZoomVal" value="100" min="50" max="300" step="1" aria-label="Crop studio zoom value"></label>
+          <label class="slider">Straighten <input type="range" id="cropStudioAngle" min="-15" max="15" value="0" step="0.5"><input type="number" class="num" id="cropStudioAngleVal" value="0" min="-15" max="15" step="0.5" aria-label="Crop studio straighten degrees value"></label>
+          <div class="row">
+            <button id="cropAutoBtn" class="chip" disabled>◎ Auto centre person</button>
+            <button id="cropStudioResetBtn" class="chip">Reset frame</button>
+          </div>
+          <p class="small">Dashed safe margin: keep the whole head <b>including cap / gele / headtie</b> and faces inside it — frames and borderless printing eat the edges.</p>
+        </div>
+      </section>
+
+      <section class="card" data-panel="crop">
+        <h3 class="card-head" data-collapse>Exact preview — what prints <span class="chev">▾</span></h3>
+        <div class="card-body">
+          <div id="cropDpi" class="crop-dpi"><span class="dot"></span><div><b>Open a photo</b><small>DPI check appears here</small></div></div>
+          <div class="crop-prevwrap">
+            <canvas id="cropPreview" width="124" height="174" aria-label="Exact crop preview"></canvas>
+            <p class="small">Preview = exact saved file (crop, straighten, background). <b>Amber/red badge</b> warns before printing a small WhatsApp photo big &amp; soft. Batch uses this crop recipe, auto-centred per photo.</p>
+          </div>
         </div>
       </section>
 
@@ -291,6 +356,9 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
               <option value="current">Current settings</option>
               <option value="passport-white">Passport White</option>
               <option value="passport-blue">Passport Blue</option>
+              <option value="print-pc">PC Print 4×6</option>
+              <option value="print-5x7">5×7 Print</option>
+              <option value="print-8x10">8×10 Print</option>
               <option value="enlargement">Enlargement 5×7</option>
             </select></label>
           <p id="batchRecipeInfo" class="small"></p>
