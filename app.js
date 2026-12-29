@@ -178,6 +178,7 @@ function proDownload(){
           return {ab:ab.buffer,total:total};
         }
         chunks.push(x.value);got+=x.value.length;
+        if(got>PRO_BYTES){if(reader.cancel)reader.cancel();throw new Error('download larger than expected Pro model ('+PRO_BYTES+' bytes)')}
         var pct=Math.min(100,Math.round(got/total*100));
         if(bar)bar.style.width=pct+'%';
         proStatus('Downloading Pro model… '+Math.round(got/1048576)+' of '+Math.round(total/1048576)+' MB ('+pct+'%)');
@@ -186,7 +187,7 @@ function proDownload(){
     }
     return pump();
   }).then(function(res){
-    if(res.ab.byteLength<50e6)throw new Error('download too small ('+res.ab.byteLength+' bytes)');
+    if(res.ab.byteLength!==PRO_BYTES)throw new Error('download wrong size ('+res.ab.byteLength+' bytes, expected '+PRO_BYTES+')');
     proBuffer=res.ab;
     var store=window.caches?caches.open(PRO_CACHE).then(function(c){
       return c.put(PRO_URL,new Response(res.ab.slice(0),{headers:{'Content-Type':'application/octet-stream'}}));
@@ -215,7 +216,11 @@ function proLoadBuffer(){
       return r.arrayBuffer();
     });
   }).then(function(ab){
-    if(ab.byteLength<50e6)throw new Error('Pro model file looks incomplete');
+    if(ab.byteLength!==PRO_BYTES){
+      if(window.caches)caches.open(PRO_CACHE).then(function(c){return c.delete(PRO_URL)}).catch(function(){});
+      proSetState('error','Pro model file is the wrong size ('+ab.byteLength+' bytes, expected '+PRO_BYTES+') — removed from cache. Download it again, or re-copy the Pro pack.');
+      throw new Error('Pro model file wrong size ('+ab.byteLength+' bytes)');
+    }
     proBuffer=ab;return ab;
   });
 }
@@ -257,13 +262,14 @@ function betaDownload(){
     function pump(){return reader.read().then(function(x){
       if(x.done){var ab=new Uint8Array(got),off=0;chunks.forEach(function(ch){ab.set(ch,off);off+=ch.length});return {ab:ab.buffer,total:total};}
       chunks.push(x.value);got+=x.value.length;
+      if(got>BETA_BYTES){if(reader.cancel)reader.cancel();throw new Error('download larger than expected Beta model ('+BETA_BYTES+' bytes)')}
       var pct=Math.min(100,Math.round(got/total*100));
       if(bar)bar.style.width=pct+'%';
       betaStatus('Downloading Beta model… '+Math.round(got/1048576)+' of '+Math.round(total/1048576)+' MB ('+pct+'%)');
       return pump();});}
     return pump();
   }).then(function(res){
-    if(res.ab.byteLength<20e6)throw new Error('download too small ('+res.ab.byteLength+' bytes)');
+    if(res.ab.byteLength!==BETA_BYTES)throw new Error('download wrong size ('+res.ab.byteLength+' bytes, expected '+BETA_BYTES+')');
     betaBuffer=res.ab;
     var store=window.caches?caches.open(BETA_CACHE).then(function(c){
       return c.put(BETA_URL,new Response(res.ab.slice(0),{headers:{'Content-Type':'application/octet-stream'}}));
@@ -282,7 +288,11 @@ function betaLoadBuffer(){
     return fetch(baseUrl()+'model/'+MODELS.beta.file).then(function(r){
       if(!r.ok)throw new Error('Beta model not downloaded yet');return r.arrayBuffer();});
   }).then(function(ab){
-    if(ab.byteLength<20e6)throw new Error('Beta model file looks incomplete');
+    if(ab.byteLength!==BETA_BYTES){
+      if(window.caches)caches.open(BETA_CACHE).then(function(c){return c.delete(BETA_URL)}).catch(function(){});
+      betaSetState('error','Beta model file is the wrong size ('+ab.byteLength+' bytes, expected '+BETA_BYTES+') — removed from cache. Download it again, or re-copy the Beta pack.');
+      throw new Error('Beta model file wrong size ('+ab.byteLength+' bytes)');
+    }
     betaBuffer=ab;return ab;});
 }
 function betaEnsureFrame(){
