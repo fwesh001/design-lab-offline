@@ -671,3 +671,34 @@ html[data-theme="light"] .pp-size.sel{background:#fdf3d7;color:#7a5a00}
 html[data-theme="light"] .pp-sw.sel{color:#7a5a00}
 html[data-theme="light"] .pp-check b{color:#7a5a00}
 html[data-theme="light"] .pp-check .ok{color:#0b6b4f}
+
+/* v2.17 Crop Studio */
+.crop-sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:8px}
+.crop-size{padding:8px 4px;text-align:center;font-size:12px;line-height:1.35;min-height:52px}
+.crop-size b{display:block;font-size:14px}
+.crop-size small{color:#8aa392}
+.crop-size.sel{border-color:#f5b921;background:#2a2110;color:#ffd97a}
+.crop-size.sel small{color:#e8c87a}
+.crop-tglab{font-size:11px;color:#8aa392;margin:10px 0 5px;text-transform:uppercase;letter-spacing:.06em}
+.crop-toggle{display:flex;background:#101613;border:1px solid #35594a;border-radius:10px;padding:3px;gap:3px}
+.crop-toggle button{flex:1;border:0;background:transparent;color:#9fc7b4;border-radius:8px;padding:7px 4px;font-size:12px;min-height:36px}
+.crop-toggle button.sel{background:var(--accent);color:#fff;font-weight:700}
+.crop-dpi{display:flex;align-items:center;gap:10px;border:1px solid #1f6b4a;background:#123524;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.crop-dpi .dot{width:14px;height:14px;border-radius:50%;background:#4ade80;flex:none}
+.crop-dpi b{font-size:14px;display:block}
+.crop-dpi small{color:#9fc7b4;font-size:11px;display:block;margin-top:2px;line-height:1.4}
+.crop-dpi.amber{border-color:#d9930d;background:#2a2110}.crop-dpi.amber .dot{background:#f5b921}
+.crop-dpi.red{border-color:#b3261e;background:#331512}.crop-dpi.red .dot{background:#ff6b5e}
+.crop-prevwrap{display:flex;gap:12px;align-items:flex-start}
+#cropPreview{flex:none;width:104px;height:auto;max-height:220px;border:2px solid #f5b921;border-radius:6px;background:#fff}
+#cropCustomRow label{font-size:12px;color:#c6d4ca}
+#cropCustomRow input{width:72px}
+.presets{flex-wrap:nowrap}
+@media(max-width:1180px){.preset{padding:5px 7px}}
+html[data-theme="light"] .crop-size.sel{background:#fdf3d7;color:#7a5a00}
+html[data-theme="light"] .crop-size.sel small{color:#7a5a00}
+html[data-theme="light"] .crop-toggle{background:#eef3ea;border-color:#c9d4c6}
+html[data-theme="light"] .crop-dpi{background:#e7f4ec}
+html[data-theme="light"] .crop-dpi small{color:#3d5546}
+html[data-theme="light"] .crop-dpi.amber{background:#fdf3d7}
+html[data-theme="light"] .crop-dpi.red{background:#fdecea}
