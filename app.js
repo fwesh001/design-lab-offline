@@ -1830,7 +1830,7 @@ function processBatchItem(it,snap,index){
         try{
           var pw=413,ph=531;
           var sheetSt={};for(var k2 in st)sheetSt[k2]=st[k2];
-          sheetSt.bg='#ffffff';sheetSt.fmt=st.fmt;sheetSt.size=[pw,ph];sheetSt.autoFaceMask=s.remove.on?m:null;
+          sheetSt.bg=(st.bg==='transparent'?'#ffffff':st.bg);sheetSt.fmt=st.fmt; /* paper is white; photo keeps its bg colour */sheetSt.size=[pw,ph];sheetSt.autoFaceMask=s.remove.on?m:null;
           sheetSt.crop={cx:0.5,cy:0.5,zoom:1,angle:0,auto:s.remove.on,fit:'fill',orient:'portrait'};
           var photo=exportCanvasFor(im,m,sheetSt,pw,ph);sheetSt.autoFaceMask=null;
           if(sheetSt._passport&&(sheetSt._passport.headPct<55||sheetSt._passport.headPct>80)&&
