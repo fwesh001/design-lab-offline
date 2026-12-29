@@ -85,6 +85,7 @@ Offline background removal + passport/enlargement photo finishing for
   White/Blue + Enlargement presets, Beginner/Pro, Save pinned
   bottom (fits 1024x768), shortcuts R/E/B/H/Z, Ctrl+S, Ctrl+Z,
   type-in slider values.
+- Fix (v2.20): no false “passport head 0%” CHECK flag on 5×7/PC/8×10 Automate runs — passport head check only for passport crops/sheets.
 - Automate (v2.19, replaces Batch): CS6 Automate → Batch style
   checkbox actions — Remove / Background / Polish / Crop / Sheet /
   Save, fields expand under each tick, presets (Passport Blue/White,
