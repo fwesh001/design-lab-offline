@@ -157,8 +157,12 @@ try {
     s = await page.evaluate(() => ({
       zip: document.getElementById('batchZipBtn')?.textContent || '',
       status: document.getElementById('batchStatus')?.textContent || '',
+      log: document.getElementById('logBox')?.textContent || '',
     }));
     assert(/\(2\)/.test(s.zip), 'automate done, ZIP ready: ' + s.zip + ' / ' + s.status);
+    // Default action is 5x7 Polish: passport head check must not fire.
+    assert(!/passport head/.test(s.log),
+      'no false passport-head flag on 5x7 automate run');
   }
 
   await page.setViewport({ width: 1024, height: 768 });

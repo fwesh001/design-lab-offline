@@ -1,6 +1,6 @@
 'use strict';
 /* Design Lab — offline background removal for Windows 7. MIT. */
-var VERSION='2.19'; /* single version source: DOM [data-version], log. Bump with tools/bump-version.mjs (also updates cache-bust queries + README.txt). */
+var VERSION='2.20'; /* single version source: DOM [data-version], log. Bump with tools/bump-version.mjs (also updates cache-bust queries + README.txt). */
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- Log tracker ---------- */
@@ -1141,7 +1141,7 @@ function exportCanvasFor(srcImg,srcMask,st,W,H){
   var sized=!!(st.size&&st.size[0]);
   if(sized){
     /* crop rectangle (face/manual) fills the print frame exactly */
-    var cr=st.crop||{cx:0.5,cy:0.5,zoom:1};var af=null;
+    var cr=st.crop||{cx:0.5,cy:0.5,zoom:1};var af=null,isPP=false;
     if(cr.fit==='fit'){
       /* Fit — cut nobody: whole photo inside frame, background fills gaps */
       var fsc=Math.min(W/srcImg.naturalWidth,H/srcImg.naturalHeight);
@@ -1154,14 +1154,17 @@ function exportCanvasFor(srcImg,srcMask,st,W,H){
       return out;
     }
     if(cr.auto&&st.autoFaceMask){
-      var isPP=(W===413&&H===531)||(W===600&&H===600)||
+      isPP=(W===413&&H===531)||(W===600&&H===600)||
         (st.size&&((st.size[0]===413&&st.size[1]===531)||(st.size[0]===600&&st.size[1]===600)));
       af=isPP?autoFaceCrop(st.autoFaceMask,srcImg.naturalWidth,srcImg.naturalHeight,W/H)
              :autoSubjectCrop(st.autoFaceMask,srcImg.naturalWidth,srcImg.naturalHeight,W/H);
       if(af){var keepFit=cr.fit,keepOrient=cr.orient;cr=af;cr.fit=keepFit;cr.orient=keepOrient}
     }
     var rect=cropRect(srcImg.naturalWidth,srcImg.naturalHeight,W/H,cr);
-    if(af)st._passport={headPct:af.headPct,face:af.face};
+    /* Passport head % only exists for passport framing. Subject crops
+       (5x7, PC, 8x10…) return headPct 0 and must never trip the
+       passport CHECK flag in Automate. */
+    if(af&&isPP)st._passport={headPct:af.headPct,face:af.face};
     var angle=(cr.angle||0)*Math.PI/180;
     if(!angle){c.drawImage(cutoutCanvas(W,H,srcImg,srcMask,st,rect),0,0);return out}
     /* straighten: render an expanded crop, rotate about frame centre */
@@ -1809,7 +1812,12 @@ function processBatchItem(it,snap,index){
       if(s.crop.on&&st.size[0]){var dpi=Math.min(im.naturalWidth/st.size[0],im.naturalHeight/st.size[1])*300;
         if(dpi<150)flags.push('may print soft at '+sizeLabel(s.crop)+' ('+Math.round(dpi)+' DPI)');}
       var out=exportCanvasFor(im,m,st);
-      if(st._passport&&(st._passport.headPct<55||st._passport.headPct>80))flags.push('passport head '+Math.round(st._passport.headPct)+'% — check framing');
+      /* Passport head check only when the crop itself is passport size.
+         Sheet framing is checked separately below. A 5x7/PC/8x10 run
+         must never flag "passport head 0%". */
+      var cropPx=s.crop.on?cropSizePx(s.crop):[0,0];
+      var cropIsPassport=(cropPx[0]===413&&cropPx[1]===531)||(cropPx[0]===600&&cropPx[1]===600);
+      if(cropIsPassport&&st._passport&&(st._passport.headPct<55||st._passport.headPct>80))flags.push('passport head '+Math.round(st._passport.headPct)+'% — check framing');
       st.autoFaceMask=null;
       var jobs=[];
       var wantMain=!(s.sheet.on&&s.sheet.single===false);
@@ -1823,6 +1831,9 @@ function processBatchItem(it,snap,index){
           sheetSt.bg='#ffffff';sheetSt.fmt=st.fmt;sheetSt.size=[pw,ph];sheetSt.autoFaceMask=s.remove.on?m:null;
           sheetSt.crop={cx:0.5,cy:0.5,zoom:1,angle:0,auto:s.remove.on,fit:'fill',orient:'portrait'};
           var photo=exportCanvasFor(im,m,sheetSt,pw,ph);sheetSt.autoFaceMask=null;
+          if(sheetSt._passport&&(sheetSt._passport.headPct<55||sheetSt._passport.headPct>80)&&
+             !flags.some(function(f){return f.indexOf('passport head')===0}))
+            flags.push('passport head '+Math.round(sheetSt._passport.headPct)+'% — check framing');
           var sheet=buildSheetCanvas(photo,s.sheet.count,s.sheet.paper,pw,ph);
           if(!sheet)throw new Error('sheet does not fit paper');
           jobs.push(canvasBytes(sheet,st.fmt).then(function(b){it.sheetBytes=b;it.sheetName=outputName(it,index,st,'-sheet',st.fmt,snap)}));
