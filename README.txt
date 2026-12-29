@@ -26,8 +26,9 @@ START (shop PC)
    Codes expire and work on one desktop only.
 
 USE
-- Presets top: Passport White / Passport Blue / Enlargement (one tap
-  sets background + print size). Beginner mode hides advanced panels.
+- Presets top: Passport White / Passport Blue / 5x7 Print / 8x10 Print /
+  PC Print (one tap sets background + print size). Beginner mode hides
+  advanced panels.
 - Passport Studio: after Remove Background the head is centred
   automatically (head 60-75% of the frame). Check the crown /
   eye line / chin guides and the Compliance check, adjust Zoom /
@@ -51,15 +52,17 @@ USE
 - Pick background: Transparent / White / Blue / Red / Colour / Image.
 - Passport: pick Passport size, face auto-centres (gold box = saved area).
   Adjust Crop sliders if needed. Zoom with +/- or mouse wheel, drag to pan.
-- Batch: Batch tab -> Open Batch Photos. Pick a Recipe (or Current
-  settings), Apply recipe to all, set filename pattern, optional sheet
-  per person / transparent copy, Start Batch. Pause/Resume anytime.
-  While it runs, progress shows centre screen (percent, current photo,
-  time left) with Pause / Minimise to corner / Cancel - minimise to
-  keep editing, tap the corner pill to bring the card back.
-  Check the Review grid, Flag bad edges, Redo flagged, Retry failed,
-  then Download ZIP. Preview/Edit opens one photo in the editor;
-  "Save edit back to batch" returns it to the queue.
+- Automate (was Batch): Automate panel -> + Add photos. Tap a preset
+  (Passport Blue/White, 5x7 Polish, PC Quick, 8x10 Frame) or tick steps
+  yourself (Remove, Background, Polish, Crop, Sheet, Save), check the
+  run summary, then Run on N photos. Pause/Resume anytime. While it
+  runs, progress shows centre screen (percent, current photo, time
+  left) with Pause / Minimise to corner / Cancel - minimise to keep
+  editing, tap the corner pill to bring the card back. Bad photos are
+  flagged CHECK without stopping the queue. Check the Review grid,
+  Flag bad edges, Redo flagged, Retry failed, then Download ZIP.
+  Preview/Edit opens one photo in the editor; "Save edit back to
+  Automate" returns it to the queue.
 - Fix edges: Feather slider, Eraser / Restore brush (Ctrl+Z = Undo).
 - Polish: Auto Enhance (one tap, sliders show what changed), then
   Exposure / Shadows / Highlights / Contrast / Warm-Cool / Colour,
@@ -84,36 +87,45 @@ CROP & PRINT (PC / 5x7 / 8x10)
   fills gaps). Portrait/Landscape flips the frame.
 - DPI badge: green sharp, amber okay, red will look soft (small
   WhatsApp photo printed big). Preview = exact saved file.
-- Batch: PC / 5x7 / 8x10 recipes auto-centre each person.
+- Automate: PC / 5x7 / 8x10 actions auto-centre each person.
 
 PASSPORT SHEET
 - Remove background, pick White/Blue background and Passport size,
   choose 4/6/8-up and 4x6 or A4 paper, Make Passport Sheet, Save Sheet.
   Print at 100% / Actual size and cut on the guides.
 
-BATCH MODE
-- Set background/feather/touch-up/size first, then Open Batch Photos,
-  Start Batch. Same settings apply to all; a bad photo is skipped and
+AUTOMATE (many photos)
+- + Add photos, tick the steps (or tap a preset), Run on N photos.
+  Same action applies to all; a bad photo is flagged/skipped and
   listed, the rest continue. Result downloads as one ZIP file.
 
 NOTES
-- 2 GB RAM PCs (e.g. Pentium shop desktop): use the Fast model,
-  close Photoshop/Corel before batch work, and keep batches to
-  about 5-10 photos at a time. Quality model is for stronger PCs.
+- 2 GB RAM PCs (e.g. Pentium shop desktop): use the People model
+  (fast default, shop-safe; Objects is for products, not people),
+  close Photoshop/Corel before Automate runs, and keep runs to about
+  10 photos at a time on 2 GB (the app warns over 30 photos / 150 MB).
+  People+ is about 2x slower; Beta is single photos; Pro needs 8 GB +.
+- Safety fixes (v2.21): a previous customer's passport sheet can no
+  longer be saved after opening a new photo; Automate passport sheets
+  keep the blue background; crop zoom, custom print size (1-24 in),
+  Beta retry, keyboard shortcuts and Pro/Beta model size checks fixed.
+- Automate (v2.19): tick-box steps replace Batch/recipes (old recipes
+  migrated). Polish (v2.18): Auto Enhance + skin/noise/sharpen.
+  Crop & Print + Passport Studio: gold frame, safe margin for head +
+  cap/gele/headtie, DPI badge, exact preview.
 - Launcher (v2.13): finds Chrome/Edge/Brave in more places and
   offers the Edge 109 offline installer when no browser exists.
-- Maintainability (v2.12): single version source, smoke tests.
-- Shop safety (v2.11): warns before very large batches/photos,
-  Quality is slower (strong PCs), licence expiry warns at 30/7/1 days.
 - Fully offline. Photos never leave this computer. No account.
-- Activation/settings live in Chrome's site data for this folder.
-  Clearing Chrome data may require a new activation code.
-- Updates: replace the folder from USB; activation usually survives
-  if the folder path stays the same.
+- Activation/settings/actions live in the ".chrome-profile" folder
+  INSIDE this app folder. Deleting it (or clearing site data) means a
+  new Machine ID and a new activation code.
+- Updates: copy the new files OVER this folder from USB and KEEP the
+  ".chrome-profile" folder - do not delete-and-replace the whole
+  folder, or activation/settings are lost.
 - Keep the folder together — index.html needs lib/ and model/ beside it.
 
 Open source (MIT): https://github.com/fwesh001/design-lab-offline
-AI models: u2netp (Fast) + MODNet (Quality). Runtime: ONNX Runtime Web.
+AI models: MODNet (People/People+) + u2netp (Objects); optional Beta/Pro packs. Runtime: ONNX Runtime Web.
 
 TROUBLESHOOTING
 - "Chrome or Edge was not found": follow step 3 above - copy the
