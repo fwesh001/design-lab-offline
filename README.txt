@@ -1,4 +1,4 @@
-Design Lab v2.15 — by ZCODE Studio
+Design Lab v2.16 — by ZCODE Studio
 Offline background removal + passport/enlargement finishing for Windows 7.
 
 START (shop PC)
@@ -27,7 +27,11 @@ START (shop PC)
 
 USE
 - Presets top: Passport White / Passport Blue / Enlargement (one tap
-  sets background + print size). Beginner mode hides advanced panels. Click an adjustment tool on the
+  sets background + print size). Beginner mode hides advanced panels.
+- Passport Studio: after Remove Background the head is centred
+  automatically (head 60-75% of the frame). Check the crown /
+  eye line / chin guides and the Compliance check, adjust Zoom /
+  Move / Straighten if needed. Sheet preview is the exact print. Click an adjustment tool on the
   top bar (Background / Fix Edges / Touch-up / Print Size / Sheet /
   Batch) to open it in the right column. Slider numbers can be typed
   directly into the small box beside each slider.

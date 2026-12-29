@@ -16,9 +16,16 @@ Offline background removal + passport/enlargement photo finishing for
   8 GB RAM +, ~20s/photo WASM, falls back to People on failure).
   Full U2Net/ISNet/BiRefNet-1024 rejected: size + WASM OOM/slow.
 - Background: transparent / white / blue / red / custom colour / image.
-- Auto Face Centre passport crop (gold crop box, manual sliders;
+- Passport Studio crop (guides, compliance check, straighten;
   batch auto-centres per photo), zoom/pan canvas (buttons, wheel, drag).
 - CS6-style fixes: feather, eraser + restore brush, undo/redo.
+- Passport Studio (v2.16): auto-centre targets head 60–75% of
+  frame (64% default, crown 8%, chin/shoulders in — fixes
+  over-zoom chin-cut sheets); crown/eye/chin guides + HEAD %
+  overlay, compliance checklist, exact passport preview,
+  Zoom/Move/Straighten, size presets + bg swatches, exact sheet
+  preview auto-refresh; batch passport same auto-centre (head%
+  logged per photo).
 - People+ + Beta (v2.15): flip-TTA cleaner Win 7 model, Beta
   BiRefNet-384 int8 optional pack + isolated ORT 1.26 runner.
   Chrome 109 shop-PC run still to be proven (fallback People).
