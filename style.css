@@ -702,3 +702,14 @@ html[data-theme="light"] .crop-dpi{background:#e7f4ec}
 html[data-theme="light"] .crop-dpi small{color:#3d5546}
 html[data-theme="light"] .crop-dpi.amber{background:#fdf3d7}
 html[data-theme="light"] .crop-dpi.red{background:#fdecea}
+
+/* Polish v2.18 */
+.auto-enhance{width:100%;padding:12px;font-size:16px;border-radius:12px}
+.auto-enhance small{display:block;font-size:11px;font-weight:600;margin-top:3px}
+.polish-slider .pol-label{width:118px;flex:none;text-align:left;line-height:1.15}
+.polish-slider .pol-label small{display:block;color:#8aa392;font-size:10px;margin-top:2px}
+.polish-modes .chip{flex:1}
+.beginner-note{display:none}
+body.beginner .beginner-note{display:block}
+body.beginner .beginner-hide{display:none!important}
+html[data-theme="light"] .polish-slider .pol-label small{color:#5c7164}

@@ -16,7 +16,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=2.17">
+<link rel="stylesheet" href="style.css?v=2.18">
 </head><body>
 <header>
   <img class="logo" src="logo.svg" alt="Design Lab logo" width="38" height="38">
@@ -55,7 +55,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
 <nav id="adjustBar" class="adjustbar" hidden aria-label="Adjustment tools">
   <button class="adj" data-panel="background" title="Background · colour, image, model"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="10" r="3.2"/><path d="M5 20c1.5-3 4-4.5 7-4.5s5.5 1.5 7 4.5"/></svg><span>Background<small>colour · image · model</small></span></button>
   <button class="adj sel" data-panel="fix" title="Fix Edges · edge softness (feather) & brush"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5"/></svg><span>Fix Edges<small>edge softness · brush</small></span></button>
-  <button class="adj pro-only" data-panel="touchup" title="Touch-up · light & skin"><svg viewBox="0 0 24 24"><path d="M4 20 14.5 9.5M12 4l2 2M17 3l1.6 1.6M20 8l-1.6 1.6M15.5 6.5l2 2"/><path d="M13 11l-6.5 6.5L4 20l2.5-2.5L13 11z"/></svg><span>Touch-up<small>light · skin</small></span></button>
+  <button class="adj" data-panel="touchup" title="Polish · light, skin & noise"><svg viewBox="0 0 24 24"><path d="M4 20 14.5 9.5M12 4l2 2M17 3l1.6 1.6M20 8l-1.6 1.6M15.5 6.5l2 2"/><path d="M13 11l-6.5 6.5L4 20l2.5-2.5L13 11z"/></svg><span>Polish<small>light · skin · noise</small></span></button>
   <button class="adj" data-panel="size" title="Passport Studio · guides, size, crop"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg><span>Passport Studio<small>guides · size · crop</small></span></button>
   <button class="adj" data-panel="crop" title="Crop &amp; Print · PC, 5×7, 8×10"><svg viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/></svg><span>Crop &amp; Print<small>PC · 5×7 · 8×10</small></span></button>
   <button class="adj" data-panel="sheet" title="Sheet · 4 / 6 / 8-up"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span>Sheet<small>4 / 6 / 8-up</small></span></button>
@@ -197,14 +197,44 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
         </div>
       </section>
 
-      <section class="card pro-only" data-panel="touchup">
-        <h3 class="card-head" data-collapse>Touch-up <span class="chev">▾</span></h3>
+      <section class="card" data-panel="touchup">
+        <h3 class="card-head" data-collapse>Polish <span class="chev">▾</span></h3>
         <div class="card-body">
-          <label class="slider">Brightness <input type="range" id="bright" min="50" max="150" value="100"><input type="number" class="num" id="brightVal" value="100" min="50" max="150" step="1" aria-label="Brightness value"></label>
-          <label class="slider">Contrast <input type="range" id="contrast" min="50" max="150" value="100"><input type="number" class="num" id="contrastVal" value="100" min="50" max="150" step="1" aria-label="Contrast value"></label>
-          <label class="slider">Colour <input type="range" id="saturate" min="0" max="200" value="100"><input type="number" class="num" id="saturateVal" value="100" min="0" max="200" step="1" aria-label="Colour value"></label>
-          <label class="slider">Skin smooth <input type="range" id="skin" min="0" max="60" value="0"><input type="number" class="num" id="skinVal" value="0" min="0" max="60" step="1" aria-label="Skin smooth value"></label>
-          <button id="resetTouch" class="chip">Reset touch-up</button>
+          <button id="autoEnhanceBtn" class="gold auto-enhance">✨ Auto Enhance<small>light + colour + sharpness · sliders move so you see what changed</small></button>
+          <p class="small beginner-note">Beginner: Auto Enhance, Exposure and Skin. Switch to Pro for every slider.</p>
+          <label class="slider polish-slider beginner-hide"><span class="pol-label">Compare split<small>drag on photo: before | after</small></span><input type="range" id="polishSplit" min="0" max="100" value="52"><input type="number" class="num" id="polishSplitVal" value="52" min="0" max="100" step="1" aria-label="Compare split value"></label>
+          <div class="row"><button id="polishCompareBtn" class="chip sel">Before / After split</button><button id="resetTouch" class="chip">Reset Polish</button></div>
+        </div>
+      </section>
+      <section class="card" data-panel="touchup">
+        <h3 class="card-head" data-collapse>Lighting <span class="chev">▾</span></h3>
+        <div class="card-body">
+          <label class="slider polish-slider "><span class="pol-label">Exposure<small>CS6 Levels</small></span><input type="range" id="exposure" min="-100" max="100" value="0"><input type="number" class="num" id="exposureVal" value="0" min="-100" max="100" step="1" aria-label="Exposure value"></label>
+          <label class="slider polish-slider beginner-hide"><span class="pol-label">Shadows<small>lift dark faces</small></span><input type="range" id="shadows" min="-100" max="100" value="0"><input type="number" class="num" id="shadowsVal" value="0" min="-100" max="100" step="1" aria-label="Shadows value"></label>
+          <label class="slider polish-slider beginner-hide"><span class="pol-label">Highlights<small>bright forehead / sky</small></span><input type="range" id="highlights" min="-100" max="100" value="0"><input type="number" class="num" id="highlightsVal" value="0" min="-100" max="100" step="1" aria-label="Highlights value"></label>
+          <label class="slider polish-slider beginner-hide"><span class="pol-label">Contrast<small>CS6 Brightness-Contrast</small></span><input type="range" id="contrast" min="-100" max="100" value="0"><input type="number" class="num" id="contrastVal" value="0" min="-100" max="100" step="1" aria-label="Contrast value"></label>
+          <label class="slider polish-slider beginner-hide"><span class="pol-label">Warm ↔ Cool<small>bulb-light colour cast</small></span><input type="range" id="warmCool" min="-100" max="100" value="0"><input type="number" class="num" id="warmCoolVal" value="0" min="-100" max="100" step="1" aria-label="Warm ↔ Cool value"></label>
+          <label class="slider polish-slider beginner-hide"><span class="pol-label">Colour<small>CS6 Vibrance</small></span><input type="range" id="colour" min="-100" max="100" value="0"><input type="number" class="num" id="colourVal" value="0" min="-100" max="100" step="1" aria-label="Colour value"></label>
+        </div>
+      </section>
+      <section class="card" data-panel="touchup">
+        <h3 class="card-head" data-collapse>Skin &amp; Noise <span class="chev">▾</span></h3>
+        <div class="card-body">
+          <label class="slider polish-slider "><span class="pol-label">Skin<small>Portraiture · keeps eyes/hair sharp</small></span><input type="range" id="skin" min="0" max="100" value="0"><input type="number" class="num" id="skinVal" value="0" min="0" max="100" step="1" aria-label="Skin value"></label>
+          <label class="slider polish-slider beginner-hide"><span class="pol-label">Noise<small>CS6 Reduce Noise · grain + speckle</small></span><input type="range" id="noise" min="0" max="100" value="0"><input type="number" class="num" id="noiseVal" value="0" min="0" max="100" step="1" aria-label="Noise value"></label>
+        </div>
+      </section>
+      <section class="card beginner-hide" data-panel="touchup">
+        <h3 class="card-head" data-collapse>Finish <span class="chev">▾</span></h3>
+        <div class="card-body">
+          <label class="slider polish-slider "><span class="pol-label">Sharpness<small>Unsharp Mask · print-aware</small></span><input type="range" id="sharpness" min="0" max="100" value="0"><input type="number" class="num" id="sharpnessVal" value="0" min="0" max="100" step="1" aria-label="Sharpness value"></label>
+          <label class="slider polish-slider "><span class="pol-label">Vignette<small>dark corners · studio look</small></span><input type="range" id="vignette" min="0" max="100" value="0"><input type="number" class="num" id="vignetteVal" value="0" min="0" max="100" step="1" aria-label="Vignette value"></label>
+          <div class="row polish-modes" role="group" aria-label="Colour mode">
+            <button class="chip" data-polish-mode="bw">B&amp;W</button>
+            <button class="chip" data-polish-mode="sepia">Sepia</button>
+            <button class="chip sel" data-polish-mode="colour">Colour ✓</button>
+          </div>
+          <p class="small">Caps stop plastic skin and sharpen halos. Preview is capped for Win7 2GB; full quality is applied on Save. Batch recipes carry Polish settings.</p>
         </div>
       </section>
 
@@ -556,7 +586,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
           <button class="chip sel" data-uiscale-pick="normal" aria-pressed="true">Normal</button>
           <button class="chip" data-uiscale-pick="large" aria-pressed="false">Large</button>
         </div>
-        <label class="bw-check"><input type="checkbox" id="setBeginner"> Start in Beginner mode <span class="small">(hides Touch-up &amp; pro panels)</span></label>
+        <label class="bw-check"><input type="checkbox" id="setBeginner"> Start in Beginner mode <span class="small">(Polish shows Auto + Exposure + Skin only)</span></label>
         <label class="bw-check"><input type="checkbox" id="setChecker" checked> Checkerboard pattern for see-through (transparent) background</label>
         <label class="bw-check"><input type="checkbox" id="setCursors" checked> Custom cursors <span class="small">(gold pointer, brush ring, zoom &amp; crop cursors — off = Windows cursors)</span></label>
         <p class="small">Changes save automatically on this desktop and apply instantly — no restart.</p>
@@ -620,7 +650,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
         </ol>
         <p class="small">This PC is offline, so Design Lab cannot check for updates itself. Ask ZCODE Studio for the latest folder. Your activation code, saved settings and preferences stay on this desktop.</p>
         <h3>What's new in <span data-version></span></h3>
-        <p class="small">Crop Studio: PC 4×6 postcard, 5×7 (most asked), 8×10, 10×12, A6, A4, passport and Custom print sizes with a draggable gold crop frame (thirds grid, safe margin — keep head + cap/gele/headtie inside), Portrait/Landscape, Fill (crop edges) or Fit (cut nobody), Zoom/Straighten, a DPI badge warning before a small photo prints soft, and an exact preview. 5×7 / 8×10 / PC presets up top; batch crop recipes auto-centre per photo. Plus Passport Studio: auto centre now frames the head at 60–75% of the passport height (crown space, chin and shoulders inside — fixes the over-zoomed crop that cut chins on sheets). Crown / eye line / chin guides + HEAD % show on the photo, a Compliance check lists head, eye line, crown, shoulders, background and print quality, and the small preview is the exact saved passport. New Zoom / Move / Straighten sliders, size presets (35×45, 2×2, Custom) and White/Blue/Grey swatches. Sheet preview is the exact print and refreshes as you adjust; batch passport uses the same auto centre per photo. Plus People+ + Beta: People+ runs the People model twice (normal + mirrored) for cleaner Win 7 edges at about 2× time, no download. Beta BiRefNet-Lite int8 384 (47 MB optional download/cache, separate Beta pack offline) is an experimental near-Pro model for single photos on the 2 GB shop PC — close Photoshop/Corel first; it falls back to People if it fails. People stays the fast default. Plus Pro model + shop fixes: People (MODNet) is now the default model — tested faster and cleaner than the old Fast on people, including complex photos; Objects is for products. Optional Pro model (BiRefNet-Lite 512, 94 MB one-time download, cached in the browser; offline Pro pack file) gives the cleanest edges on complex photos for 8 GB PCs (~20s/photo, never the 2 GB shop PC) and falls back to People if it fails. A wrong PC clock after restart no longer locks out a valid licence, and opening index.html directly now warns it can ask for a new code. Plus maintainability (audit Batch D): one version number everywhere, automated smoke tests and structure docs for safer updates — no behaviour change. Plus polish: pictures in Help topics, music mini-player stays with a Stop button once music has been used, clearer keyboard focus, named slider value boxes for screen readers, reduced-motion respected everywhere, light-theme check pass. Plus shop safety: warnings before a very large batch (over 30 photos or about 150 MB) or a very large photo can slow an old PC, a slower/strong-PC warning on Quality, licence-expiry warnings at 30/7/1 days, copy buttons on the activation screen, and bottom steps that open their panel. Plus v2.9 easier to read: bigger labels and buttons, plain words (edge softness, saved settings, download all as one ZIP file), and flagged photos now show amber while failed stay red. Plus: drag the left edge of the adjustment column to resize it (260–520px, remembered on this desktop; double-click the edge to reset). Batch rows have icon buttons, and clicking a thumbnail or review card opens a before/after compare lightbox (drag handle, Flag/Redo/OK-Next). Batch progress shows centre screen while a batch runs — big percent, current photo, time left, Pause / Minimise to corner / Cancel; minimise and keep editing, tap the corner pill to bring the card back. Plus v2.5 detailed Help (9 topics + search), v2.4 custom cursors and v2.0 themes.</p>
+        <p class="small">Polish: Auto Enhance plus Exposure/Shadows/Highlights/Contrast/Warm-Cool/Colour, Portraiture-style Skin that protects eyes/hair, Reduce-Noise grain + colour speckle, print-aware Sharpness, Vignette and B&amp;W/Sepia — with a draggable Before/After split on the photo. Beginner shows Auto + Exposure + Skin; batch recipes carry Polish; preview is capped light for the Win7 2GB shop PC and full quality applies on Save. Plus Crop Studio: PC 4×6 postcard, 5×7 (most asked), 8×10, 10×12, A6, A4, passport and Custom print sizes with a draggable gold crop frame (thirds grid, safe margin — keep head + cap/gele/headtie inside), Portrait/Landscape, Fill (crop edges) or Fit (cut nobody), Zoom/Straighten, a DPI badge warning before a small photo prints soft, and an exact preview. 5×7 / 8×10 / PC presets up top; batch crop recipes auto-centre per photo. Plus Passport Studio: auto centre now frames the head at 60–75% of the passport height (crown space, chin and shoulders inside — fixes the over-zoomed crop that cut chins on sheets). Crown / eye line / chin guides + HEAD % show on the photo, a Compliance check lists head, eye line, crown, shoulders, background and print quality, and the small preview is the exact saved passport. New Zoom / Move / Straighten sliders, size presets (35×45, 2×2, Custom) and White/Blue/Grey swatches. Sheet preview is the exact print and refreshes as you adjust; batch passport uses the same auto centre per photo. Plus People+ + Beta: People+ runs the People model twice (normal + mirrored) for cleaner Win 7 edges at about 2× time, no download. Beta BiRefNet-Lite int8 384 (47 MB optional download/cache, separate Beta pack offline) is an experimental near-Pro model for single photos on the 2 GB shop PC — close Photoshop/Corel first; it falls back to People if it fails. People stays the fast default. Plus Pro model + shop fixes: People (MODNet) is now the default model — tested faster and cleaner than the old Fast on people, including complex photos; Objects is for products. Optional Pro model (BiRefNet-Lite 512, 94 MB one-time download, cached in the browser; offline Pro pack file) gives the cleanest edges on complex photos for 8 GB PCs (~20s/photo, never the 2 GB shop PC) and falls back to People if it fails. A wrong PC clock after restart no longer locks out a valid licence, and opening index.html directly now warns it can ask for a new code. Plus maintainability (audit Batch D): one version number everywhere, automated smoke tests and structure docs for safer updates — no behaviour change. Plus polish: pictures in Help topics, music mini-player stays with a Stop button once music has been used, clearer keyboard focus, named slider value boxes for screen readers, reduced-motion respected everywhere, light-theme check pass. Plus shop safety: warnings before a very large batch (over 30 photos or about 150 MB) or a very large photo can slow an old PC, a slower/strong-PC warning on Quality, licence-expiry warnings at 30/7/1 days, copy buttons on the activation screen, and bottom steps that open their panel. Plus v2.9 easier to read: bigger labels and buttons, plain words (edge softness, saved settings, download all as one ZIP file), and flagged photos now show amber while failed stay red. Plus: drag the left edge of the adjustment column to resize it (260–520px, remembered on this desktop; double-click the edge to reset). Batch rows have icon buttons, and clicking a thumbnail or review card opens a before/after compare lightbox (drag handle, Flag/Redo/OK-Next). Batch progress shows centre screen while a batch runs — big percent, current photo, time left, Pause / Minimise to corner / Cancel; minimise and keep editing, tap the corner pill to bring the card back. Plus v2.5 detailed Help (9 topics + search), v2.4 custom cursors and v2.0 themes.</p>
       </section>
       <div class="settings-actions">
         <button id="settingsReset">Reset to defaults</button>
@@ -631,5 +661,5 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
   </div>
 </div>
 <script src="lib/ort.min.js"></script>
-<script src="app.js?v=2.17"></script>
+<script src="app.js?v=2.18"></script>
 </body></html>
