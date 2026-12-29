@@ -105,6 +105,19 @@ try {
     const saved = fs.readdirSync(downloads).filter(f => /\.(png|jpe?g)$/i.test(f));
     assert(saved.length >= 1, 'save downloaded: ' + saved.join(','));
 
+    // Polish: Auto Enhance moves sliders, split compare renders.
+    await page.click('#adjustBar [data-panel="touchup"]');
+    await sleep(400);
+    await page.click('#autoEnhanceBtn');
+    await sleep(600);
+    s = await page.evaluate(() => ({
+      title: document.getElementById('panelTitle')?.textContent || '',
+      sharp: +document.getElementById('sharpness').value,
+      split: +document.getElementById('polishSplit').value,
+    }));
+    assert(s.title === 'Polish' && s.sharp >= 22 && s.split === 52,
+      'polish auto enhance + split: ' + JSON.stringify(s));
+
     // Panels + Help search.
     await page.click('#adjustBar [data-panel="batch"]');
     await sleep(400);

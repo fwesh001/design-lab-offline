@@ -1,4 +1,4 @@
-Design Lab v2.17 — by ZCODE Studio
+Design Lab v2.18 — by ZCODE Studio
 Offline background removal + passport/enlargement finishing for Windows 7.
 
 START (shop PC)
@@ -32,7 +32,7 @@ USE
   automatically (head 60-75% of the frame). Check the crown /
   eye line / chin guides and the Compliance check, adjust Zoom /
   Move / Straighten if needed. Sheet preview is the exact print. Click an adjustment tool on the
-  top bar (Background / Fix Edges / Touch-up / Print Size / Sheet /
+  top bar (Background / Fix Edges / Polish / Crop & Print / Sheet /
   Batch) to open it in the right column. Slider numbers can be typed
   directly into the small box beside each slider.
 - Open Photo (or drag a photo in) -> Remove Background (key R).
@@ -61,7 +61,12 @@ USE
   then Download ZIP. Preview/Edit opens one photo in the editor;
   "Save edit back to batch" returns it to the queue.
 - Fix edges: Feather slider, Eraser / Restore brush (Ctrl+Z = Undo).
-- Touch-up: Brightness, Contrast, Colour, Skin smooth.
+- Polish: Auto Enhance (one tap, sliders show what changed), then
+  Exposure / Shadows / Highlights / Contrast / Warm-Cool / Colour,
+  Skin (Portraiture - keeps eyes/hair sharp), Noise (grain + colour
+  speckle), Sharpness, Vignette, B&W / Sepia. Drag the gold split
+  on the photo to compare Before/After. Beginner mode shows Auto +
+  Exposure + Skin only. Double-click a slider to reset it.
 - Print Size: Passport 35x45mm or 2x2in, Enlargement 5x7 / 8x10 / 12x16,
   or Custom. Exports are 300 DPI.
 - Save Photo as PNG or JPG.

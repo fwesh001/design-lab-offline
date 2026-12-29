@@ -80,7 +80,7 @@ Offline background removal + passport/enlargement photo finishing for
 - Dynamic action dock (v1.8): Editor=Remove/Save,
   Sheet=Make/Save Sheet, Batch=Start/Pause/Cancel/Retry/ZIP.
 - Editor UI: CS6-style top adjustment bar (Background / Fix Edges /
-  Touch-up / Print Size / Sheet / Batch), one panel at a time in the
+  Polish / Crop & Print / Sheet / Batch), one panel at a time in the
   right column, steps bar bottom, left tools rail, Passport
   White/Blue + Enlargement presets, Beginner/Pro, Save pinned
   bottom (fits 1024x768), shortcuts R/E/B/H/Z, Ctrl+S, Ctrl+Z,
@@ -92,7 +92,14 @@ Offline background removal + passport/enlargement photo finishing for
   pattern ({name} {n} {size}), optional passport sheet per person and
   transparent PNG copy, Pause/Resume, Retry failed, ETA, one ZIP.
   Thumbnails are small and full images load one at a time for old PCs.
-- Touch-up: brightness, contrast, colour, skin smooth.
+- Polish (v2.18): Auto Enhance (sliders move visibly), Exposure /
+  Shadows / Highlights / Contrast / Warm-Cool / Colour (CS6 Levels /
+  Shadows-Highlights / Color Balance / Vibrance), Portraiture-style
+  Skin protecting eyes/hair/lips, Reduce-Noise grain + colour
+  speckle, print-aware Sharpness (Unsharp Mask), Vignette, B&W/Sepia,
+  draggable Before/After split. Beginner = Auto + Exposure + Skin.
+  Preview capped (1400x1600) for Win7 2GB; full quality on Save;
+  batch recipes carry Polish (old Touch-up recipes still load).
 - Crop Studio (v2.17): PC 4×6 postcard, 5×7, 8×10, 10×12, 12×16,
   A6/A5/A4, wallet, passport, custom — draggable gold frame with
   thirds + safe margin (head + headwear inside), Portrait/Landscape,
