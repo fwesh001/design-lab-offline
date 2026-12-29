@@ -297,14 +297,15 @@ function betaRun(input,W,H){
   return Promise.all([betaEnsureFrame(),betaLoadBuffer()]).then(function(r){
     var frame=r[0],buf=r[1],id=++betaSeq;
     return new Promise(function(resolve,reject){
-      var to=setTimeout(function(){delete betaPending[id];reject(new Error('Beta timed out after 3 minutes'))},180000);
+      var to=setTimeout(function(){delete betaPending[id];window._betaModelSent=false;reject(new Error('Beta timed out after 3 minutes'))},180000);
       betaPending[id]={resolve:function(d){clearTimeout(to);log('beta run '+d.ms+'ms (load '+d.loadMs+'ms)');resolve(new Float32Array(d.mask))},
-                       reject:function(e){clearTimeout(to);reject(e)}};
+                       reject:function(e){clearTimeout(to);window._betaModelSent=false;reject(e)}}; /* resend model next try */
       var sendModel=window._betaModelSent?null:buf.slice(0);
       window._betaModelSent=true;
       var inp=input.slice();
       var transfer=[inp.buffer];if(sendModel)transfer.push(sendModel);
-      frame.contentWindow.postMessage({type:'beta-run',id:id,model:sendModel,input:inp,W:W,H:H},'*',transfer);
+      try{frame.contentWindow.postMessage({type:'beta-run',id:id,model:sendModel,input:inp,W:W,H:H},'*',transfer)}
+      catch(e){delete betaPending[id];clearTimeout(to);window._betaModelSent=false;reject(e)}
     });
   });
 }
