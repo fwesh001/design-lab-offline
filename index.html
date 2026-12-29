@@ -268,8 +268,8 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
             <option value="custom">Custom size…</option>
           </select></label>
           <div id="customRow" class="row" hidden>
-            <label>W in <input type="number" id="customW" value="6" min="0.5" step="0.1"></label>
-            <label>H in <input type="number" id="customH" value="8" min="0.5" step="0.1"></label>
+            <label>W in <input type="number" id="customW" value="6" min="1" max="24" step="0.1"></label>
+            <label>H in <input type="number" id="customH" value="8" min="1" max="24" step="0.1"></label>
           </div>
           <p id="sizeWarn" class="warn"></p>
         </div>
@@ -316,8 +316,8 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
             <button class="crop-size" data-crop-size="custom"><b>Custom</b><small>type size</small></button>
           </div>
           <div id="cropCustomRow" class="row" hidden>
-            <label>W in <input type="number" id="cropCustomW" value="6" min="0.5" step="0.1"></label>
-            <label>H in <input type="number" id="cropCustomH" value="8" min="0.5" step="0.1"></label>
+            <label>W in <input type="number" id="cropCustomW" value="6" min="1" max="24" step="0.1"></label>
+            <label>H in <input type="number" id="cropCustomH" value="8" min="1" max="24" step="0.1"></label>
           </div>
           <p class="small">Tap size → drag the gold frame on the photo → Save. Drag inside frame to move, corners to zoom (shape locked), scroll on photo to zoom crop.</p>
         </div>

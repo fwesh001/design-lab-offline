@@ -920,7 +920,7 @@ function updateCropStudio(){
     var badge=$('cropDpi');if(!badge)return;
     if(!img||!sz[0]){
       badge.className='crop-dpi';
-      badge.innerHTML='<span class="dot"></span><div><b>'+(sz[0]?sz[0]+' × '+sz[1]+' px':'Original size')+'</b><small>Open a photo for the DPI check</small></div>';
+      badge.innerHTML='<span class="dot"></span><div><b>'+(sz[0]?sz[0]+' × '+sz[1]+' px':(customSizeBad()?'Custom size: 1–24 inches':'Original size'))+'</b><small>Open a photo for the DPI check</small></div>';
       return;
     }
     var dpi=effectiveDpi();
@@ -1099,9 +1099,15 @@ function brushAt(e){
 }
 
 /* ---------- Export with 300 DPI ---------- */
+function customSizeBad(){
+  if($('sizeSel').value!=='custom')return false;
+  var w=+$('customW').value,h=+$('customH').value;
+  return !(w>=1&&w<=24&&h>=1&&h<=24);
+}
 function exportSize(){
   var v=$('sizeSel').value,sz;
-  if(v==='custom')sz=[Math.round(+$('customW').value*300),Math.round(+$('customH').value*300)];
+  if(v==='custom'){if(customSizeBad())return[0,0]; /* invalid: no giant/zero canvas; save() blocks with message */
+    sz=[Math.round(+$('customW').value*300),Math.round(+$('customH').value*300)];}
   else{var p=v.split('x');sz=[+p[0],+p[1]]}
   /* Crop Studio orientation swaps print sizes (passport/sheet stay portrait) */
   if(cropOrient==='landscape'&&sz[0]&&!((sz[0]===413&&sz[1]===531)||(sz[0]===600&&sz[1]===600)))
@@ -1110,6 +1116,7 @@ function exportSize(){
 }
 function updateSizeWarn(){
   var s=exportSize();$('customRow').hidden=$('sizeSel').value!=='custom';
+  if(customSizeBad()){$('sizeWarn').textContent='Type a print size between 1 and 24 inches, e.g. 5 × 7.';return}
   if(!img||!s[0]){$('sizeWarn').textContent='';return}
   $('sizeWarn').textContent=(img.naturalWidth<s[0]||img.naturalHeight<s[1])
     ?'Note: photo is smaller than this print size — result may look soft.':'';
@@ -1202,6 +1209,7 @@ function downloadBytes(bytes,name,type){
 }
 function save(){
   if(!img)return;
+  if(customSizeBad()){setStatus('Type a print size between 1 and 24 inches, e.g. 5 × 7.');toast('error','Check print size','Custom size must be between 1 and 24 inches.');updateSizeWarn();return}
   uiSaved=true;setTimeout(uiSync,50);
   var st=currentSettings();
   var out=exportCanvasFor(img,mask,st);
@@ -2058,6 +2066,7 @@ function downloadBatchZip(includeFlagged,confirmed){
 function saveEditBackToBatch(){
   var it=batchItems.filter(function(x){return x.id===editingBatchId})[0];
   if(!it||!img)return;
+  if(customSizeBad()){setStatus('Type a print size between 1 and 24 inches, e.g. 5 × 7.');toast('error','Check print size','Custom size must be between 1 and 24 inches.');return}
   var st=currentSettings();
   var out=exportCanvasFor(img,mask,st);
   canvasBytes(out,st.fmt).then(function(bytes){
@@ -3104,7 +3113,7 @@ function init(){
   $('zoomInBtn').onclick=function(){setViewZoom(viewZoom*1.25)};
   $('zoomOutBtn').onclick=function(){setViewZoom(viewZoom/1.25)};
   $('zoomFitBtn').onclick=function(){setViewZoom(1,0,0);log('view zoom fit')};
-  $('sizeSel').onchange=function(){updateSizeWarn();render();if(hasCut)applyAutoFaceIfPassport();updateCropStudio();uiSync()};$('customW').oninput=updateSizeWarn;$('customH').oninput=updateSizeWarn;
+  $('sizeSel').onchange=function(){updateSizeWarn();render();if(hasCut)applyAutoFaceIfPassport();updateCropStudio();uiSync()};$('customW').oninput=$('customH').oninput=function(){updateSizeWarn();render();updateCropStudio()};
   initSettings();
   initHelp();
   initComponents();
