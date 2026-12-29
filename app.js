@@ -1,6 +1,6 @@
 'use strict';
 /* Design Lab — offline background removal for Windows 7. MIT. */
-var VERSION='2.17'; /* single version source: DOM [data-version], log. Bump with tools/bump-version.mjs (also updates cache-bust queries + README.txt). */
+var VERSION='2.18'; /* single version source: DOM [data-version], log. Bump with tools/bump-version.mjs (also updates cache-bust queries + README.txt). */
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- Log tracker ---------- */
@@ -333,14 +333,165 @@ function selectModel(m,quiet){
 }
 var crop={cx:0.5,cy:0.5,zoom:1,angle:0,auto:false};
 var cropOrient='portrait',cropFit='fill'; /* Crop Studio v2.17 */
+/* ---------- Polish v2.18: lighting, Portraiture skin, Reduce Noise ---------- */
+var POLISH_DEFAULTS={exposure:0,shadows:0,highlights:0,contrast:0,warmCool:0,colour:0,skin:0,noise:0,sharpness:0,vignette:0,mode:'colour'};
+var polishMode='colour',polishCompare=true,polishRenderTimer=null;
+function clampNum(v,lo,hi){v=+v;if(isNaN(v))v=0;return Math.max(lo,Math.min(hi,v))}
+function normPolish(src){
+  src=src||{};var p={},k;
+  for(k in POLISH_DEFAULTS)p[k]=POLISH_DEFAULTS[k];
+  /* legacy Touch-up / old recipes: bright/contrast/saturate were 100-based, skin 0..60 */
+  if(src.exposure===undefined&&src.bright!==undefined)p.exposure=clampNum(src.bright-100,-100,100);
+  if(src.contrast!==undefined&&Math.abs(src.contrast)>100)p.contrast=clampNum(src.contrast-100,-100,100);
+  if(src.colour===undefined&&src.saturate!==undefined)p.colour=clampNum(src.saturate-100,-100,100);
+  ['exposure','shadows','highlights','contrast','warmCool','colour'].forEach(function(k2){
+    if(src[k2]!==undefined&&!(k2==='contrast'&&Math.abs(src[k2])>100))p[k2]=clampNum(src[k2],-100,100);});
+  if(src.skin!==undefined)p.skin=clampNum(src._legacySkin?src.skin*100/60:src.skin,0,100);
+  ['noise','sharpness','vignette'].forEach(function(k2){if(src[k2]!==undefined)p[k2]=clampNum(src[k2],0,100)});
+  if(src.mode==='bw'||src.mode==='sepia'||src.mode==='colour')p.mode=src.mode;
+  return p;
+}
+function readPolish(){
+  return normPolish({exposure:$('exposure').value,shadows:$('shadows').value,highlights:$('highlights').value,
+    contrast:$('contrast').value,warmCool:$('warmCool').value,colour:$('colour').value,skin:$('skin').value,
+    noise:$('noise').value,sharpness:$('sharpness').value,vignette:$('vignette').value,mode:polishMode});
+}
+function setPolish(src){
+  var p=normPolish(src);
+  ['exposure','shadows','highlights','contrast','warmCool','colour','skin','noise','sharpness','vignette'].forEach(function(id){
+    $(id).value=Math.round(p[id]);var n=$(id+'Val');if(n)n.value=Math.round(p[id]);});
+  polishMode=p.mode;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-polish-mode]'),function(b){
+    var on=b.getAttribute('data-polish-mode')===polishMode;
+    b.classList.toggle('sel',on);b.textContent=(on&&polishMode==='colour')?'Colour ✓':b.getAttribute('data-polish-mode')==='bw'?'B&W':b.getAttribute('data-polish-mode')==='sepia'?'Sepia':'Colour';});
+  return p;
+}
+function polishActive(p){p=normPolish(p);
+  return p.mode!=='colour'||['exposure','shadows','highlights','contrast','warmCool','colour','skin','noise','sharpness','vignette'].some(function(k){return p[k]!==0});}
+function blurredCopy(src,radius){
+  var out=document.createElement('canvas');out.width=src.width;out.height=src.height;
+  var c=out.getContext('2d');c.filter='blur('+Math.max(0.4,radius)+'px)';
+  /* draw expanded so blur does not fade the edges */
+  var m=Math.ceil(radius*2);c.drawImage(src,-m,-m,src.width+2*m,src.height+2*m);c.filter='none';return out;
+}
+function skinScore(r,g,b){
+  var mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;
+  if(r<45||r<g-8||g<b-18||r-b<12||d<10||d>150)return 0;
+  if(r-g>85)return 0; /* strong red lips / clothes */
+  var s=Math.min(1,(r-b-10)/45)*Math.min(1,(150-d)/70+0.35);
+  if(g<b)s*=0.45;
+  return Math.max(0,Math.min(1,s));
+}
+function applyPolish(canvas,src){
+  var p=normPolish(src);if(!polishActive(p))return canvas;
+  var w=canvas.width,h=canvas.height,c=canvas.getContext('2d');
+  var longEdge=Math.max(w,h),unit=Math.max(0.7,longEdge/900);
+  var blurData=null;
+  if(p.skin>0||p.noise>0){
+    var radius=unit*Math.max(p.skin>0?1.6+p.skin/45:0,p.noise>0?1.1+p.noise/60:0);
+    blurData=blurredCopy(canvas,radius).getContext('2d').getImageData(0,0,w,h).data;
+  }
+  var id=c.getImageData(0,0,w,h),d=id.data;
+  var expMul=Math.pow(2,p.exposure/100*0.75),conF=1+p.contrast/100*0.8;
+  var warmR=1+p.warmCool/100*0.18,warmB=1-p.warmCool/100*0.20;
+  for(var i=0;i<d.length;i+=4){
+    if(d[i+3]===0)continue;
+    var r=d[i],g=d[i+1],b=d[i+2];
+    if(blurData){
+      var br=blurData[i],bg2=blurData[i+1],bb=blurData[i+2];
+      var lum=0.299*r+0.587*g+0.114*b,blum=0.299*br+0.587*bg2+0.114*bb;
+      var detail=Math.abs(lum-blum)/255,edgeGuard=Math.exp(-detail*9);
+      var aNoise=p.noise>0?(p.noise/100*0.78)*edgeGuard:0;
+      var aSkin=p.skin>0?(p.skin/100*0.72)*skinScore(r,g,b)*Math.exp(-detail*11):0;
+      var a=Math.min(0.85,Math.max(aNoise,aSkin));
+      if(a>0.003){r+=(br-r)*a;g+=(bg2-g)*a;b+=(bb-b)*a;}
+    }
+    r*=expMul*warmR;g*=expMul;b*=expMul*warmB;
+    var vals=[r,g,b];
+    for(var ch=0;ch<3;ch++){
+      var v=vals[ch]/255;
+      if(p.shadows)v+=p.shadows/100*0.34*Math.pow(1-Math.max(0,Math.min(1,v)),2);
+      if(p.highlights)v+=p.highlights/100*0.30*Math.pow(Math.max(0,Math.min(1,v)),2);
+      v=(v-0.5)*conF+0.5;vals[ch]=v*255;
+    }
+    r=vals[0];g=vals[1];b=vals[2];
+    if(p.colour||p.mode!=='colour'){
+      var avg=(r+g+b)/3,mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+      var sat=mx>0?(mx-mn)/Math.max(1,mx):0;
+      var cf=p.colour>0?1+p.colour/100*0.95*(1.15-sat):1+p.colour/100;
+      r=avg+(r-avg)*cf;g=avg+(g-avg)*cf;b=avg+(b-avg)*cf;
+      if(p.mode==='bw'){var y=0.299*r+0.587*g+0.114*b;r=g=b=y;}
+      else if(p.mode==='sepia'){
+        var sr=0.393*r+0.769*g+0.189*b,sg=0.349*r+0.686*g+0.168*b,sb=0.272*r+0.534*g+0.131*b;
+        r=sr;g=sg;b=sb;}
+    }
+    d[i]=r;d[i+1]=g;d[i+2]=b;
+  }
+  c.putImageData(id,0,0);
+  if(p.sharpness>0){
+    var blur2=blurredCopy(canvas,Math.max(0.6,unit*0.9)).getContext('2d').getImageData(0,0,w,h).data;
+    var id2=c.getImageData(0,0,w,h),d2=id2.data,amt=p.sharpness/100*1.05;
+    for(var j=0;j<d2.length;j+=4){
+      if(d2[j+3]===0)continue;
+      for(var k3=0;k3<3;k3++){
+        var diff=(d2[j+k3]-blur2[j+k3])*amt;
+        if(diff>38)diff=38;if(diff<-38)diff=-38; /* halo cap */
+        d2[j+k3]+=diff;
+      }
+    }
+    c.putImageData(id2,0,0);
+  }
+  if(p.vignette>0){
+    var grad=c.createRadialGradient(w/2,h/2,Math.min(w,h)*0.34,w/2,h/2,Math.max(w,h)*0.72);
+    grad.addColorStop(0,'rgba(0,0,0,0)');
+    grad.addColorStop(1,'rgba(0,0,0,'+(p.vignette/100*0.55).toFixed(3)+')');
+    c.fillStyle=grad;c.fillRect(0,0,w,h);
+  }
+  return canvas;
+}
+function autoEnhance(){
+  if(!img){setStatus('Open a photo first, then Auto Enhance.');return}
+  var sc=Math.min(1,420/Math.max(img.naturalWidth,img.naturalHeight));
+  var cv=document.createElement('canvas');
+  cv.width=Math.max(1,Math.round(img.naturalWidth*sc));cv.height=Math.max(1,Math.round(img.naturalHeight*sc));
+  cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+  var d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;
+  var hist=new Array(256).fill(0),n=0,sr=0,sg=0,sb=0,satSum=0;
+  for(var i=0;i<d.length;i+=16){
+    var r=d[i],g=d[i+1],b=d[i+2],y=Math.round(0.299*r+0.587*g+0.114*b);
+    hist[y]++;n++;sr+=r;sg+=g;sb+=b;
+    var mx=Math.max(r,g,b),mn=Math.min(r,g,b);satSum+=mx?(mx-mn)/mx:0;
+  }
+  function pct(q){var need=n*q,acc=0;for(var v=0;v<256;v++){acc+=hist[v];if(acc>=need)return v}return 255}
+  var lo=pct(0.02),hi=pct(0.98),mid=pct(0.5),meanY=(0.299*sr+0.587*sg+0.114*sb)/n;
+  var exposure=clampNum(Math.round((128-meanY)*0.55),-45,55);
+  var shadows=mid<105?clampNum(Math.round((105-mid)*0.65),0,48):0;
+  var highlights=hi>242?clampNum(-Math.round((hi-242)*1.6),-42,0):0;
+  var contrast=clampNum(Math.round((190-(hi-lo))*0.28),-12,34);
+  var warmCool=clampNum(Math.round(((sb-sr)/n)*1.15),-45,45);
+  var colour=clampNum(Math.round((0.34-satSum/n)*85),-10,38);
+  var p=setPolish({exposure:exposure,shadows:shadows,highlights:highlights,contrast:contrast,
+    warmCool:warmCool,colour:colour,skin:+$('skin').value,noise:+$('noise').value,
+    sharpness:Math.max(22,+$('sharpness').value),vignette:+$('vignette').value,mode:polishMode});
+  log('auto enhance '+JSON.stringify(p)+' lo='+lo+' mid='+mid+' hi='+hi);
+  setStatus('Auto Enhance applied — sliders show what changed. Pull any back if it is too much.');
+  toast('success','Auto Enhance','Exposure '+p.exposure+', Shadows '+p.shadows+', Colour '+p.colour+'. Adjust any slider.');
+  render();
+}
+function schedulePolishRender(){
+  if(polishRenderTimer)clearTimeout(polishRenderTimer);
+  polishRenderTimer=setTimeout(function(){polishRenderTimer=null;render()},110);
+}
 var PRINT_LABELS={'1200x1800':'PC 4×6','1500x2100':'5×7','2400x3000':'8×10','3000x3600':'10×12','3600x4800':'12×16','1240x1748':'A6','1748x2480':'A5','2480x3508':'A4','1050x1500':'Wallet 3.5×5','413x531':'Passport 35×45','600x600':'Passport 2×2'};
 var lastFace=null; /* passport guide metrics from latest mask */
 var viewZoom=1,panX=0,panY=0;
 var maskVersion=0,maskCache={key:'',canvas:null};
 var undoStack=[],redoStack=[];
 function currentSettings(){
-  return {bg:bg,bgImage:bgImage,model:model,feather:+$('feather').value,bright:+$('bright').value,contrast:+$('contrast').value,
-    saturate:+$('saturate').value,skin:+$('skin').value,fmt:$('fmtSel').value,size:exportSize(),
+  var pol=readPolish();
+  return {bg:bg,bgImage:bgImage,model:model,feather:+$('feather').value,polish:pol,
+    bright:100+pol.exposure,contrast:100+pol.contrast,saturate:100+pol.colour,skin:pol.skin,
+    fmt:$('fmtSel').value,size:exportSize(),
     crop:{cx:crop.cx,cy:crop.cy,zoom:crop.zoom,angle:crop.angle||0,auto:crop.auto,fit:cropFit,orient:cropOrient}};
 }
 function setStatus(t){$('status').textContent=t}
@@ -416,11 +567,9 @@ function cutoutCanvas(w,h,srcImg,srcMask,st,rect){
   srcImg=srcImg||img;srcMask=srcMask||mask;st=st||currentSettings();
   var out=document.createElement('canvas');out.width=w;out.height=h;
   var c=out.getContext('2d');
-  var filt='brightness('+st.bright+'%) contrast('+st.contrast+'%) saturate('+st.saturate+'%)';
   var sx=rect?rect.x:0,sy=rect?rect.y:0,sw=rect?rect.w:srcImg.naturalWidth,sh=rect?rect.h:srcImg.naturalHeight;
-  c.filter=filt;
-  c.drawImage(srcImg,sx,sy,sw,sh,0,0,w,h);c.filter='none';
-  if(st.skin>0){c.globalAlpha=st.skin/100;c.filter=filt+' blur(3px)';c.drawImage(srcImg,sx,sy,sw,sh,0,0,w,h);c.filter='none';c.globalAlpha=1}
+  c.drawImage(srcImg,sx,sy,sw,sh,0,0,w,h);
+  applyPolish(out,st.polish||normPolish({bright:st.bright,contrast:st.contrast,saturate:st.saturate,skin:st.skin,_legacySkin:true}));
   c.globalCompositeOperation='destination-in';
   if(rect){
     var mc=document.createElement('canvas');mc.width=Math.max(1,Math.round(sw));mc.height=Math.max(1,Math.round(sh));
@@ -430,18 +579,38 @@ function cutoutCanvas(w,h,srcImg,srcMask,st,rect){
   c.globalCompositeOperation='source-over';
   return out;
 }
+function drawScene(c,w,h,st){
+  if(!hasCut){c.drawImage(cutoutCanvas(w,h,img,mask,st),0,0);return}
+  if(bg==='transparent'){if(dlSettings.checker)checker(c,w,h);else{c.fillStyle=document.documentElement.getAttribute('data-theme')==='light'?'#e8e8e8':'#2b362f';c.fillRect(0,0,w,h)}}
+  else if(bg==='image'&&bgImage)drawCover(c,bgImage,w,h);
+  else{c.fillStyle=bg==='image'?'#ffffff':bg;c.fillRect(0,0,w,h)}
+  c.drawImage(cutoutCanvas(w,h,img,mask,st),0,0);
+}
 function render(){
   if(!img)return;
-  var v=$('view'),maxW=1400,scale=Math.min(1,maxW/img.naturalWidth);
+  var v=$('view');
+  /* Win7 preview cap: max 1400 wide / 1600 long edge; full quality on Save */
+  var scale=Math.min(1,1400/img.naturalWidth,1600/Math.max(img.naturalWidth,img.naturalHeight));
   v.width=Math.round(img.naturalWidth*scale);v.height=Math.round(img.naturalHeight*scale);
   var c=v.getContext('2d');
   if(showBefore){c.drawImage(img,0,0,v.width,v.height);drawCropOverlay(c,v.width,v.height);return}
-  /* touch-up sliders apply even before Remove Background (mask is all-white) */
-  if(!hasCut){c.drawImage(cutoutCanvas(v.width,v.height),0,0);drawCropOverlay(c,v.width,v.height);return}
-  if(bg==='transparent'){if(dlSettings.checker)checker(c,v.width,v.height);else{c.fillStyle=document.documentElement.getAttribute('data-theme')==='light'?'#e8e8e8':'#2b362f';c.fillRect(0,0,v.width,v.height)}}
-  else if(bg==='image'&&bgImage)drawCover(c,bgImage,v.width,v.height);
-  else{c.fillStyle=bg==='image'?'#ffffff':bg;c.fillRect(0,0,v.width,v.height)}
-  c.drawImage(cutoutCanvas(v.width,v.height),0,0);
+  drawScene(c,v.width,v.height,currentSettings());
+  if(currentPanel==='touchup'&&polishCompare){
+    var splitX=Math.round(v.width*clampNum(+$('polishSplit').value,0,100)/100);
+    var beforeSt=currentSettings();beforeSt.polish=normPolish({});
+    c.save();c.beginPath();c.rect(0,0,splitX,v.height);c.clip();
+    drawScene(c,v.width,v.height,beforeSt);c.restore();
+    c.fillStyle='#f5b921';c.fillRect(splitX-1,0,3,v.height);
+    c.beginPath();c.arc(splitX,v.height/2,17,0,7);c.fill();
+    c.fillStyle='#2e1d05';c.font='bold 15px "Segoe UI",Arial';c.textAlign='center';c.textBaseline='middle';
+    c.fillText('‹›',splitX,v.height/2+1);
+    function tag(txt,x,align){c.font='bold 11px "Segoe UI",Arial';var tw=c.measureText(txt).width+18;
+      var tx=align==='right'?x-tw:x;c.fillStyle='rgba(13,21,18,.88)';
+      c.beginPath();if(c.roundRect)c.roundRect(tx,10,tw,22,11);else c.rect(tx,10,tw,22);c.fill();
+      c.strokeStyle='rgba(245,185,33,.65)';c.stroke();c.fillStyle='#ffd97a';c.textAlign='center';c.fillText(txt,tx+tw/2,21);}
+    if(splitX>70)tag('BEFORE',10,'left');
+    if(v.width-splitX>110)tag('AFTER · POLISH',v.width-10,'right');
+  }
   drawCropOverlay(c,v.width,v.height);
 }
 function drawCover(c,im,w,h){
@@ -1153,13 +1322,15 @@ function refreshRecipeOptions(){
   sel.value=cur||'current';updateRecipeInfo();
 }
 function settingsSummary(st){
+  var pol=st.polish||normPolish({});
   return 'bg '+(st.bg==='image'?'image':st.bg)+' · edge '+st.feather+' · '+
+    (polishActive(pol)?'Polish exp '+pol.exposure+' skin '+pol.skin+' noise '+pol.noise+' · ':'')+
     (st.size&&st.size[0]?st.size.join('×'):'original')+' · '+st.fmt.toUpperCase()+' · '+MODELS[normModel(st.model)].short;
 }
 function updateRecipeInfo(){
   var r=recipeByKey($('batchRecipeSel').value);
   $('batchRecipeInfo').textContent=r
-    ?r.label+': bg '+r.bg+' · edge '+r.feather+' · size '+r.size+' '+(r.orient||'portrait')+'/'+(r.fit||'fill')+' · '+r.fmt.toUpperCase()+' · '+MODELS[normModel(r.model)].short+' model. Crop auto-centres per photo (head + headwear inside). Apply sets the editor controls for the whole batch.'
+    ?r.label+': bg '+r.bg+' · edge '+r.feather+' · '+(r.polish&&polishActive(r.polish)?'Polish exp '+r.polish.exposure+' skin '+r.polish.skin+' noise '+r.polish.noise+' · ':'')+'size '+r.size+' '+(r.orient||'portrait')+'/'+(r.fit||'fill')+' · '+r.fmt.toUpperCase()+' · '+MODELS[normModel(r.model)].short+' model. Crop auto-centres per photo (head + headwear inside). Apply sets the editor controls for the whole batch.'
     :'Uses the editor settings as they are now: '+settingsSummary(currentSettings())+'.';
 }
 function applyRecipe(key){
@@ -1168,9 +1339,8 @@ function applyRecipe(key){
   cropOrient=r.orient==='landscape'?'landscape':'portrait';
   cropFit=r.fit==='fit'?'fit':'fill';
   $('sizeSel').value=r.size;if($('sizeSel').onchange)$('sizeSel').onchange();
-  [['feather',r.feather],['bright',r.bright],['contrast',r.contrast],['saturate',r.saturate],['skin',r.skin]].forEach(function(pair){
-    $(pair[0]).value=pair[1];var n=$(pair[0]+'Val');if(n)n.value=pair[1];
-  });
+  $('feather').value=r.feather;$('featherVal').value=r.feather;
+  setPolish(r.polish||{bright:r.bright,contrast:r.contrast,saturate:r.saturate,skin:r.skin,_legacySkin:true});
   $('fmtSel').value=r.fmt;
   if(model!==normModel(r.model))selectModel(r.model);
   if(/^print-/.test(key))$('batchNamePattern').value='{name}_'+(key==='print-pc'?'PC4x6':key.replace('print-',''));
@@ -1188,7 +1358,7 @@ function saveRecipe(){
   var all=savedRecipes();
   all[key]={label:name,bg:(st.bg==='image'?'transparent':st.bg),
     size:$('sizeSel').value==='custom'?st.size.join('x'):$('sizeSel').value,
-    feather:st.feather,bright:st.bright,contrast:st.contrast,saturate:st.saturate,skin:st.skin,fmt:st.fmt,model:model,orient:cropOrient,fit:cropFit};
+    feather:st.feather,bright:st.bright,contrast:st.contrast,saturate:st.saturate,skin:st.skin,polish:st.polish,fmt:st.fmt,model:model,orient:cropOrient,fit:cropFit};
   try{localStorage.setItem('dl_recipes',JSON.stringify(all))}catch(e){}
   $('batchRecipeName').value='';refreshRecipeOptions();$('batchRecipeSel').value=key;updateRecipeInfo();
   log('batch recipe saved '+name);setStatus('Settings saved: '+name);toast('success','Settings saved',name);
@@ -2206,18 +2376,18 @@ var HELP_TOPICS=[
  steps:['Open Fix Edges from the top bar.','Feather: drag left (towards -10) to sharpen and shrink the edge and remove the faded halo; drag right to soften. Default is -2; passport photos often look best between -2 and -5.','Pick Eraser (E) for leftovers or Restore (B) for missing parts, set Brush size, then paint on the photo.','Press H or Brush Off to stop painting and pan the photo instead. Ctrl+Z undoes brush strokes.'],
  tips:['Zoom in (Z, then click the photo; Alt-click zooms out) before brush work on hair and shoulders.','Small brush for edges, big brush for clearing large leftover areas.','If the whole edge has a light halo, feather left first — it fixes most photos without any brushing.'],
  mistake:'Feather too far right. The person looks faded and ghostly at the edges. Move it back left.'},
-{id:'touch',label:'Touch',title:'Touch-up — light, colour, skin',key:'',
- what:'Touch-up adjusts the photo itself: Brightness, Contrast, Colour and Skin smooth. It works before or after removing the background, and it is included when you save. Touch-up is a Pro panel — switch from Beginner to Pro at the top right if you cannot see it.',
- steps:['Open Touch-up from the top bar (Pro mode).','Brightness and Contrast: 100 is normal. Dark photo? Raise Brightness a little, then Contrast a little.','Colour: 100 is normal, higher is stronger colour, lower is faded. 0 is black and white.','Skin smooth: small values (10-25) soften skin for passport and enlargement. Reset touch-up returns everything to normal.'],
- tips:['Make small moves — 5 to 10 points at a time — and watch the face, not the background.','Skin smooth too high makes faces look plastic. Keep it gentle.','Touch-up settings are part of a Batch recipe, so a whole class set can get the same light fix.'],
- mistake:'Pushing brightness until the face washes out white. If detail disappears, you have gone too far.'},
+{id:'touch',label:'Polish',title:'Polish — light, skin, noise (CS6 style)',key:'',
+ what:'Polish fixes the photo itself, before or after removing the background, and is included when you save and in Batch recipes. Auto Enhance sets the sliders visibly (like CS6 Auto Tone/Color). Lighting: Exposure (Levels), Shadows (lift dark faces), Highlights, Contrast, Warm-Cool (bulb-light cast), Colour (Vibrance). Skin is Portraiture-style smoothing that protects eyes, hair and lips. Noise is CS6 Reduce Noise for grain and colour speckle. Finish: Sharpness (Unsharp Mask), Vignette, B&W/Sepia. Beginner shows Auto + Exposure + Skin only.',
+ steps:['Open Polish from the top bar. Drag the gold split on the photo to compare Before and After.','Dark or dull photo? Tap Auto Enhance first, then pull any slider back if it is too much.','Skin 30-50 is a good portrait range; Noise 40-60 for grainy night phone photos. Double-click a slider to reset just that one.','Reset Polish returns everything to normal. Preview is light for old PCs; Save applies full quality.'],
+ tips:['Make small moves — 5 to 15 points at a time — and watch the face, not the background.','Skin and Noise caps stop plastic faces; if eyes go soft, lower Skin.','Save a Batch recipe after polishing one good photo and the whole set gets the same fix.'],
+ mistake:'Pushing Exposure until the face washes out white. If forehead detail disappears, lower Exposure or Highlights.'},
 {id:'print',label:'Print',title:'Crop & Print, passport and sheet',key:'Ctrl+S',
  what:'Crop & Print sets the exact saved size at 300 DPI: PC 4x6 postcard (1200x1800), 5x7 (1500x2100, most asked), 8x10 (2400x3000), 10x12, 12x16, A6, A4, Passport 35x45 mm (413x531) or Custom. Drag the gold frame to compose, Portrait or Landscape, Fill crops edges or Fit cuts nobody. The DPI badge warns before a small WhatsApp photo prints big and soft. Passport Studio and Sheet (4/6/8-up) work as before.',
  steps:['Open Passport Studio and pick a size preset: 35x45 mm (NG/UK/EU), 2x2 in (US visa) or Custom. Pick White, Blue or Grey background.','After Remove Background, Auto centre face frames the head at 60-75% of the frame height — crown, eye line and chin guides show on the photo, and the Compliance check lists head %, eye line, crown space and shoulders. The small preview is the exact saved passport.','Crop & Print: tap a size chip (PC, 5x7, 8x10...), drag inside the gold frame to move it, drag a corner or scroll to zoom, Straighten if tilted. Keep the whole head including cap, gele or headtie inside the dashed safe margin. Fill crops edges; Fit keeps everybody in with background filling gaps. Check the DPI badge and exact preview, then Save.','Save Photo (Ctrl+S) saves one passport at 300 DPI as PNG or JPG.','For copies: open Sheet, choose 4/6/8-up and paper — the preview is the exact print. Save Sheet downloads it. Batch passport uses the same auto centre per photo.'],
  tips:['PC means postcard 4x6 in the shop; A6 is a separate chip (105x148 mm) — tap the one the customer asked for.','Print the sheet at 100% / Actual size in the printer dialog, never Fit to page, or passport photos come out the wrong size.','Transparent background on a sheet becomes white automatically.','If the size warning appears, the original photo is small for that enlargement — it may print soft. Ask for a bigger original if quality matters.'],
  mistake:'Printing with Fit to page. The sheet shrinks and every passport photo is undersized.'},
 {id:'batch',label:'Batch',title:'Batch — many photos at once',key:'',
- what:'Batch processes a whole queue with the same recipe: background, feather, touch-up, size and format. You review before/after cards, flag bad edges, redo only the flagged ones, then download one ZIP. Passport sheet per person and a transparent PNG copy can be added per photo.',
+ what:'Batch processes a whole queue with the same recipe: background, feather, Polish, size and format. You review before/after cards, flag bad edges, redo only the flagged ones, then download one ZIP. Passport sheet per person and a transparent PNG copy can be added per photo.',
  steps:['Open Batch from the top bar and click Open Batch Photos; select all the photos.','Choose a Recipe: Current settings, Passport White, Passport Blue, PC Print, 5x7 Print, 8x10 Print, Enlargement, or your own saved recipe (orientation and Fill/Fit are saved too). Apply recipe to all.','Click Start Batch in the action bar. Progress shows centre screen (percent, current photo, time left) with Pause, Minimise to corner and Cancel — minimise to keep editing while it runs; tap the corner pill to bring the card back.','Review the before/after cards — click a thumbnail or card to open the compare lightbox (drag the gold handle, Flag/Redo/OK-Next there, Edit opens the editor). Flag bad edges, then Redo flagged reprocesses only those. A corrupt photo is skipped and listed — the rest continue.','Set the filename pattern ({name}, {n}, {size}), tick sheet-per-person or transparent copy if needed, then Download ZIP. Over 30 photos (or about 150 MB) the app warns — split into smaller batches on old PCs.'],
  tips:['Per-photo feather: type a value in a queue row to override the recipe for that photo only.','Edit on a row opens that photo in the editor; Save edit back to batch returns it to the queue.','Passport sizes auto-centre the face per photo in batch; print sizes (PC/5x7/8x10) auto-centre the whole person, head + headwear inside.','Save your shop recipe once (name it, Save recipe) and reuse it every day.'],
  mistake:'Downloading the ZIP before reviewing. Flag and redo bad edges first — the ZIP is made when you click Download ZIP, so fixes are included.'},
@@ -2589,30 +2759,47 @@ function init(){
     };
     $(pair[0]).onchange=function(){log('crop '+pair[1]+'='+crop[pair[1]].toFixed(2))};
   });
-  ['feather','bright','contrast','saturate','skin'].forEach(function(id){
-    $(id).oninput=function(){var n=$(id+'Val');if(document.activeElement!==n)n.value=this.value;render()};
-    $(id).onchange=function(){log('control '+id+'='+this.value)};
+  $('feather').oninput=function(){if(document.activeElement!==$('featherVal'))$('featherVal').value=this.value;render()};
+  $('feather').onchange=function(){log('control feather='+this.value)};
+  ['exposure','shadows','highlights','contrast','warmCool','colour','skin','noise','sharpness','vignette'].forEach(function(id){
+    $(id).oninput=function(){var n=$(id+'Val');if(document.activeElement!==n)n.value=this.value;
+      if(id==='skin'||id==='noise'||id==='sharpness')schedulePolishRender();else render();};
+    $(id).onchange=function(){log('polish '+id+'='+this.value);render()};
+    $(id).ondblclick=function(){this.value=POLISH_DEFAULTS[id];$(id+'Val').value=POLISH_DEFAULTS[id];render();log('polish reset '+id)};
   });
+  $('polishSplit').oninput=function(){if(document.activeElement!==$('polishSplitVal'))$('polishSplitVal').value=this.value;render()};
+  $('autoEnhanceBtn').onclick=autoEnhance;
+  $('polishCompareBtn').onclick=function(){polishCompare=!polishCompare;this.classList.toggle('sel',polishCompare);
+    log('polish compare '+(polishCompare?'on':'off'));render();};
+  Array.prototype.forEach.call(document.querySelectorAll('[data-polish-mode]'),function(b){
+    b.onclick=function(){var p=readPolish();p.mode=b.getAttribute('data-polish-mode');setPolish(p);
+      log('polish mode='+polishMode);render();};});
   $('brushSize').oninput=function(){if(document.activeElement!==$('brushSizeVal'))$('brushSizeVal').value=this.value;updateBrushRing()};
   function setBrush(b){brush=b;zoomTool=false;$('eraseBtn').classList.toggle('sel',b==='erase');$('restoreBtn').classList.toggle('sel',b==='restore');$('brushOffBtn').classList.toggle('sel',b==='off');syncCursor();updateBrushRing()}
   setBrush('off');
   $('eraseBtn').onclick=function(){setBrush('erase')};
   $('restoreBtn').onclick=function(){setBrush('restore')};
   $('brushOffBtn').onclick=function(){setBrush('off')};
-  $('resetTouch').onclick=function(){['bright','contrast','saturate'].forEach(function(id){$(id).value=100;$(id+'Val').value=100});$('skin').value=0;$('skinVal').value=0;render()};
+  $('resetTouch').onclick=function(){setPolish({});log('polish reset all');setStatus('Polish reset to normal.');render()};
   $('undoBtn').onclick=function(){if(!undoStack.length)return;redoStack.push(mask.toDataURL());restoreMask(undoStack.pop());syncUndo()};
   $('redoBtn').onclick=function(){if(!redoStack.length)return;undoStack.push(mask.toDataURL());restoreMask(redoStack.pop());syncUndo()};
   document.addEventListener('keydown',function(e){
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();(e.shiftKey?$('redoBtn'):$('undoBtn')).click()}
   });
   var v=$('view');
-  var panning=null,cropDrag=null;
+  var panning=null,cropDrag=null,splitDrag=false;
   function viewToSource(e){
     var r=v.getBoundingClientRect();
     return {x:(e.clientX-r.left)/r.width*img.naturalWidth,
             y:(e.clientY-r.top)/r.height*img.naturalHeight};
   }
   v.addEventListener('pointerdown',function(e){
+    if(currentPanel==='touchup'&&polishCompare&&img&&brush==='off'&&!zoomTool){
+      e.preventDefault();splitDrag=true;
+      var r0=v.getBoundingClientRect();
+      $('polishSplit').value=Math.round(clampNum((e.clientX-r0.left)/r0.width*100,0,100));
+      $('polishSplitVal').value=$('polishSplit').value;render();return;
+    }
     if(currentPanel==='crop'&&brush==='off'&&!zoomTool&&img&&cropFit!=='fit'&&exportSize()[0]){
       var pt=viewToSource(e),sz=exportSize();
       var fr=cropRect(img.naturalWidth,img.naturalHeight,sz[0]/sz[1]);
@@ -2641,6 +2828,9 @@ function init(){
   });
   v.addEventListener('pointerleave',hideBrushRing);
   window.addEventListener('pointermove',function(e){
+    if(splitDrag&&img){var r1=v.getBoundingClientRect();
+      $('polishSplit').value=Math.round(clampNum((e.clientX-r1.left)/r1.width*100,0,100));
+      $('polishSplitVal').value=$('polishSplit').value;render();return;}
     if(cropDrag&&img){
       var pt=viewToSource(e);
       if(cropDrag.mode==='move'){
@@ -2656,7 +2846,7 @@ function init(){
     if(painting){brushAt(e);return}
     if(panning)setViewZoom(viewZoom,panning.panX+(e.clientX-panning.x),panning.panY+(e.clientY-panning.y));
   });
-  window.addEventListener('pointerup',function(){if(cropDrag){log('crop frame drag cx='+crop.cx.toFixed(3)+' cy='+crop.cy.toFixed(3)+' zoom='+crop.zoom.toFixed(2));cropDrag=null}painting=false;panning=null;document.body.classList.remove('panning');syncCursor()});
+  window.addEventListener('pointerup',function(){if(splitDrag){log('polish split='+$('polishSplit').value);splitDrag=false}if(cropDrag){log('crop frame drag cx='+crop.cx.toFixed(3)+' cy='+crop.cy.toFixed(3)+' zoom='+crop.zoom.toFixed(2));cropDrag=null}painting=false;panning=null;document.body.classList.remove('panning');syncCursor()});
   $('drop').addEventListener('wheel',function(e){
     if(!img)return;e.preventDefault();
     if(currentPanel==='crop'&&cropFit!=='fit'&&exportSize()[0]){
@@ -2724,12 +2914,10 @@ function setMode(m){
   if(typeof dlSettings!=='undefined'){dlSettings.beginner=(m==='beginner');saveSettings(true)}
   log('mode '+m);
   var cur=document.querySelector('#adjustBar .adj.sel');
-  if(m==='beginner'&&cur&&cur.getAttribute('data-panel')==='touchup')showPanel('fix');
 }
 var currentPanel='fix';
-var PANEL_TITLES={background:'Background',fix:'Fix Edges',touchup:'Touch-up',size:'Passport Studio',crop:'Crop & Print',sheet:'Passport Sheet',batch:'Batch Mode'};
+var PANEL_TITLES={background:'Background',fix:'Fix Edges',touchup:'Polish',size:'Passport Studio',crop:'Crop & Print',sheet:'Passport Sheet',batch:'Batch Mode'};
 function showPanel(name){
-  if(document.body.classList.contains('beginner')&&name==='touchup')name='fix';
   Array.prototype.forEach.call(document.querySelectorAll('#adjustBar .adj'),function(b){
     b.classList.toggle('sel',b.getAttribute('data-panel')===name);
   });
@@ -2749,7 +2937,7 @@ function showPanel(name){
   $('batchWorkspace').hidden=!bw;$('drop').hidden=bw;$('stageBar').hidden=bw;
   if(bw)batchRender();
   if(name==='sheet'&&img&&hasCut)makeSheet(true);
-  if(name==='crop'){render();updateCropStudio()}else updateCropStudio();
+  if(name==='crop'||name==='touchup')render();updateCropStudio();
   syncCursor();
   log('panel '+name);
 }
