@@ -16,7 +16,10 @@ Offline background removal + passport/enlargement photo finishing for
   8 GB RAM +, ~20s/photo WASM, falls back to People on failure).
   Full U2Net/ISNet/BiRefNet-1024 rejected: size + WASM OOM/slow.
 - Background: transparent / white / blue / red / custom colour / image.
-- Launcher fix (v2.23): browser hunt now checks registry App
+- Auto Enhance (v2.24): gentle visible polish on good photos
+  (Exposure +6, Shadows +10, Contrast +6, Colour +8, Sharpness 16),
+  more on dark/flat/dull photos, blown-highlight guard, never dulls.
+- Launcher fix (v2.22): browser hunt now checks registry App
   Paths (HKCU/HKLM/WOW6432), standard folders, every user
   profile, default-browser + pinned/Desktop/Start shortcuts
   (read-only PowerShell), other drives C:–H: + app drive, PATH;

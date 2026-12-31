@@ -1,4 +1,4 @@
-Design Lab v2.23 — by ZCODE Studio
+Design Lab v2.24 — by ZCODE Studio
 Offline background removal + passport/enlargement finishing for Windows 7.
 
 START (shop PC)
@@ -64,7 +64,8 @@ USE
   Preview/Edit opens one photo in the editor; "Save edit back to
   Automate" returns it to the queue.
 - Fix edges: Feather slider, Eraser / Restore brush (Ctrl+Z = Undo).
-- Polish: Auto Enhance (one tap, sliders show what changed), then
+- Polish: Auto Enhance (one tap, gentle visible polish, sliders show
+  what changed; dark photos get more), then
   Exposure / Shadows / Highlights / Contrast / Warm-Cool / Colour,
   Skin (Portraiture - keeps eyes/hair sharp), Noise (grain + colour
   speckle), Sharpness, Vignette, B&W / Sepia. Drag the gold split
