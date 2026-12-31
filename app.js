@@ -119,6 +119,7 @@ function initLicence(){
 
 /* ---------- Image state ---------- */
 var img=null,imgName='photo',mask=null,hasCut=false,showBefore=false,bg='transparent',brush='off';
+var bgBlur=0,blurMask=null,blurMaskPainted=false,lastBlurPoint=null; /* Gaussian Blur v2.28 */
 var model='people',bgImage=null,bgImageName=''; /* v2.14 People (MODNet) default: faster + cleaner than Objects on people, incl. 2GB shop PC */
 var MODELS={
   people:{file:'modnet.onnx',label:'People (MODNet portrait matting, 25 MB)',short:'People'},
@@ -354,7 +355,7 @@ function selectModel(m,quiet){
 var crop={cx:0.5,cy:0.5,zoom:1,angle:0,auto:false};
 var cropOrient='portrait',cropFit='fill'; /* Crop Studio v2.17 */
 /* ---------- Polish v2.18: lighting, Portraiture skin, Reduce Noise ---------- */
-var POLISH_DEFAULTS={exposure:0,shadows:0,highlights:0,contrast:0,warmCool:0,colour:0,skin:0,noise:0,sharpness:0,vignette:0,mode:'colour'};
+var POLISH_DEFAULTS={exposure:0,shadows:0,highlights:0,contrast:0,warmCool:0,colour:0,skin:0,noise:0,sharpness:0,vignette:0,wholeBlur:0,mode:'colour'};
 var polishMode='colour',polishCompare=true,polishRenderTimer=null;
 function clampNum(v,lo,hi){v=+v;if(isNaN(v))v=0;return Math.max(lo,Math.min(hi,v))}
 function normPolish(src){
@@ -368,17 +369,18 @@ function normPolish(src){
     if(src[k2]!==undefined&&!(k2==='contrast'&&Math.abs(src[k2])>100))p[k2]=clampNum(src[k2],-100,100);});
   if(src.skin!==undefined)p.skin=clampNum(src._legacySkin?src.skin*100/60:src.skin,0,100);
   ['noise','sharpness','vignette'].forEach(function(k2){if(src[k2]!==undefined)p[k2]=clampNum(src[k2],0,100)});
+  if(src.wholeBlur!==undefined)p.wholeBlur=clampNum(src.wholeBlur,0,40);
   if(src.mode==='bw'||src.mode==='sepia'||src.mode==='colour')p.mode=src.mode;
   return p;
 }
 function readPolish(){
   return normPolish({exposure:$('exposure').value,shadows:$('shadows').value,highlights:$('highlights').value,
     contrast:$('contrast').value,warmCool:$('warmCool').value,colour:$('colour').value,skin:$('skin').value,
-    noise:$('noise').value,sharpness:$('sharpness').value,vignette:$('vignette').value,mode:polishMode});
+    noise:$('noise').value,sharpness:$('sharpness').value,vignette:$('vignette').value,wholeBlur:$('wholeBlur').value,mode:polishMode});
 }
 function setPolish(src){
   var p=normPolish(src);
-  ['exposure','shadows','highlights','contrast','warmCool','colour','skin','noise','sharpness','vignette'].forEach(function(id){
+  ['exposure','shadows','highlights','contrast','warmCool','colour','skin','noise','sharpness','vignette','wholeBlur'].forEach(function(id){
     $(id).value=Math.round(p[id]);var n=$(id+'Val');if(n)n.value=Math.round(p[id]);});
   polishMode=p.mode;
   Array.prototype.forEach.call(document.querySelectorAll('[data-polish-mode]'),function(b){
@@ -387,7 +389,7 @@ function setPolish(src){
   return p;
 }
 function polishActive(p){p=normPolish(p);
-  return p.mode!=='colour'||['exposure','shadows','highlights','contrast','warmCool','colour','skin','noise','sharpness','vignette'].some(function(k){return p[k]!==0});}
+  return p.mode!=='colour'||['exposure','shadows','highlights','contrast','warmCool','colour','skin','noise','sharpness','vignette','wholeBlur'].some(function(k){return p[k]!==0});}
 function blurredCopy(src,radius){
   var out=document.createElement('canvas');out.width=src.width;out.height=src.height;
   var c=out.getContext('2d');c.filter='blur('+Math.max(0.4,radius)+'px)';
@@ -403,7 +405,8 @@ function skinScore(r,g,b){
   return Math.max(0,Math.min(1,s));
 }
 function applyPolish(canvas,src){
-  var p=normPolish(src);if(!polishActive(p))return canvas;
+  var p=normPolish(src);p.wholeBlur=0; /* whole-photo blur applies to the finished composite, see finishBlur */
+  if(!polishActive(p))return canvas;
   var w=canvas.width,h=canvas.height,c=canvas.getContext('2d');
   var longEdge=Math.max(w,h),unit=Math.max(0.7,longEdge/900);
   var blurData=null;
@@ -524,7 +527,7 @@ function computeAutoPolish(srcImg,skin,noise){
 function autoEnhance(){
   if(!img){setStatus('Open a photo first, then Auto Enhance.');return}
   var ap=computeAutoPolish(img,+$('skin').value,+$('noise').value);
-  ap.sharpness=Math.max(16,+$('sharpness').value);ap.vignette=+$('vignette').value;ap.mode=polishMode;
+  ap.sharpness=Math.max(16,+$('sharpness').value);ap.vignette=+$('vignette').value;ap.wholeBlur=+$('wholeBlur').value;ap.mode=polishMode;
   var p=setPolish(ap);
   log('auto enhance '+JSON.stringify(p));
   setStatus('Auto Enhance applied — sliders show what changed. Pull any back if it is too much.');
@@ -542,7 +545,8 @@ var maskVersion=0,maskCache={key:'',canvas:null};
 var undoStack=[],redoStack=[];
 function currentSettings(){
   var pol=readPolish();
-  return {bg:bg,bgImage:bgImage,model:model,feather:+$('feather').value,polish:pol,
+  return {bg:bg,bgImage:bgImage,model:model,feather:+$('feather').value,polish:pol,bgBlur:bgBlur,
+    blurMask:blurMask,blurMaskPainted:blurMaskPainted,blurBrushRadius:4+clampNum(+$('blurBrushStrength').value,5,100)/100*28,
     bright:100+pol.exposure,contrast:100+pol.contrast,saturate:100+pol.colour,skin:pol.skin,
     fmt:$('fmtSel').value,size:exportSize(),
     crop:{cx:crop.cx,cy:crop.cy,zoom:crop.zoom,angle:crop.angle||0,auto:crop.auto,fit:cropFit,orient:cropOrient}};
@@ -565,7 +569,7 @@ function loadFile(file){
     img=im;hasCut=false;maskVersion++;mask=document.createElement('canvas');
     mask.width=im.naturalWidth;mask.height=im.naturalHeight;
     var c=mask.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,mask.width,mask.height);
-    undoStack=[];redoStack=[];
+    undoStack=[];redoStack=[];blurMask=document.createElement('canvas');blurMask.width=im.naturalWidth;blurMask.height=im.naturalHeight;blurMaskPainted=false;lastBlurPoint=null;
     $('empty').hidden=true;$('view').hidden=false;
     $('removeBtn').disabled=false;$('beforeBtn').disabled=false;$('saveBtn').disabled=false;$('sheetBtn').disabled=false;$('autoFaceBtn').disabled=false;if($('cropAutoBtn'))$('cropAutoBtn').disabled=false;lastFace=null;setCrop(0.5,0.5,1,false,0);setViewZoom(1,0,0);
     var mp=im.naturalWidth*im.naturalHeight/1e6,mb=(file.size||0)/1048576;
@@ -633,12 +637,90 @@ function cutoutCanvas(w,h,srcImg,srcMask,st,rect){
   c.globalCompositeOperation='source-over';
   return out;
 }
+/* ---------- Gaussian Blur v2.28 (CS6 Filter > Blur) ----------
+   Win7-safe: blur by downscaling hard, then upscaling smooth (two passes).
+   No per-pixel kernel at full size, so the 2 GB shop PC stays responsive.
+   Slider units are px at a 1400px-long-edge photo, scaled to output size. */
+function blurRadiusPx(amount,w,h){return amount>0?Math.max(0.6,amount*Math.max(w,h)/1400):0}
+function gaussianBlurCanvas(src,radius){
+  var w=src.width,h=src.height,out=document.createElement('canvas');out.width=w;out.height=h;
+  var c=out.getContext('2d');
+  if(radius<0.6){c.drawImage(src,0,0);return out}
+  var cur=src;
+  [1,0.55].forEach(function(f){
+    var r=radius*f,scale=Math.max(0.02,Math.min(0.5,2.2/(r+2.2)));
+    var sw=Math.max(2,Math.round(w*scale)),sh=Math.max(2,Math.round(h*scale));
+    var small=document.createElement('canvas');small.width=sw;small.height=sh;
+    var sc=small.getContext('2d');sc.imageSmoothingEnabled=true;sc.imageSmoothingQuality='high';
+    sc.drawImage(cur,0,0,sw,sh);
+    var up=document.createElement('canvas');up.width=w;up.height=h;
+    var uc=up.getContext('2d');uc.imageSmoothingEnabled=true;uc.imageSmoothingQuality='high';
+    var m=Math.ceil(r*1.6); /* expand so edges do not fade to transparent */
+    uc.drawImage(small,-m,-m,w+2*m,h+2*m);
+    cur=up;
+  });
+  c.drawImage(cur,0,0);
+  return out;
+}
+function bgBlurActive(st){return st&&st.bgBlur>0&&(st.bg==='transparent'||st.bg==='image')}
+/* Blurred backdrop: original photo (Transparent) or chosen background
+   image, built small (it is blurred anyway) with lighting matched. */
+function blurredBackdrop(w,h,srcImg,st,rect){
+  var cap=1400,sc=Math.min(1,cap/Math.max(w,h));
+  var bw=Math.max(2,Math.round(w*sc)),bh=Math.max(2,Math.round(h*sc));
+  var base=document.createElement('canvas');base.width=bw;base.height=bh;
+  var bc=base.getContext('2d');
+  if(st.bg==='image'&&st.bgImage)drawCover(bc,st.bgImage,bw,bh);
+  else if(rect)bc.drawImage(srcImg,rect.x,rect.y,rect.w,rect.h,0,0,bw,bh);
+  else drawCover(bc,srcImg,bw,bh);
+  var pol=normPolish(st.polish);pol.skin=0;pol.noise=0;pol.sharpness=0;pol.vignette=0;pol.wholeBlur=0;
+  applyPolish(base,pol);
+  var blurred=gaussianBlurCanvas(base,blurRadiusPx(st.bgBlur,bw,bh));
+  var out=document.createElement('canvas');out.width=w;out.height=h;
+  var oc=out.getContext('2d');oc.imageSmoothingEnabled=true;oc.imageSmoothingQuality='high';
+  oc.drawImage(blurred,0,0,w,h);
+  return out;
+}
+/* Whole-photo blur + painted blur brush, applied to the finished
+   composite so background and person soften together. Alpha shape is
+   kept for whole blur (transparent cut-outs do not grow a halo). */
+function finishBlur(canvas,st,rect,fitBox){
+  st=st||{};
+  var whole=st.polish?normPolish(st.polish).wholeBlur:0;
+  var out=canvas,w=canvas.width,h=canvas.height;
+  if(whole>0){
+    var soft=gaussianBlurCanvas(out,blurRadiusPx(whole,w,h));
+    var sc2=soft.getContext('2d');
+    sc2.globalCompositeOperation='destination-in';sc2.drawImage(out,0,0);
+    sc2.globalCompositeOperation='source-over';
+    out=soft;
+  }
+  if(st.blurMask&&st.blurMaskPainted){
+    var local=gaussianBlurCanvas(out,blurRadiusPx(st.blurBrushRadius||20,w,h));
+    var lc=local.getContext('2d');
+    var mc=document.createElement('canvas');mc.width=w;mc.height=h;
+    var mctx=mc.getContext('2d');
+    if(fitBox)mctx.drawImage(st.blurMask,fitBox.x,fitBox.y,fitBox.w,fitBox.h);
+    else if(rect)mctx.drawImage(st.blurMask,rect.x,rect.y,rect.w,rect.h,0,0,w,h);
+    else mctx.drawImage(st.blurMask,0,0,w,h);
+    lc.globalCompositeOperation='destination-in';lc.drawImage(mc,0,0);
+    lc.globalCompositeOperation='source-over';
+    var merged=document.createElement('canvas');merged.width=w;merged.height=h;
+    var mg=merged.getContext('2d');mg.drawImage(out,0,0);mg.drawImage(local,0,0);
+    out=merged;
+  }
+  return out;
+}
 function drawScene(c,w,h,st){
-  if(!hasCut){c.drawImage(cutoutCanvas(w,h,img,mask,st),0,0);return}
-  if(bg==='transparent'){if(dlSettings.checker)checker(c,w,h);else{c.fillStyle=document.documentElement.getAttribute('data-theme')==='light'?'#e8e8e8':'#2b362f';c.fillRect(0,0,w,h)}}
-  else if(bg==='image'&&bgImage)drawCover(c,bgImage,w,h);
-  else{c.fillStyle=bg==='image'?'#ffffff':bg;c.fillRect(0,0,w,h)}
-  c.drawImage(cutoutCanvas(w,h,img,mask,st),0,0);
+  var out=document.createElement('canvas');out.width=w;out.height=h;
+  var oc=out.getContext('2d');
+  if(hasCut&&bgBlurActive(st))oc.drawImage(blurredBackdrop(w,h,img,st,null),0,0);
+  else if(!hasCut){/* whole photo, no backdrop yet */}
+  else if(bg==='transparent'){if(dlSettings.checker)checker(oc,w,h);else{oc.fillStyle=document.documentElement.getAttribute('data-theme')==='light'?'#e8e8e8':'#2b362f';oc.fillRect(0,0,w,h)}}
+  else if(bg==='image'&&bgImage)drawCover(oc,bgImage,w,h);
+  else{oc.fillStyle=bg==='image'?'#ffffff':bg;oc.fillRect(0,0,w,h)}
+  oc.drawImage(cutoutCanvas(w,h,img,mask,st),0,0);
+  c.drawImage(finishBlur(out,st,null),0,0);
 }
 function render(){
   if(!img)return;
@@ -651,7 +733,7 @@ function render(){
   drawScene(c,v.width,v.height,currentSettings());
   if(currentPanel==='touchup'&&polishCompare){
     var splitX=Math.round(v.width*clampNum(+$('polishSplit').value,0,100)/100);
-    var beforeSt=currentSettings();beforeSt.polish=normPolish({});
+    var beforeSt=currentSettings();beforeSt.polish=normPolish({});beforeSt.bgBlur=0;beforeSt.blurMaskPainted=false;
     c.save();c.beginPath();c.rect(0,0,splitX,v.height);c.clip();
     drawScene(c,v.width,v.height,beforeSt);c.restore();
     c.fillStyle='#f5b921';c.fillRect(splitX-1,0,3,v.height);
@@ -1112,7 +1194,7 @@ function removeBg(){
   aiMaskFor(img).then(function(full){
     pushUndo();
     var m=mask.getContext('2d');m.clearRect(0,0,mask.width,mask.height);m.drawImage(full,0,0);
-    maskVersion++;hasCut=true;showBefore=false;render();
+    maskVersion++;hasCut=true;showBefore=false;if(window.syncBgBlurUI)syncBgBlurUI();render();
     setStatus('Background removed ('+MODELS[model].short+'). Fix edges with edge softness (feather) / eraser if needed.');toast('success','Background removed','Fix edges with edge softness (feather) / eraser if needed.');log('remove background DONE model='+model);lastFace=detectFace(mask);applyAutoFaceIfPassport();render();
   }).catch(function(e){
     log('AI FAILED: '+(e&&e.message||e));setStatus('AI failed: '+e.message+' — click Run Check below, then Copy Log. Reopen via Start Design Lab.bat.');toast('error','Remove failed',e.message+' — Run Check in Log, then Copy Log.');
@@ -1124,18 +1206,50 @@ function applyAutoFaceIfPassport(){
   if(sz[0]&&(sz[0]===413||sz[0]===600))applyAutoFace();
 }
 /* ---------- Brush + undo ---------- */
+function undoSnapshot(){
+  return {mask:mask.toDataURL(),blur:blurMaskPainted&&blurMask?blurMask.toDataURL():null};
+}
 function pushUndo(){
-  var url=mask.toDataURL();undoStack.push(url);
-  var cap=url.length>2e6?4:(url.length>8e5?8:12); /* large masks: fewer undo steps, protect RAM */
+  var snap=undoSnapshot();undoStack.push(snap);
+  var len=snap.mask.length+(snap.blur?snap.blur.length:0);
+  var cap=len>2e6?4:(len>8e5?8:12); /* large masks: fewer undo steps, protect RAM */
   while(undoStack.length>cap)undoStack.shift();
   redoStack=[];syncUndo();
 }
-function restoreMask(url){
-  var im=new Image();im.onload=function(){var c=mask.getContext('2d');c.clearRect(0,0,mask.width,mask.height);c.drawImage(im,0,0);maskVersion++;render()};im.src=url;
+function restoreMask(snap){
+  if(typeof snap==='string')snap={mask:snap,blur:null};
+  var im=new Image();im.onload=function(){var c=mask.getContext('2d');c.clearRect(0,0,mask.width,mask.height);c.drawImage(im,0,0);maskVersion++;
+    if(blurMask){var bc=blurMask.getContext('2d');bc.clearRect(0,0,blurMask.width,blurMask.height);
+      if(snap.blur){var bim=new Image();bim.onload=function(){bc.drawImage(bim,0,0);blurMaskPainted=true;render()};bim.src=snap.blur;return}
+      blurMaskPainted=false;}
+    render()};im.src=snap.mask;
 }
 function syncUndo(){$('undoBtn').disabled=!undoStack.length;$('redoBtn').disabled=!redoStack.length}
 var painting=false;
+function blurBrushAt(e){
+  if(!blurMask)return;
+  var v=$('view'),r=v.getBoundingClientRect();
+  var x=(e.clientX-r.left)/r.width*blurMask.width,y=(e.clientY-r.top)/r.height*blurMask.height;
+  var size=+$('blurBrushSize').value*(blurMask.width/r.width);
+  var strength=clampNum(+$('blurBrushStrength').value,5,100);
+  var c=blurMask.getContext('2d');
+  function stamp(px,py){
+    var g=c.createRadialGradient(px,py,0,px,py,size/2);
+    var a=0.16+strength/100*0.5;
+    g.addColorStop(0,'rgba(255,255,255,'+a.toFixed(3)+')');
+    g.addColorStop(0.7,'rgba(255,255,255,'+(a*0.55).toFixed(3)+')');
+    g.addColorStop(1,'rgba(255,255,255,0)');
+    c.fillStyle=g;c.beginPath();c.arc(px,py,size/2,0,7);c.fill();
+  }
+  if(lastBlurPoint){
+    var dx=x-lastBlurPoint.x,dy=y-lastBlurPoint.y,dist=Math.hypot(dx,dy);
+    var steps=Math.max(1,Math.min(24,Math.round(dist/Math.max(4,size/5))));
+    for(var i=1;i<=steps;i++)stamp(lastBlurPoint.x+dx*i/steps,lastBlurPoint.y+dy*i/steps);
+  }else stamp(x,y);
+  lastBlurPoint={x:x,y:y};blurMaskPainted=true;render();
+}
 function brushAt(e){
+  if(brush==='blur'){blurBrushAt(e);return}
   var v=$('view'),r=v.getBoundingClientRect();
   var x=(e.clientX-r.left)/r.width*mask.width,y=(e.clientY-r.top)/r.height*mask.height;
   var size=+$('brushSize').value*(mask.width/r.width);
@@ -1193,8 +1307,14 @@ function exportCanvasFor(srcImg,srcMask,st,W,H){
   W=W||st.size[0]||srcImg.naturalWidth;H=H||st.size[1]||srcImg.naturalHeight;
   var out=document.createElement('canvas');out.width=W;out.height=H;
   var c=out.getContext('2d');
-  if(st.bg==='image'&&st.bgImage)drawCover(c,st.bgImage,W,H);
-  else if(st.bg!=='transparent'||st.fmt==='jpg'){c.fillStyle=(st.bg==='transparent'||st.bg==='image')?'#ffffff':st.bg;c.fillRect(0,0,W,H)}
+  /* Background blur backdrop is painted once the crop rect is known
+     (fill mode) so the blurred original lines up with the sharp person.
+     Fit/original modes blur-cover the whole frame. */
+  var blurBackdropPending=bgBlurActive(st);
+  if(!blurBackdropPending){
+    if(st.bg==='image'&&st.bgImage)drawCover(c,st.bgImage,W,H);
+    else if(st.bg!=='transparent'||st.fmt==='jpg'){c.fillStyle=(st.bg==='transparent'||st.bg==='image')?'#ffffff':st.bg;c.fillRect(0,0,W,H)}
+  }
   var sized=!!(st.size&&st.size[0]);
   if(sized){
     /* crop rectangle (face/manual) fills the print frame exactly */
@@ -1203,12 +1323,14 @@ function exportCanvasFor(srcImg,srcMask,st,W,H){
       /* Fit — cut nobody: whole photo inside frame, background fills gaps */
       var fsc=Math.min(W/srcImg.naturalWidth,H/srcImg.naturalHeight);
       var fdw=Math.round(srcImg.naturalWidth*fsc),fdh=Math.round(srcImg.naturalHeight*fsc);
+      if(blurBackdropPending)c.drawImage(blurredBackdrop(W,H,srcImg,st,null),0,0);
       var fsrc=cutoutCanvas(fdw,fdh,srcImg,srcMask,st);
       var fang=(cr.angle||0)*Math.PI/180;
-      if(!fang){c.drawImage(fsrc,(W-fdw)/2,(H-fdh)/2);return out}
+      if(!fang){c.drawImage(fsrc,(W-fdw)/2,(H-fdh)/2);
+        return finishBlur(out,st,null,{x:(W-fdw)/2,y:(H-fdh)/2,w:fdw,h:fdh})}
       c.save();c.translate(W/2,H/2);c.rotate(fang);
       c.drawImage(fsrc,-fdw/2,-fdh/2,fdw,fdh);c.restore();
-      return out;
+      return finishBlur(out,st,null,{x:(W-fdw)/2,y:(H-fdh)/2,w:fdw,h:fdh});
     }
     if(cr.auto&&st.autoFaceMask){
       isPP=(W===413&&H===531)||(W===600&&H===600)||
@@ -1223,20 +1345,22 @@ function exportCanvasFor(srcImg,srcMask,st,W,H){
        passport CHECK flag in Automate. */
     if(af&&isPP)st._passport={headPct:af.headPct,face:af.face};
     var angle=(cr.angle||0)*Math.PI/180;
-    if(!angle){c.drawImage(cutoutCanvas(W,H,srcImg,srcMask,st,rect),0,0);return out}
+    if(blurBackdropPending)c.drawImage(blurredBackdrop(W,H,srcImg,st,rect),0,0);
+    if(!angle){c.drawImage(cutoutCanvas(W,H,srcImg,srcMask,st,rect),0,0);return finishBlur(out,st,rect)}
     /* straighten: render an expanded crop, rotate about frame centre */
     var k=1.3,ew=Math.round(W*k),eh=Math.round(H*k);
     var er={x:rect.x+rect.w/2-rect.w*k/2,y:rect.y+rect.h/2-rect.h*k/2,w:rect.w*k,h:rect.h*k};
     var big=cutoutCanvas(ew,eh,srcImg,srcMask,st,er);
     c.save();c.translate(W/2,H/2);c.rotate(angle);
     c.drawImage(big,-ew/2,-eh/2,ew,eh);c.restore();
-    return out;
+    return finishBlur(out,st,rect);
   }
+  if(blurBackdropPending)c.drawImage(blurredBackdrop(W,H,srcImg,st,null),0,0);
   var scale=Math.max(W/srcImg.naturalWidth,H/srcImg.naturalHeight);
   var dw=Math.round(srcImg.naturalWidth*scale),dh=Math.round(srcImg.naturalHeight*scale);
   var src=cutoutCanvas(dw,dh,srcImg,srcMask,st);
   c.drawImage(src,(W-dw)/2,(H-dh)/2,dw,dh);
-  return out;
+  return finishBlur(out,st,null);
 }
 function canvasBytes(canvas,fmt){
   return new Promise(function(resolve,reject){
@@ -1323,6 +1447,7 @@ function makeSheet(quiet){
   var pw=413,ph=531; /* passport 35x45mm default */
   if(st.size[0]===600&&st.size[1]===600){pw=600;ph=600}
   if(st.bg==='transparent')st.bg='#ffffff'; /* passport needs a background */
+  st.bgBlur=0;st.blurMaskPainted=false;st.polish=normPolish(st.polish);st.polish.wholeBlur=0; /* passport sheet: plain, sharp */
   var count=+$('sheetCount').value,paper=$('sheetPaper').value;
   var lay=sheetLayout(count,paper,pw,ph);
   if(!lay){clearSheet('That sheet does not fit — try A4 paper.');setStatus('That sheet does not fit — try A4 paper.');log('sheet FAILED no layout count='+count+' paper='+paper);return}
@@ -2320,7 +2445,7 @@ function updateBrushRing(e){
   if(e)lastBrushXY={x:e.clientX,y:e.clientY};
   var r=$('brushRing');if(!r||!lastBrushXY)return;
   if(!cursorsOn()||brush==='off'){$('brushRing').hidden=true;return}
-  var size=+$('brushSize').value||36;
+  var size=(brush==='blur'?+$('blurBrushSize').value:+$('brushSize').value)||36;
   var d=Math.max(8,Math.min(96,size)); /* cap visual ring; label shows true size past 96 */
   r.style.width=d+'px';r.style.height=d+'px';
   r.style.left=lastBrushXY.x+'px';r.style.top=lastBrushXY.y+'px';
@@ -3023,9 +3148,9 @@ function init(){
   $('bgRow').addEventListener('click',function(e){
     var b=e.target.closest('[data-bg]');if(!b)return;bg=b.getAttribute('data-bg');
     Array.prototype.forEach.call($('bgRow').querySelectorAll('.chip'),function(x){x.classList.remove('sel')});
-    b.classList.add('sel');render();
+    b.classList.add('sel');if(window.syncBgBlurUI)syncBgBlurUI();render();
   });
-  $('bgColor').oninput=function(){bg=this.value;render()};
+  $('bgColor').oninput=function(){bg=this.value;if(window.syncBgBlurUI)syncBgBlurUI();render()};
   $('modelRow').addEventListener('click',function(e){
     if(e.target.closest('#proDownloadBtn')||e.target.closest('#betaDownloadBtn'))return;
     var b=e.target.closest('[data-model]');if(!b)return;
@@ -3049,7 +3174,7 @@ function init(){
       $('bgImageBtn').classList.add('sel');
       $('bgImageName').textContent='Background image: '+f.name+' ('+im.naturalWidth+'×'+im.naturalHeight+')';
       log('background image set '+f.name+' '+im.naturalWidth+'x'+im.naturalHeight);
-      render();
+      if(window.syncBgBlurUI)syncBgBlurUI();render();
     }).catch(function(e){log('background image FAILED '+(e&&e.message||e));setStatus('Could not open that background image.');toast('error','Background image failed','Try another image.')});
   };
   $('autoFaceBtn').onclick=applyAutoFace;
@@ -3122,9 +3247,9 @@ function init(){
   });
   $('feather').oninput=function(){if(document.activeElement!==$('featherVal'))$('featherVal').value=this.value;render()};
   $('feather').onchange=function(){log('control feather='+this.value)};
-  ['exposure','shadows','highlights','contrast','warmCool','colour','skin','noise','sharpness','vignette'].forEach(function(id){
+  ['exposure','shadows','highlights','contrast','warmCool','colour','skin','noise','sharpness','vignette','wholeBlur'].forEach(function(id){
     $(id).oninput=function(){var n=$(id+'Val');if(document.activeElement!==n)n.value=this.value;
-      if(id==='skin'||id==='noise'||id==='sharpness')schedulePolishRender();else render();};
+      if(id==='skin'||id==='noise'||id==='sharpness'||id==='wholeBlur')schedulePolishRender();else render();};
     $(id).onchange=function(){log('polish '+id+'='+this.value);render()};
     $(id).ondblclick=function(){this.value=POLISH_DEFAULTS[id];$(id+'Val').value=POLISH_DEFAULTS[id];render();log('polish reset '+id)};
   });
@@ -3136,14 +3261,49 @@ function init(){
     b.onclick=function(){var p=readPolish();p.mode=b.getAttribute('data-polish-mode');setPolish(p);
       log('polish mode='+polishMode);render();};});
   $('brushSize').oninput=function(){if(document.activeElement!==$('brushSizeVal'))$('brushSizeVal').value=this.value;updateBrushRing()};
-  function setBrush(b){brush=b;zoomTool=false;$('eraseBtn').classList.toggle('sel',b==='erase');$('restoreBtn').classList.toggle('sel',b==='restore');$('brushOffBtn').classList.toggle('sel',b==='off');syncCursor();updateBrushRing()}
+  function setBrush(b){brush=b;zoomTool=false;$('eraseBtn').classList.toggle('sel',b==='erase');$('restoreBtn').classList.toggle('sel',b==='restore');$('brushOffBtn').classList.toggle('sel',b==='off');
+    if($('blurBrushBtn'))$('blurBrushBtn').classList.toggle('sel',b==='blur');
+    if(b==='blur')setStatus('Blur brush: paint areas soft. Size and strength are in Polish. H stops painting.');
+    syncCursor();updateBrushRing();uiSync()}
+  window.setBrushTool=setBrush;
   setBrush('off');
   $('eraseBtn').onclick=function(){setBrush('erase')};
   $('restoreBtn').onclick=function(){setBrush('restore')};
   $('brushOffBtn').onclick=function(){setBrush('off')};
+  /* Gaussian Blur v2.28 wiring */
+  function syncBgBlurUI(){
+    $('bgBlur').value=bgBlur;$('bgBlurVal').value=bgBlur;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-bg-blur]'),function(b){
+      b.classList.toggle('sel',+b.getAttribute('data-bg-blur')===bgBlur);});
+    var note=$('bgBlurNote');
+    if(bgBlur>0&&bg!=='transparent'&&bg!=='image')
+      note.textContent='Background blur is on, but a plain colour has nothing to blur. Pick Transparent (blurs your original background) or a background Image.';
+    else if(bgBlur>0&&!hasCut)
+      note.textContent='Background blur '+bgBlur+' ready — click Remove Background and the background melts soft, person sharp.';
+    else
+      note.textContent='Remove Background first — blur uses the cut-out edge, feathered so there is no hard halo. With Transparent it blurs your original background; with a background Image it blurs that image. A plain colour has nothing to blur.';
+  }
+  window.syncBgBlurUI=syncBgBlurUI;
+  $('bgBlur').oninput=function(){bgBlur=clampNum(+this.value,0,40);syncBgBlurUI();schedulePolishRender()};
+  $('bgBlur').onchange=function(){log('bg blur='+bgBlur);render()};
+  $('bgBlur').ondblclick=function(){bgBlur=0;syncBgBlurUI();render();log('bg blur reset')};
+  Array.prototype.forEach.call(document.querySelectorAll('[data-bg-blur]'),function(b){
+    b.onclick=function(){bgBlur=+b.getAttribute('data-bg-blur');syncBgBlurUI();log('bg blur preset='+bgBlur);
+      setStatus(bgBlur?'Background blur '+bgBlur+(hasCut?' — background soft, person sharp.':' — Remove Background to see it.'):'Background blur off.');
+      render();};
+  });
+  syncBgBlurUI();
+  $('blurBrushSize').oninput=function(){if(document.activeElement!==$('blurBrushSizeVal'))$('blurBrushSizeVal').value=this.value;updateBrushRing()};
+  $('blurBrushStrength').oninput=function(){if(document.activeElement!==$('blurBrushStrengthVal'))$('blurBrushStrengthVal').value=this.value;schedulePolishRender()};
+  $('blurBrushStrength').onchange=function(){log('blur brush strength='+this.value);render()};
+  $('blurBrushBtn').onclick=function(){setBrush(brush==='blur'?'off':'blur')};
+  $('blurBrushClearBtn').onclick=function(){
+    if(!blurMask||!blurMaskPainted){setStatus('No painted blur to clear.');return}
+    pushUndo();blurMask.getContext('2d').clearRect(0,0,blurMask.width,blurMask.height);
+    blurMaskPainted=false;log('blur brush cleared');setStatus('Painted blur cleared.');render();};
   $('resetTouch').onclick=function(){setPolish({});log('polish reset all');setStatus('Polish reset to normal.');render()};
-  $('undoBtn').onclick=function(){if(!undoStack.length)return;redoStack.push(mask.toDataURL());restoreMask(undoStack.pop());syncUndo()};
-  $('redoBtn').onclick=function(){if(!redoStack.length)return;undoStack.push(mask.toDataURL());restoreMask(redoStack.pop());syncUndo()};
+  $('undoBtn').onclick=function(){if(!undoStack.length)return;redoStack.push(undoSnapshot());restoreMask(undoStack.pop());syncUndo()};
+  $('redoBtn').onclick=function(){if(!redoStack.length)return;undoStack.push(undoSnapshot());restoreMask(redoStack.pop());syncUndo()};
   document.addEventListener('keydown',function(e){
     if(shortcutsBlocked(e))return;
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();(e.shiftKey?$('redoBtn'):$('undoBtn')).click()}
@@ -3179,6 +3339,7 @@ function init(){
       }
     }
     if(zoomTool){e.preventDefault();setViewZoom(viewZoom*((e.altKey||e.button===2)?0.8:1.25));log('zoom tool '+(e.altKey||e.button===2?'out':'in')+' '+Math.round(viewZoom*100)+'%');return}
+    if(brush==='blur'&&img){painting=true;lastBlurPoint=null;pushUndo();brushAt(e);return}
     if(brush!=='off'&&hasCut){painting=true;pushUndo();brushAt(e);return}
     panning={x:e.clientX,y:e.clientY,panX:panX,panY:panY};
     document.body.classList.add('panning');
@@ -3208,7 +3369,7 @@ function init(){
     if(painting){brushAt(e);return}
     if(panning)setViewZoom(viewZoom,panning.panX+(e.clientX-panning.x),panning.panY+(e.clientY-panning.y));
   });
-  window.addEventListener('pointerup',function(){if(splitDrag){log('polish split='+$('polishSplit').value);splitDrag=false}if(cropDrag){log('crop frame drag cx='+crop.cx.toFixed(3)+' cy='+crop.cy.toFixed(3)+' zoom='+crop.zoom.toFixed(2));cropDrag=null}painting=false;panning=null;document.body.classList.remove('panning');syncCursor()});
+  window.addEventListener('pointerup',function(){if(splitDrag){log('polish split='+$('polishSplit').value);splitDrag=false}if(cropDrag){log('crop frame drag cx='+crop.cx.toFixed(3)+' cy='+crop.cy.toFixed(3)+' zoom='+crop.zoom.toFixed(2));cropDrag=null}painting=false;lastBlurPoint=null;panning=null;document.body.classList.remove('panning');syncCursor()});
   $('drop').addEventListener('wheel',function(e){
     if(!img)return;e.preventDefault();
     if(currentPanel==='crop'&&cropFit!=='fit'&&exportSize()[0]){
@@ -3242,6 +3403,7 @@ function uiSync(){
   /* rail active states mirror real tool state */
   $('railErase').classList.toggle('sel',brush==='erase');
   $('railRestore').classList.toggle('sel',brush==='restore');
+  if($('railBlur'))$('railBlur').classList.toggle('sel',brush==='blur');
   $('railPan').classList.toggle('sel',brush==='off'&&!zoomTool&&!!img);
   $('railZoom').classList.toggle('sel',zoomTool);
   $('railRemove').classList.toggle('sel',!!hasCut);
@@ -3347,6 +3509,7 @@ function initUI(){
   $('railRemove').onclick=function(){if(!$('removeBtn').disabled)removeBg()};
   $('railErase').onclick=function(){showPanel('fix');$('eraseBtn').click();uiSync()};
   $('railRestore').onclick=function(){showPanel('fix');$('restoreBtn').click();uiSync()};
+  $('railBlur').onclick=function(){showPanel('touchup');if(window.setBrushTool)setBrushTool('blur');uiSync()};
   $('railPan').onclick=function(){$('brushOffBtn').click();uiSync()};
   $('railZoom').onclick=function(){activateZoomTool()};
   $('railUndo').onclick=function(){$('undoBtn').click();uiSync()};
@@ -3378,6 +3541,7 @@ function initUI(){
     else if(k==='r'){if(img&&!$('removeBtn').disabled)removeBg()}
     else if(k==='e'){$('eraseBtn').click();uiSync()}
     else if(k==='b'){$('restoreBtn').click();uiSync()}
+    else if(k==='g'){showPanel('touchup');if(window.setBrushTool)setBrushTool('blur');uiSync()}
     else if(k==='h'){$('brushOffBtn').click();uiSync()}
     else if(k==='z'){activateZoomTool()}
     else if(k==='m'){toggleMute()}
