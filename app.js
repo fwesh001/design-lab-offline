@@ -1,6 +1,6 @@
 'use strict';
 /* Design Lab — offline background removal for Windows 7. MIT. */
-var VERSION='2.26'; /* single version source: DOM [data-version], log. Bump with tools/bump-version.mjs (also updates cache-bust queries + README.txt). */
+var VERSION='2.27'; /* single version source: DOM [data-version], log. Bump with tools/bump-version.mjs (also updates cache-bust queries + README.txt). */
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- Log tracker ---------- */
@@ -1929,9 +1929,9 @@ function fmtElapsed(ms){
   return Math.floor(sec/60)+'m '+('0'+(sec%60)).slice(-2)+'s';
 }
 function batchQueueCounts(queue){
-  var c={done:0,failed:0,left:0,working:null};
+  var c={done:0,flagged:0,failed:0,left:0,working:null};
   (queue||[]).forEach(function(it){
-    if(it.status==='done')c.done++;
+    if(it.status==='done'){c.done++;if(it.flagged)c.flagged++}
     else if(it.status==='failed')c.failed++;
     else{c.left++;if(it.status==='working')c.working=it}
   });
@@ -1971,6 +1971,7 @@ function renderBatchOverlay(){
   }
   $('batchNowStage').textContent=batchStage==='Crop & save'?'Step 2–3 of 3':'Step 1 of 3';
   $('batchStatDone').textContent=c.done;
+  $('batchStatFlagged').textContent=c.flagged;
   $('batchStatFailed').textContent=c.failed;
   $('batchStatLeft').textContent=c.left;
   $('batchStatElapsed').textContent=fmtElapsed(Date.now()-batchStartedAt);
