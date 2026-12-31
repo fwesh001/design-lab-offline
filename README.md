@@ -16,6 +16,8 @@ Offline background removal + passport/enlargement photo finishing for
   8 GB RAM +, ~20s/photo WASM, falls back to People on failure).
   Full U2Net/ISNet/BiRefNet-1024 rejected: size + WASM OOM/slow.
 - Background: transparent / white / blue / red / custom colour / image.
+- Flagged stat card (v2.27): Automate progress modal shows five
+  live stat cards: Done, Flagged, Failed, Left, Elapsed.
 - Automate overlay fix (v2.26): progress backdrop covers the
   full screen (was stopping short of the right edge); card centred.
 - Movable FABs (v2.25): dotted drag handles on music player +

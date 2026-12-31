@@ -199,10 +199,14 @@ try {
       const c = ov.querySelector('.batch-card').getBoundingClientRect();
       ov.hidden = true;
       return { l: r.left, t: r.top, r: r.right, b: r.bottom, iw: innerWidth, ih: innerHeight,
-        cx: Math.abs((c.left + c.right) / 2 - innerWidth / 2) };
+        cx: Math.abs((c.left + c.right) / 2 - innerWidth / 2),
+        stats: [...ov.querySelectorAll('.batch-stat span')].map(el => el.textContent),
+        flagged: document.getElementById('batchStatFlagged')?.textContent };
     });
     assert(s.l === 0 && s.t === 0 && s.r === s.iw && s.b === s.ih && s.cx <= 1,
       `automate overlay full viewport + centred card @${w}: ` + JSON.stringify(s));
+    assert(JSON.stringify(s.stats) === JSON.stringify(['Done','Flagged','Failed','Left','Elapsed']) && s.flagged !== undefined,
+      `automate modal 5 stat cards incl Flagged @${w}: ` + JSON.stringify(s.stats));
   }
 
   await page.setViewport({ width: 1024, height: 768 });
