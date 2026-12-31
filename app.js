@@ -2631,15 +2631,15 @@ function initComponents(){
     var cd=w.closest('.card');if(cd)cd.classList.remove('csel-open');
     w.querySelector('.csel-btn').setAttribute('aria-expanded','false');});openWrap=null}
   document.addEventListener('click',function(e){if(openWrap&&!openWrap.contains(e.target))closeSelects()});
-  /* v2.29/v2.30: no generic dropdowns. Short selects become segmented
-     chips and Automate crop-size becomes a chip grid. Automate model and
-     the long print-size list keep the custom styled dropdown below.
+  /* v2.31: no generic dropdowns. Automate model, Crop (size/orientation/
+     Fill-Fit) and Save (format/ZIP-each) use the custom styled dropdown
+     below, as does the long print-size list. Remaining short selects
+     (sheet, polish finish, save docks) stay segmented chips.
      Native select stays hidden as source of truth (value/change unchanged). */
-  var CHIP_SELECTS={sheetCount:1,sheetPaper:1,aPolishMode:1,aOrient:1,aFit:1,aSheetCount:1,aSheetPaper:1,aFmt:1,aSaveMode:1,fmtSel:1,fmtSelSheet:1};
+  var CHIP_SELECTS={sheetCount:1,sheetPaper:1,aPolishMode:1,aSheetCount:1,aSheetPaper:1,fmtSel:1,fmtSelSheet:1};
   Array.prototype.forEach.call(document.querySelectorAll('select'),function(sel){
-    if(CHIP_SELECTS[sel.id]||sel.id==='aCropSize'){
-      var kind=sel.id==='aCropSize'?'size-chips':'chip-select';
-      var box=document.createElement('div');box.className=kind;box.id=sel.id+'-ui';
+    if(CHIP_SELECTS[sel.id]){
+      var box=document.createElement('div');box.className='chip-select';box.id=sel.id+'-ui';
       box.setAttribute('role','radiogroup');
       if(sel.getAttribute('aria-label'))box.setAttribute('aria-label',sel.getAttribute('aria-label'));
       sel.parentNode.insertBefore(box,sel);box.appendChild(sel);
@@ -2651,15 +2651,7 @@ function initComponents(){
           var b=document.createElement('button');b.type='button';b.setAttribute('role','radio');
           b.setAttribute('aria-checked',i===sel.selectedIndex?'true':'false');
           if(o.className)b.className=o.className;
-          if(kind==='size-chips'){
-            b.classList.add('size-chip');
-            var px=/^(\d+)x(\d+)$/.exec(o.value);
-            b.innerHTML='<b></b>'+(px?'<small></small>':'');
-            b.querySelector('b').textContent=o.textContent;
-            if(px)b.querySelector('small').textContent=px[1]+'×'+px[2]+' px';
-          }else{
-            b.classList.add('seg-btn');b.textContent=o.textContent;
-          }
+          b.classList.add('seg-btn');b.textContent=o.textContent;
           if(i===sel.selectedIndex)b.classList.add('sel');
           b.disabled=sel.disabled;
           b.onclick=function(){
@@ -2689,7 +2681,7 @@ function initComponents(){
     wrap.appendChild(btn);wrap.appendChild(list);
     var active=sel.selectedIndex;
     function hintFor(o){
-      if(sel.id==='sizeSel'){var m=/^(\d+)x(\d+)$/.exec(o.value);if(m&&+m[1])return m[1]+'×'+m[2]+' px'}
+      if(sel.id==='sizeSel'||sel.id==='aCropSize'){var m=/^(\d+)x(\d+)$/.exec(o.value);if(m&&+m[1])return m[1]+'×'+m[2]+' px'}
       return '';
     }
     function build(){
