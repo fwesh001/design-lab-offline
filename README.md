@@ -16,6 +16,13 @@ Offline background removal + passport/enlargement photo finishing for
   8 GB RAM +, ~20s/photo WASM, falls back to People on failure).
   Full U2Net/ISNet/BiRefNet-1024 rejected: size + WASM OOM/slow.
 - Background: transparent / white / blue / red / custom colour / image.
+- Gaussian Blur (v2.28): Background tab presets Off/Light/Studio/
+  Strong + slider blur only the background (original backdrop with
+  ghost-silhouette fill, or background image), person sharp; plain
+  colour has nothing to blur. Polish: Whole photo blur + Blur brush
+  (size/strength, clear, undo, G key, rail tool). Automate step
+  3 · Gaussian Blur (bg + whole amounts, dependencies validated,
+  sheets/transparent copies stay sharp). Downscale blur, Win7-safe.
 - Flagged stat card (v2.27): Automate progress modal shows five
   live stat cards: Done, Flagged, Failed, Left, Elapsed.
 - Automate overlay fix (v2.26): progress backdrop covers the
@@ -109,7 +116,7 @@ Offline background removal + passport/enlargement photo finishing for
   type-in slider values.
 - Fix (v2.20): no false “passport head 0%” CHECK flag on 5×7/PC/8×10 Automate runs — passport head check only for passport crops/sheets.
 - Automate (v2.19, replaces Batch): CS6 Automate → Batch style
-  checkbox actions — Remove / Background / Polish / Crop / Sheet /
+  checkbox actions — Remove / Background / Gaussian Blur / Polish / Crop / Sheet /
   Save, fields expand under each tick, presets (Passport Blue/White,
   5x7 Polish, PC Quick, 8x10 Frame) + save your own actions
   (dl_actions_v1; old dl_recipes migrated, kept as backup), run

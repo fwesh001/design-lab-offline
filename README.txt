@@ -1,4 +1,4 @@
-Design Lab v2.27 — by ZCODE Studio
+Design Lab v2.28 — by ZCODE Studio
 Offline background removal + passport/enlargement finishing for Windows 7.
 
 START (shop PC)
@@ -54,7 +54,7 @@ USE
   Adjust Crop sliders if needed. Zoom with +/- or mouse wheel, drag to pan.
 - Automate (was Batch): Automate panel -> + Add photos. Tap a preset
   (Passport Blue/White, 5x7 Polish, PC Quick, 8x10 Frame) or tick steps
-  yourself (Remove, Background, Polish, Crop, Sheet, Save), check the
+  yourself (Remove, Background, Gaussian Blur, Polish, Crop, Sheet, Save), check the
   run summary, then Run on N photos. Pause/Resume anytime. While it
   runs, progress shows centre screen (percent, current photo, time
   left) with Pause / Minimise to corner / Cancel - minimise to keep
@@ -63,6 +63,10 @@ USE
   Flag bad edges, Redo flagged, Retry failed, then Download ZIP.
   Preview/Edit opens one photo in the editor; "Save edit back to
   Automate" returns it to the queue.
+- Gaussian Blur: Background tab -> Studio preset or slider blurs only
+  the background (person sharp). Polish -> Whole photo blur, or Blur
+  brush (G) to paint busy areas soft. Automate has a Gaussian Blur
+  tick step. Passport sheets stay plain and sharp.
 - Fix edges: Feather slider, Eraser / Restore brush (Ctrl+Z = Undo).
 - Polish: Auto Enhance (one tap, gentle visible polish, sliders show
   what changed; dark photos get more), then

@@ -118,6 +118,23 @@ try {
     assert(s.title === 'Polish' && s.sharp >= 16 && s.colour >= 8 && s.shadows >= 10 && s.contrast >= 6 && Math.abs(s.warm) <= 18 && s.exposure >= 0 && s.split === 52,
       'polish auto enhance + split: ' + JSON.stringify(s));
 
+    // Gaussian Blur: background preset + whole blur + brush controls.
+    await page.click('#adjustBar [data-panel="background"]');
+    await sleep(300);
+    await page.click('[data-bg-blur="18"]');
+    await sleep(500);
+    s = await page.evaluate(() => ({
+      bgBlur: +document.getElementById('bgBlur').value,
+      studioSel: document.querySelector('[data-bg-blur="18"]').classList.contains('sel'),
+      whole: !!document.getElementById('wholeBlur'),
+      brushBtn: !!document.getElementById('blurBrushBtn'),
+      railBlur: !!document.getElementById('railBlur'),
+    }));
+    assert(s.bgBlur === 18 && s.studioSel && s.whole && s.brushBtn && s.railBlur,
+      'gaussian blur UI: ' + JSON.stringify(s));
+    await page.click('[data-bg-blur="0"]');
+    await sleep(300);
+
     // Panels + Help search.
     await page.click('#adjustBar [data-panel="automate"]');
     await sleep(400);
@@ -128,8 +145,8 @@ try {
       noBatchTab: !document.querySelector('[data-panel="batch"]'),
       noRecipe: !document.getElementById('batchRecipeSel'),
     }));
-    assert(s.ws && s.steps === 6 && /Remove/.test(s.summary) && s.noBatchTab && s.noRecipe,
-      'automate panel, 6 checkbox steps, no Batch/recipe UI: ' + JSON.stringify(s));
+    assert(s.ws && s.steps === 7 && /Remove/.test(s.summary) && s.noBatchTab && s.noRecipe,
+      'automate panel, 7 checkbox steps, no Batch/recipe UI: ' + JSON.stringify(s));
     await page.click('#railSettings');
     await sleep(400);
     await page.evaluate(() => [...document.querySelectorAll('button')]
