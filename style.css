@@ -244,7 +244,7 @@ kbd{background:#2a3830;border:1px solid #3a4d40;border-bottom-width:2px;border-r
 .csel-list{position:absolute;left:0;right:0;top:calc(100% + 5px);z-index:80;background:#1b261f;border:1px solid #3a4d40;border-radius:11px;padding:5px;box-shadow:0 18px 44px rgba(0,0,0,.65);max-height:264px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#3a4d40 #121a14}
 .csel-list::-webkit-scrollbar{width:9px}.csel-list::-webkit-scrollbar-thumb{background:#3a4d40;border-radius:99px}
 .csel-opt{padding:8px 10px;border-radius:7px;font-size:13px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;color:#c6d4ca}
-.csel-opt .hint{color:#7e9484;font-size:11px}
+.csel-opt .hint{color:#7e9484;font-size:11px;white-space:nowrap;flex:none}
 .csel-opt.active{background:#223128;color:#fff}
 .csel-opt[aria-selected="true"]{background:var(--accent);color:#fff;font-weight:700}
 .csel-opt[aria-selected="true"] .hint{color:#bfe9d4}
@@ -252,6 +252,8 @@ kbd{background:#2a3830;border:1px solid #3a4d40;border-bottom-width:2px;border-r
 .bw-label .csel{display:block;width:100%;margin-top:4px}
 .save-row .csel{flex:none}
 .card-body .row .csel{flex:1 1 0;min-width:0}
+.auto-select-row{flex-direction:column;align-items:stretch}
+.auto-select-row .csel{flex:none;width:100%}
 .csel-label{overflow:hidden;text-overflow:ellipsis}
 /* v2.31 chips for remaining short selects (native select hidden;
    Automate model/Crop/Save + print size use custom dropdown above) */
