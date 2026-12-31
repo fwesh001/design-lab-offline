@@ -730,3 +730,13 @@ html[data-theme="light"] .polish-slider .pol-label small{color:#5c7164}
 .auto-swatches button.sel{background:var(--accent);color:#1c1403;font-weight:700}
 #autoSteps{border:0;padding:0;margin:0;min-width:0}
 #autoSteps:disabled{opacity:.65}
+
+/* v2.25 movable music + Automate FABs */
+.movable-fab{touch-action:none}
+.movable-fab.fab-custom{right:auto!important;bottom:auto!important}
+.movable-fab.fab-dragging{transition:none!important;user-select:none;box-shadow:0 18px 44px rgba(0,0,0,.65)}
+.fab-drag{flex:none;width:24px;height:38px;min-height:38px;padding:0;border:0;background:transparent;color:#8aa392;font-size:20px;line-height:1;cursor:grab;touch-action:none}
+.fab-drag:active{cursor:grabbing;color:#f5b921}
+.fab-drag:focus-visible{outline:2px solid #f5b921;outline-offset:2px;border-radius:8px}
+.batch-mini .fab-drag{height:36px;min-height:36px;margin-right:-6px}
+.mini-player .fab-drag{margin-right:-5px}
