@@ -1,6 +1,6 @@
 'use strict';
 /* Design Lab — offline background removal for Windows 7. MIT. */
-var VERSION='2.28'; /* single version source: DOM [data-version], log. Bump with tools/bump-version.mjs (also updates cache-bust queries + README.txt). */
+var VERSION='2.29'; /* single version source: DOM [data-version], log. Bump with tools/bump-version.mjs (also updates cache-bust queries + README.txt). */
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- Log tracker ---------- */
@@ -2631,7 +2631,68 @@ function initComponents(){
     var cd=w.closest('.card');if(cd)cd.classList.remove('csel-open');
     w.querySelector('.csel-btn').setAttribute('aria-expanded','false');});openWrap=null}
   document.addEventListener('click',function(e){if(openWrap&&!openWrap.contains(e.target))closeSelects()});
+  /* v2.29: no generic dropdowns. Short selects become segmented chips,
+     Automate model/crop-size become cards/chips like the editor panels.
+     Native select stays hidden as source of truth (value/change unchanged).
+     Only the 13-option print-size list keeps the custom dropdown. */
+  var CHIP_SELECTS={sheetCount:1,sheetPaper:1,aPolishMode:1,aOrient:1,aFit:1,aSheetCount:1,aSheetPaper:1,aFmt:1,aSaveMode:1,fmtSel:1,fmtSelSheet:1};
+  var MODEL_CARDS={
+    people:{name:'People',pill:'DEFAULT',desc:'Passport & people · clean hair edges',meta:'MODNet · Win 7 · ~2s'},
+    peopleplus:{name:'People+',pill:'CLEANER',desc:'Run twice + averaged · complex photos',meta:'MODNet ×2 · Win 7 · ~4s'},
+    objects:{name:'Objects',pill:'',desc:'Products, shoes, bags — not a person',meta:'U2Net lite · Win 7'},
+    beta:{name:'Beta · BiRefNet 384',pill:'BETA',desc:'Near-Pro, experimental · single photos',meta:'47 MB pack · Win 7 · slow',cls:'beta'},
+    pro:{name:'Pro · BiRefNet',pill:'OPTIONAL',desc:'Cleanest edges · strong PC only',meta:'94 MB · 8 GB RAM · ~20s',cls:'pro'}
+  };
   Array.prototype.forEach.call(document.querySelectorAll('select'),function(sel){
+    if(CHIP_SELECTS[sel.id]||sel.id==='aModel'||sel.id==='aCropSize'){
+      var kind=sel.id==='aModel'?'model-cards':(sel.id==='aCropSize'?'size-chips':'chip-select');
+      var box=document.createElement('div');box.className=kind;box.id=sel.id+'-ui';
+      box.setAttribute('role','radiogroup');
+      if(sel.getAttribute('aria-label'))box.setAttribute('aria-label',sel.getAttribute('aria-label'));
+      sel.parentNode.insertBefore(box,sel);box.appendChild(sel);
+      sel.classList.add('sel-hidden');sel.setAttribute('tabindex','-1');sel.setAttribute('aria-hidden','true');
+      var lastVal=null,lastDis=null;
+      function buildChips(){
+        Array.prototype.forEach.call(box.querySelectorAll('button'),function(b){b.remove()});
+        Array.prototype.forEach.call(sel.options,function(o,i){
+          var b=document.createElement('button');b.type='button';b.setAttribute('role','radio');
+          b.setAttribute('aria-checked',i===sel.selectedIndex?'true':'false');
+          if(o.className)b.className=o.className;
+          if(kind==='model-cards'){
+            var m=MODEL_CARDS[o.value]||{name:o.textContent,desc:'',meta:''};
+            b.classList.add('auto-model-card');if(m.cls)b.classList.add(m.cls);
+            b.innerHTML='<span class="model-head"></span><span class="model-desc"></span><span class="model-meta"><span></span></span>';
+            b.querySelector('.model-head').textContent=m.name+(m.pill?'  ':'');
+            if(m.pill){var pill=document.createElement('span');pill.className='model-pill'+(m.cls?' gold':'');pill.textContent=m.pill;b.querySelector('.model-head').appendChild(pill)}
+            b.querySelector('.model-desc').textContent=m.desc;
+            b.querySelector('.model-meta span').textContent=m.meta;
+          }else if(kind==='size-chips'){
+            b.classList.add('size-chip');
+            var px=/^(\d+)x(\d+)$/.exec(o.value);
+            b.innerHTML='<b></b>'+(px?'<small></small>':'');
+            b.querySelector('b').textContent=o.textContent;
+            if(px)b.querySelector('small').textContent=px[1]+'×'+px[2]+' px';
+          }else{
+            b.classList.add('seg-btn');b.textContent=o.textContent;
+          }
+          if(i===sel.selectedIndex)b.classList.add('sel');
+          b.disabled=sel.disabled;
+          b.onclick=function(){
+            if(sel.selectedIndex===i)return;
+            sel.selectedIndex=i;buildChips();
+            sel.dispatchEvent(new Event('change',{bubbles:true}));
+            log('select '+sel.id+'='+sel.value);
+          };
+          box.appendChild(b);
+        });
+        lastVal=sel.value;lastDis=sel.disabled;
+      }
+      sel.addEventListener('change',buildChips);
+      if(window.MutationObserver)new MutationObserver(buildChips).observe(sel,{childList:true});
+      setInterval(function(){if(sel.value!==lastVal||sel.disabled!==lastDis)buildChips()},600);
+      buildChips();
+      return;
+    }
     var wrap=document.createElement('span');wrap.className='csel';wrap.id=sel.id+'-wrap';
     sel.parentNode.insertBefore(wrap,sel);wrap.appendChild(sel);
     sel.setAttribute('tabindex','-1');sel.setAttribute('aria-hidden','true');
