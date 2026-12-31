@@ -187,6 +187,24 @@ try {
     assert(!s.music && !!s.automate, 'movable FAB double-click reset: ' + JSON.stringify(s));
   }
 
+  // Automate progress backdrop must cover the whole viewport (v2.26:
+  // it used to stop 302px short of the right edge, leaving a bright strip).
+  for (const w of [1920, 1440, 1024]) {
+    await page.setViewport({ width: w, height: w === 1024 ? 768 : 900 });
+    await sleep(250);
+    s = await page.evaluate(() => {
+      const ov = document.getElementById('batchOverlay');
+      ov.hidden = false;
+      const r = ov.getBoundingClientRect();
+      const c = ov.querySelector('.batch-card').getBoundingClientRect();
+      ov.hidden = true;
+      return { l: r.left, t: r.top, r: r.right, b: r.bottom, iw: innerWidth, ih: innerHeight,
+        cx: Math.abs((c.left + c.right) / 2 - innerWidth / 2) };
+    });
+    assert(s.l === 0 && s.t === 0 && s.r === s.iw && s.b === s.ih && s.cx <= 1,
+      `automate overlay full viewport + centred card @${w}: ` + JSON.stringify(s));
+  }
+
   await page.setViewport({ width: 1024, height: 768 });
   await sleep(400);
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
