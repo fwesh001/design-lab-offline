@@ -16,6 +16,9 @@ Offline background removal + passport/enlargement photo finishing for
   8 GB RAM +, ~20s/photo WASM, falls back to People on failure).
   Full U2Net/ISNet/BiRefNet-1024 rejected: size + WASM OOM/slow.
 - Background: transparent / white / blue / red / custom colour / image.
+- Movable FABs (v2.25): dotted drag handles on music player +
+  minimised Automate pill; pointer/touch drag, edge snap, position
+  persisted in localStorage, double-click/arrow keys reset/move.
 - Auto Enhance (v2.24): gentle visible polish on good photos
   (Exposure +6, Shadows +10, Contrast +6, Colour +8, Sharpness 16),
   more on dark/flat/dull photos, blown-highlight guard, never dulls.
