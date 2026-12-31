@@ -112,10 +112,10 @@ try {
     await sleep(600);
     s = await page.evaluate(() => ({
       title: document.getElementById('panelTitle')?.textContent || '',
-      sharp: +document.getElementById('sharpness').value, colour: +document.getElementById('colour').value, warm: +document.getElementById('warmCool').value, exposure: +document.getElementById('exposure').value,
+      sharp: +document.getElementById('sharpness').value, colour: +document.getElementById('colour').value, warm: +document.getElementById('warmCool').value, exposure: +document.getElementById('exposure').value, shadows: +document.getElementById('shadows').value, contrast: +document.getElementById('contrast').value,
       split: +document.getElementById('polishSplit').value,
     }));
-    assert(s.title === 'Polish' && s.sharp >= 16 && s.colour >= 0 && Math.abs(s.warm) <= 18 && s.exposure >= -8 && s.split === 52,
+    assert(s.title === 'Polish' && s.sharp >= 16 && s.colour >= 8 && s.shadows >= 10 && s.contrast >= 6 && Math.abs(s.warm) <= 18 && s.exposure >= 0 && s.split === 52,
       'polish auto enhance + split: ' + JSON.stringify(s));
 
     // Panels + Help search.

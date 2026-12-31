@@ -1,6 +1,6 @@
 'use strict';
 /* Design Lab — offline background removal for Windows 7. MIT. */
-var VERSION='2.23'; /* single version source: DOM [data-version], log. Bump with tools/bump-version.mjs (also updates cache-bust queries + README.txt). */
+var VERSION='2.24'; /* single version source: DOM [data-version], log. Bump with tools/bump-version.mjs (also updates cache-bust queries + README.txt). */
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- Log tracker ---------- */
@@ -476,38 +476,48 @@ function computeAutoPolish(srcImg,skin,noise){
   cv.width=Math.max(1,Math.round(img.naturalWidth*sc));cv.height=Math.max(1,Math.round(img.naturalHeight*sc));
   cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
   var d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;
-  /* Conservative Auto (v2.23): protect a photo that is already good.
-     Old grey-world/mean logic dulled bright colourful portraits: a red/yellow
-     gown read as a warm cast (Warm -45), high saturation read as too much
-     colour (Colour -10) and a bright wall dragged Exposure to -19. */
-  var hist=new Array(256).fill(0),n=0,satSum=0,skinHist=new Array(256).fill(0),skinN=0;
+  /* Gentle visible Auto (v2.24): a good photo still gets a small polish
+     (Exposure +6, Shadows +10, Contrast +6, Colour +8, Sharpness 16) so
+     tapping Auto visibly does something; dark/flat/dull photos get more.
+     Never dulls: exposure/contrast/colour only ever go up, warm/cool is
+     judged from neutral areas only (v2.23 lesson: a red/yellow gown read
+     as a warm cast and got cooled -45). Blown highlights are the one
+     guard: real clipping pulls the exposure floor back and tames
+     Highlights instead of lifting whites further. */
+  var hist=new Array(256).fill(0),n=0,satSum=0,skinHist=new Array(256).fill(0),skinN=0,clipN=0;
   var neuR=0,neuB=0,neuN=0; /* near-neutral pixels only, for white balance */
   for(var i=0;i<d.length;i+=16){
     var r=d[i],g=d[i+1],b=d[i+2],y=Math.round(0.299*r+0.587*g+0.114*b);
-    hist[y]++;n++;
+    hist[y]++;n++;if(y>=250)clipN++;
     var mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx?(mx-mn)/mx:0;satSum+=sat;
     if(skinScore(r,g,b)>0.45){skinHist[y]++;skinN++}
     if(sat<0.14&&y>45&&y<225){neuR+=r;neuB+=b;neuN++}
   }
   function pctOf(h,total,q){var need=total*q,acc=0;for(var v=0;v<256;v++){acc+=h[v];if(acc>=need)return v}return 255}
   var lo=pctOf(hist,n,0.02),hi=pctOf(hist,n,0.98),mid=pctOf(hist,n,0.5);
-  /* Exposure from median + skin median (face), not whole-image mean.
-     Mostly lifts dark photos; darkening capped tiny, deadzone if already fine. */
+  /* Exposure from median + skin (face), not whole-image mean. Floor +6 so
+     a good photo visibly lifts; darker photos scale up to +38. */
   var ref=mid;
   if(skinN>n*0.01)ref=0.55*mid+0.45*pctOf(skinHist,skinN,0.35);
-  var diff=118-ref;
-  var exposure=diff<9?0:clampNum(Math.round(diff*0.38),0,38); /* Auto never darkens; Highlights tames true blowout */
-  var shadows=mid<92?clampNum(Math.round((92-mid)*0.45),0,32):0;
-  var highlights=hi>248?clampNum(-Math.round((hi-248)*1.2),-18,0):0;
+  var exposure=clampNum(Math.round(6+Math.max(0,118-ref)*0.34),6,38);
+  var shadows=clampNum(Math.round(10+Math.max(0,105-mid)*0.28),10,36);
   var range=hi-lo;
-  var contrast=range<165?clampNum(Math.round((165-range)*0.18),0,18):0; /* never negative */
+  var contrast=clampNum(Math.round(6+Math.max(0,165-range)*0.12),6,20);
+  /* Blown-highlight guard: only real clipping (>=0.5% near-white) counts,
+     not a bright wall or teeth. Pull exposure back, tame Highlights. */
+  var clip=clipN/n,highlights=0;
+  if(clip>=0.02){exposure=Math.min(exposure,0);highlights=-18;shadows=Math.min(shadows,14)}
+  else if(clip>=0.005){exposure=Math.min(exposure,3);highlights=-12}
+  else if(hi>248){highlights=clampNum(-Math.round((hi-248)*1.2),-8,0)}
   /* Warm/Cool only from neutral areas (walls/shirts), never from clothes/skin.
      No neutrals = no guess. Small cap + deadzone. */
   var warmCool=0;
   if(neuN>n*0.03){var cast=(neuB-neuR)/neuN;
     if(Math.abs(cast)>=7)warmCool=clampNum(Math.round(cast*0.55),-18,18);}
   var avgSat=satSum/n;
-  var colour=avgSat<0.30?clampNum(Math.round((0.30-avgSat)*55),0,20):0; /* never desaturate */
+  /* Colour floor +8 (vibrance formula already protects saturated areas);
+     dull photos get more. Never desaturates. */
+  var colour=clampNum(Math.round(8+Math.max(0,0.30-avgSat)*35),8,22);
   return normPolish({exposure:exposure,shadows:shadows,highlights:highlights,contrast:contrast,
     warmCool:warmCool,colour:colour,skin:skin||0,noise:noise||0,sharpness:16});
 }
