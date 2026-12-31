@@ -16,6 +16,10 @@ Offline background removal + passport/enlargement photo finishing for
   8 GB RAM +, ~20s/photo WASM, falls back to People on failure).
   Full U2Net/ISNet/BiRefNet-1024 rejected: size + WASM OOM/slow.
 - Background: transparent / white / blue / red / custom colour / image.
+- No generic dropdowns (v2.29): Automate model = model cards like
+  Background tab, crop size = chip grid, short choices (sheet,
+  orientation, Fill/Fit, finish, format, ZIP/each) = segmented
+  chips. Only the long print-size list keeps a custom dropdown.
 - Gaussian Blur (v2.28): Background tab presets Off/Light/Studio/
   Strong + slider blur only the background (original backdrop with
   ghost-silhouette fill, or background image), person sharp; plain

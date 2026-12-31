@@ -1,4 +1,4 @@
-Design Lab v2.28 — by ZCODE Studio
+Design Lab v2.29 — by ZCODE Studio
 Offline background removal + passport/enlargement finishing for Windows 7.
 
 START (shop PC)
@@ -63,6 +63,8 @@ USE
   Flag bad edges, Redo flagged, Retry failed, then Download ZIP.
   Preview/Edit opens one photo in the editor; "Save edit back to
   Automate" returns it to the queue.
+- Model/size choices are cards and chips everywhere, no generic
+  dropdowns (only the long print-size list opens a custom list).
 - Gaussian Blur: Background tab -> Studio preset or slider blurs only
   the background (person sharp). Polish -> Whole photo blur, or Blur
   brush (G) to paint busy areas soft. Automate has a Gaussian Blur

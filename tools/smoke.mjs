@@ -147,6 +147,33 @@ try {
     }));
     assert(s.ws && s.steps === 7 && /Remove/.test(s.summary) && s.noBatchTab && s.noRecipe,
       'automate panel, 7 checkbox steps, no Batch/recipe UI: ' + JSON.stringify(s));
+    // v2.29: no generic dropdowns — model cards, size chips, segmented chips;
+    // only the long print-size list keeps the custom dropdown.
+    s = await page.evaluate(() => {
+      const vis = el => !!el && el.getClientRects().length > 0;
+      const nativeVisible = [...document.querySelectorAll('select')].filter(vis).map(x => x.id);
+      return {
+        nativeVisible,
+        modelCards: document.querySelectorAll('#aModel-ui .auto-model-card').length,
+        sizeChips: document.querySelectorAll('#aCropSize-ui .size-chip').length,
+        chipSelects: document.querySelectorAll('.chip-select').length,
+        dropdowns: document.querySelectorAll('.csel').length,
+      };
+    });
+    assert(s.nativeVisible.length === 0 && s.modelCards === 5 && s.sizeChips === 8 && s.chipSelects === 11 && s.dropdowns === 1,
+      'no generic dropdowns, model cards + chips: ' + JSON.stringify(s));
+    // Picking a model card updates the hidden select + summary.
+    await page.evaluate(() => document.querySelectorAll('#aModel-ui .auto-model-card')[1].click());
+    await sleep(300);
+    s = await page.evaluate(() => ({
+      model: document.getElementById('aModel').value,
+      sel: document.querySelector('#aModel-ui .auto-model-card.sel .model-head')?.textContent || '',
+      summary: document.getElementById('autoSummary')?.textContent || '',
+    }));
+    assert(s.model === 'peopleplus' && /People\+/.test(s.sel) && /People\+/.test(s.summary),
+      'automate model card pick syncs: ' + JSON.stringify(s));
+    await page.evaluate(() => document.querySelectorAll('#aModel-ui .auto-model-card')[0].click());
+    await sleep(200);
     await page.click('#railSettings');
     await sleep(400);
     await page.evaluate(() => [...document.querySelectorAll('button')]
