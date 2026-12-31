@@ -1,6 +1,6 @@
 'use strict';
 /* Design Lab — offline background removal for Windows 7. MIT. */
-var VERSION='2.24'; /* single version source: DOM [data-version], log. Bump with tools/bump-version.mjs (also updates cache-bust queries + README.txt). */
+var VERSION='2.25'; /* single version source: DOM [data-version], log. Bump with tools/bump-version.mjs (also updates cache-bust queries + README.txt). */
 var $=function(id){return document.getElementById(id)};
 
 /* ---------- Log tracker ---------- */
@@ -2858,6 +2858,62 @@ function initSettings(){
   log('settings ready theme='+dlSettings.theme+'('+resolvedTheme()+') accent='+dlSettings.accent);
 }
 
+
+/* ---------- Movable FABs v2.25: music player + Automate mini pill ---------- */
+var FAB_KEY='dl_fab_positions_v1';
+function fabPositions(){try{return JSON.parse(localStorage.getItem(FAB_KEY)||'{}')||{}}catch(e){return{}}}
+function saveFabPosition(name,x,y){var all=fabPositions();all[name]={x:Math.round(x),y:Math.round(y)};try{localStorage.setItem(FAB_KEY,JSON.stringify(all))}catch(e){}}
+function clampFab(el,x,y,snap){
+  var m=8,w=el.offsetWidth||300,h=el.offsetHeight||56;
+  x=Math.max(m,Math.min(x,Math.max(m,window.innerWidth-w-m)));
+  y=Math.max(m,Math.min(y,Math.max(m,window.innerHeight-h-m)));
+  if(snap){var s=28,edge=12;
+    if(x<edge+s)x=edge; if(y<edge+s)y=edge;
+    if(window.innerWidth-(x+w)<edge+s)x=window.innerWidth-w-edge;
+    if(window.innerHeight-(y+h)<edge+s)y=window.innerHeight-h-edge;
+    x=Math.max(m,Math.min(x,Math.max(m,window.innerWidth-w-m)));
+    y=Math.max(m,Math.min(y,Math.max(m,window.innerHeight-h-m)));}
+  return{x:x,y:y};
+}
+function applyFabPosition(el,x,y,snap){var p=clampFab(el,x,y,snap);el.classList.add('fab-custom');el.style.left=p.x+'px';el.style.top=p.y+'px';return p}
+function initMovableFabs(){
+  [['music','miniPlayer'],['automate','batchMini']].forEach(function(pair){
+    var name=pair[0],el=$(pair[1]);if(!el)return;
+    var handle=el.querySelector('[data-fab-handle="'+name+'"]');if(!handle)return;
+    var saved=fabPositions()[name];
+    if(saved&&isFinite(saved.x)&&isFinite(saved.y))applyFabPosition(el,+saved.x,+saved.y,false);
+    function reclamp(){if(el.classList.contains('fab-custom')&&!el.hidden){var r=el.getBoundingClientRect();var p=applyFabPosition(el,r.left,r.top,false);saveFabPosition(name,p.x,p.y)}}
+    if(window.MutationObserver)new MutationObserver(function(){if(!el.hidden){reclamp();setTimeout(reclamp,350)}}).observe(el,{attributes:true,attributeFilter:['hidden']});
+    window.addEventListener('resize',reclamp);
+    handle.addEventListener('dblclick',function(e){e.preventDefault();e.stopPropagation();var all=fabPositions();delete all[name];try{localStorage.setItem(FAB_KEY,JSON.stringify(all))}catch(err){}el.classList.remove('fab-custom');el.style.left='';el.style.top='';log('fab reset '+name);setStatus((name==='music'?'Music player':'Automate pill')+' position reset.')});
+    handle.addEventListener('keydown',function(e){
+      var step=e.shiftKey?24:8,dx=0,dy=0;
+      if(e.key==='ArrowLeft')dx=-step;else if(e.key==='ArrowRight')dx=step;else if(e.key==='ArrowUp')dy=-step;else if(e.key==='ArrowDown')dy=step;else return;
+      e.preventDefault();var r=el.getBoundingClientRect();var p=applyFabPosition(el,r.left+dx,r.top+dy,false);saveFabPosition(name,p.x,p.y);
+    });
+    handle.addEventListener('pointerdown',function(e){
+      if(e.button!==undefined&&e.button!==0)return;
+      var r=el.getBoundingClientRect(),startX=e.clientX,startY=e.clientY,origX=r.left,origY=r.top,moved=false;
+      try{handle.setPointerCapture(e.pointerId)}catch(err){}
+      function move(ev){
+        var dx=ev.clientX-startX,dy=ev.clientY-startY;
+        if(!moved&&Math.hypot(dx,dy)<5)return;
+        moved=true;el.classList.add('fab-dragging');applyFabPosition(el,origX+dx,origY+dy,false);ev.preventDefault();
+      }
+      function up(ev){
+        handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',up);handle.removeEventListener('pointercancel',up);
+        el.classList.remove('fab-dragging');
+        if(moved){var rr=el.getBoundingClientRect();var p=applyFabPosition(el,rr.left,rr.top,true);saveFabPosition(name,p.x,p.y);log('fab moved '+name+' '+Math.round(p.x)+','+Math.round(p.y));
+          var suppress=function(ev2){ev2.preventDefault();ev2.stopPropagation();handle.removeEventListener('click',suppress,true)};
+          handle.addEventListener('click',suppress,true);setTimeout(function(){handle.removeEventListener('click',suppress,true)},350);}
+      }
+      handle.addEventListener('pointermove',move);handle.addEventListener('pointerup',up);handle.addEventListener('pointercancel',up);
+    });
+    /* A plain click on the handle must never trigger player/Automate actions. */
+    handle.addEventListener('click',function(e){e.preventDefault();e.stopPropagation()});
+  });
+}
+
 /* ---------- Wire UI ---------- */
 function init(){
   document.querySelectorAll('[data-version]').forEach(function(el){el.textContent='v'+VERSION});
@@ -2877,6 +2933,7 @@ function init(){
     a.download='design-lab-log.txt';a.click();log('log downloaded');
   };
   initLicence();
+  initMovableFabs();
   initPanelResize();
   $('openBtn').onclick=function(){$('fileInput').click()};
   $('fileInput').onchange=function(){loadFile(this.files[0])};

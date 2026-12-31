@@ -163,6 +163,28 @@ try {
     // Default action is 5x7 Polish: passport head check must not fire.
     assert(!/passport head/.test(s.log),
       'no false passport-head flag on 5x7 automate run');
+
+    // Movable FABs: drag both handles, snap + persist, reset music.
+    await page.evaluate(() => { document.getElementById('miniPlayer').hidden = false; document.getElementById('batchMini').hidden = false; document.body.classList.add('batch-mini-on'); });
+    await sleep(200);
+    for (const sel of ['[data-fab-handle="music"]', '[data-fab-handle="automate"]']) {
+      const box = await (await page.$(sel)).boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(18, 18, { steps: 12 });
+      await page.mouse.up();
+      await sleep(150);
+    }
+    s = await page.evaluate(() => ({
+      saved: JSON.parse(localStorage.getItem('dl_fab_positions_v1') || '{}'),
+      music: document.getElementById('miniPlayer').getBoundingClientRect().toJSON(),
+      automate: document.getElementById('batchMini').getBoundingClientRect().toJSON(),
+    }));
+    assert(s.saved.music && s.saved.automate && s.music.left <= 13 && s.music.top <= 13 && s.automate.left <= 13 && s.automate.top <= 13,
+      'movable FABs drag/snap/persist: ' + JSON.stringify(s.saved));
+    await page.evaluate(() => document.querySelector('[data-fab-handle="music"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+    s = await page.evaluate(() => JSON.parse(localStorage.getItem('dl_fab_positions_v1') || '{}'));
+    assert(!s.music && !!s.automate, 'movable FAB double-click reset: ' + JSON.stringify(s));
   }
 
   await page.setViewport({ width: 1024, height: 768 });
