@@ -53,9 +53,9 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
 
 
 <nav id="adjustBar" class="adjustbar" hidden aria-label="Adjustment tools">
-  <button class="adj" data-panel="background" title="Background · colour, image, model"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="10" r="3.2"/><path d="M5 20c1.5-3 4-4.5 7-4.5s5.5 1.5 7 4.5"/></svg><span>Background<small>colour · image · model</small></span></button>
+  <button class="adj" data-panel="background" title="Background · colour, image, model, blur"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="10" r="3.2"/><path d="M5 20c1.5-3 4-4.5 7-4.5s5.5 1.5 7 4.5"/></svg><span>Background<small>colour · image · model · blur</small></span></button>
   <button class="adj sel" data-panel="fix" title="Fix Edges · edge softness (feather) & brush"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5"/></svg><span>Fix Edges<small>edge softness · brush</small></span></button>
-  <button class="adj" data-panel="touchup" title="Polish · light, skin & noise"><svg viewBox="0 0 24 24"><path d="M4 20 14.5 9.5M12 4l2 2M17 3l1.6 1.6M20 8l-1.6 1.6M15.5 6.5l2 2"/><path d="M13 11l-6.5 6.5L4 20l2.5-2.5L13 11z"/></svg><span>Polish<small>light · skin · noise</small></span></button>
+  <button class="adj" data-panel="touchup" title="Polish · light, skin, noise & blur"><svg viewBox="0 0 24 24"><path d="M4 20 14.5 9.5M12 4l2 2M17 3l1.6 1.6M20 8l-1.6 1.6M15.5 6.5l2 2"/><path d="M13 11l-6.5 6.5L4 20l2.5-2.5L13 11z"/></svg><span>Polish<small>light · skin · noise · blur</small></span></button>
   <button class="adj" data-panel="size" title="Passport Studio · guides, size, crop"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg><span>Passport Studio<small>guides · size · crop</small></span></button>
   <button class="adj" data-panel="crop" title="Crop &amp; Print · PC, 5×7, 8×10"><svg viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/></svg><span>Crop &amp; Print<small>PC · 5×7 · 8×10</small></span></button>
   <button class="adj" data-panel="sheet" title="Sheet · 4 / 6 / 8-up"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span>Sheet<small>4 / 6 / 8-up</small></span></button>
@@ -68,6 +68,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
     <button class="tool" id="railRemove" title="Remove background (R)"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.4"/><circle cx="6" cy="18" r="2.4"/><path d="M8 7.5 20 19M8 16.5 20 5"/></svg><span>Remove</span><kbd>R</kbd></button>
     <button class="tool" id="railErase" title="Eraser brush (E)"><svg viewBox="0 0 24 24"><path d="m7 15 8.5-8.5a2.1 2.1 0 0 1 3 0l2 2a2.1 2.1 0 0 1 0 3L13 19H8l-3-3a2.1 2.1 0 0 1 0-3z"/><path d="M5 21h15"/></svg><span>Eraser</span><kbd>E</kbd></button>
     <button class="tool" id="railRestore" title="Restore brush (B)"><svg viewBox="0 0 24 24"><path d="m14 4 6 6-8.5 8.5H5.5V12z"/><path d="m12 6 6 6"/></svg><span>Restore</span><kbd>B</kbd></button>
+    <button class="tool" id="railBlur" title="Blur brush — paint areas soft (G)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7" stroke-dasharray="2.5 3"/><circle cx="12" cy="12" r="10.2" stroke-dasharray="1.5 4" opacity=".55"/></svg><span>Blur</span><kbd>G</kbd></button>
     <button class="tool" id="railPan" title="Pan / brush off (H)"><svg viewBox="0 0 24 24"><path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5v-1a1.5 1.5 0 0 1 3 0V11m0-6a1.5 1.5 0 0 1 3 0v7m0-4a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7h-1.6A7 7 0 0 1 5 13.4V11a1.5 1.5 0 0 1 3 0"/></svg><span>Pan</span><kbd>H</kbd></button>
     <button class="tool" id="railZoom" title="Zoom in (Z)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5M11 8.5v5M8.5 11h5"/></svg><span>Zoom</span><kbd>Z</kbd></button>
     <button class="tool" id="railUndo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M8 6 4 10l4 4"/><path d="M4 10h9a6 6 0 0 1 0 12h-3"/></svg><span>Undo</span><kbd>Ctrl+Z</kbd></button>
@@ -183,6 +184,21 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
         </div>
       </section>
 
+      <section class="card blur-card" data-panel="background">
+        <h3 class="card-head" data-collapse>Gaussian Blur <span class="chev">▾</span></h3>
+        <div class="card-body">
+          <p class="small">Blur only the background — studio depth. The person, face and headwear stay sharp.</p>
+          <div class="row blur-presets" role="group" aria-label="Background blur presets">
+            <button class="chip sel" data-bg-blur="0">Off</button>
+            <button class="chip" data-bg-blur="8">Light</button>
+            <button class="chip" data-bg-blur="18">Studio ★</button>
+            <button class="chip" data-bg-blur="32">Strong</button>
+          </div>
+          <label class="slider polish-slider"><span class="pol-label">Background blur<small>CS6: Filter → Blur → Gaussian Blur</small></span><input type="range" id="bgBlur" min="0" max="40" value="0"><input type="number" class="num" id="bgBlurVal" value="0" min="0" max="40" step="1" aria-label="Background blur value"></label>
+          <p class="small" id="bgBlurNote">Remove Background first — blur uses the cut-out edge, feathered so there is no hard halo. With Transparent it blurs your original background; with a background Image it blurs that image. A plain colour has nothing to blur.</p>
+        </div>
+      </section>
+
       <section class="card" data-panel="fix">
         <h3 class="card-head" data-collapse>Fix Edges <span class="chev">▾</span></h3>
         <div class="card-body">
@@ -228,6 +244,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
         <h3 class="card-head" data-collapse>Finish <span class="chev">▾</span></h3>
         <div class="card-body">
           <label class="slider polish-slider "><span class="pol-label">Sharpness<small>Unsharp Mask · print-aware</small></span><input type="range" id="sharpness" min="0" max="100" value="0"><input type="number" class="num" id="sharpnessVal" value="0" min="0" max="100" step="1" aria-label="Sharpness value"></label>
+          <label class="slider polish-slider "><span class="pol-label">Whole photo blur<small>Gaussian · dreamy soft focus, everything</small></span><input type="range" id="wholeBlur" min="0" max="40" value="0"><input type="number" class="num" id="wholeBlurVal" value="0" min="0" max="40" step="1" aria-label="Whole photo blur value"></label>
           <label class="slider polish-slider "><span class="pol-label">Vignette<small>dark corners · studio look</small></span><input type="range" id="vignette" min="0" max="100" value="0"><input type="number" class="num" id="vignetteVal" value="0" min="0" max="100" step="1" aria-label="Vignette value"></label>
           <div class="row polish-modes" role="group" aria-label="Colour mode">
             <button class="chip" data-polish-mode="bw">B&amp;W</button>
@@ -235,6 +252,20 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
             <button class="chip sel" data-polish-mode="colour">Colour ✓</button>
           </div>
           <p class="small">Caps stop plastic skin and sharpen halos. Preview is capped for Win7 2GB; full quality is applied on Save. Automate actions carry Polish settings.</p>
+        </div>
+      </section>
+
+      <section class="card beginner-hide" data-panel="touchup">
+        <h3 class="card-head" data-collapse>Blur brush <span class="chev">▾</span></h3>
+        <div class="card-body">
+          <p class="small">Paint areas soft — busy corners, signs, number plates. The rest stays sharp.</p>
+          <label class="slider polish-slider"><span class="pol-label">Brush size<small>paint circle</small></span><input type="range" id="blurBrushSize" min="10" max="220" value="90"><input type="number" class="num" id="blurBrushSizeVal" value="90" min="10" max="220" step="1" aria-label="Blur brush size value"></label>
+          <label class="slider polish-slider"><span class="pol-label">Brush strength<small>how soft painted areas get</small></span><input type="range" id="blurBrushStrength" min="5" max="100" value="60"><input type="number" class="num" id="blurBrushStrengthVal" value="60" min="5" max="100" step="1" aria-label="Blur brush strength value"></label>
+          <div class="row">
+            <button id="blurBrushBtn" class="chip">◐ Blur brush — paint areas soft</button>
+            <button id="blurBrushClearBtn" class="chip">Clear painted blur</button>
+          </div>
+          <p class="small">Paint on the photo, Ctrl+Z undoes a stroke. Painted blur is for this photo only — Automate uses the Gaussian Blur step instead.</p>
         </div>
       </section>
 
@@ -403,8 +434,20 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
               </div><p class="small" id="aBgNote"></p>
             </div><p class="auto-hint">Tick to set white / blue / image behind.</p>
           </div>
+          <div class="auto-step" data-step="blur">
+            <label class="auto-head"><input type="checkbox" id="aBlurOn"> <b>3 · Gaussian Blur</b><small>soft background · person sharp</small></label>
+            <div class="auto-fields">
+              <div class="row blur-presets" role="group" aria-label="Automate background blur presets">
+                <button data-ablur="0">Off</button><button data-ablur="8">Light</button>
+                <button data-ablur="18">Studio ★</button><button data-ablur="32">Strong</button>
+              </div>
+              <label class="bw-label">Background blur (needs Remove) <input type="number" id="aBgBlur" value="18" min="0" max="40"></label>
+              <label class="bw-label">Whole photo blur <input type="number" id="aWholeBlur" value="0" min="0" max="40"></label>
+              <p class="small">Background blur melts the original background (or background image) behind the sharp person. A plain colour has nothing to blur. Blur brush is editor-only, one photo at a time.</p>
+            </div><p class="auto-hint">Tick for studio-depth background blur.</p>
+          </div>
           <div class="auto-step" data-step="polish">
-            <label class="auto-head"><input type="checkbox" id="aPolishOn" checked> <b>3 · Polish</b><small>light · skin · noise</small></label>
+            <label class="auto-head"><input type="checkbox" id="aPolishOn" checked> <b>4 · Polish</b><small>light · skin · noise · blur</small></label>
             <div class="auto-fields">
               <div class="row"><button id="aPolishAuto" class="sel">✨ Auto per photo</button><button id="aPolishManual">Manual sliders</button></div>
               <label class="bw-label">Skin (Portraiture) <input type="number" id="aSkin" value="45" min="0" max="100"></label>
@@ -423,7 +466,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
             </div><p class="auto-hint">Tick to polish light, skin and noise.</p>
           </div>
           <div class="auto-step" data-step="crop">
-            <label class="auto-head"><input type="checkbox" id="aCropOn" checked> <b>4 · Crop &amp; print size</b><small>head + headwear inside</small></label>
+            <label class="auto-head"><input type="checkbox" id="aCropOn" checked> <b>5 · Crop &amp; print size</b><small>head + headwear inside</small></label>
             <div class="auto-fields">
               <label class="bw-label">Size <select id="aCropSize">
                 <option value="413x531">Passport 35×45</option><option value="1200x1800">PC 4×6 postcard</option>
@@ -437,7 +480,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
             </div><p class="auto-hint">Tick to crop to a print size.</p>
           </div>
           <div class="auto-step" data-step="sheet">
-            <label class="auto-head"><input type="checkbox" id="aSheetOn"> <b>5 · Passport sheet</b><small>many copies, one paper</small></label>
+            <label class="auto-head"><input type="checkbox" id="aSheetOn"> <b>6 · Passport sheet</b><small>many copies, one paper</small></label>
             <div class="auto-fields">
               <div class="row"><select id="aSheetCount" aria-label="Sheet copies"><option value="4">4-up</option><option value="6">6-up</option><option value="8" selected>8-up</option></select>
                 <select id="aSheetPaper" aria-label="Sheet paper"><option value="4x6" selected>4×6 paper</option><option value="a4">A4 paper</option></select></div>
@@ -446,7 +489,7 @@ if(_s.panelW)document.documentElement.style.setProperty('--panel-w',Math.max(260
             </div><p class="auto-hint">Tick for 4/6/8-up passport sheet.</p>
           </div>
           <div class="auto-step" data-step="save">
-            <label class="auto-head"><input type="checkbox" id="aSaveOn" checked disabled> <b>6 · Save</b><small>format · name · ZIP</small></label>
+            <label class="auto-head"><input type="checkbox" id="aSaveOn" checked disabled> <b>7 · Save</b><small>format · name · ZIP</small></label>
             <div class="auto-fields">
               <div class="row"><select id="aFmt" aria-label="Save format"><option value="jpg" selected>JPG</option><option value="png">PNG</option></select>
                 <select id="aSaveMode" aria-label="ZIP or each file"><option value="zip" selected>One ZIP</option><option value="each">Each file</option></select></div>

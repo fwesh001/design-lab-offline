@@ -740,3 +740,9 @@ html[data-theme="light"] .polish-slider .pol-label small{color:#5c7164}
 .fab-drag:focus-visible{outline:2px solid #f5b921;outline-offset:2px;border-radius:8px}
 .batch-mini .fab-drag{height:36px;min-height:36px;margin-right:-6px}
 .mini-player .fab-drag{margin-right:-5px}
+
+/* Gaussian Blur v2.28 */
+.blur-card{border:1.5px solid #f5b921;box-shadow:0 0 0 1px rgba(245,185,33,.35)}
+.blur-presets .chip{flex:1}
+.blur-presets button.sel{background:#f5b921;color:#2e1d05;border-color:#f5b921;font-weight:700}
+html[data-theme="light"] .blur-card{border-color:#d99e12}
