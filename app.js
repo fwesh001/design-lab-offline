@@ -476,27 +476,45 @@ function computeAutoPolish(srcImg,skin,noise){
   cv.width=Math.max(1,Math.round(img.naturalWidth*sc));cv.height=Math.max(1,Math.round(img.naturalHeight*sc));
   cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
   var d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;
-  var hist=new Array(256).fill(0),n=0,sr=0,sg=0,sb=0,satSum=0;
+  /* Conservative Auto (v2.23): protect a photo that is already good.
+     Old grey-world/mean logic dulled bright colourful portraits: a red/yellow
+     gown read as a warm cast (Warm -45), high saturation read as too much
+     colour (Colour -10) and a bright wall dragged Exposure to -19. */
+  var hist=new Array(256).fill(0),n=0,satSum=0,skinHist=new Array(256).fill(0),skinN=0;
+  var neuR=0,neuB=0,neuN=0; /* near-neutral pixels only, for white balance */
   for(var i=0;i<d.length;i+=16){
     var r=d[i],g=d[i+1],b=d[i+2],y=Math.round(0.299*r+0.587*g+0.114*b);
-    hist[y]++;n++;sr+=r;sg+=g;sb+=b;
-    var mx=Math.max(r,g,b),mn=Math.min(r,g,b);satSum+=mx?(mx-mn)/mx:0;
+    hist[y]++;n++;
+    var mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx?(mx-mn)/mx:0;satSum+=sat;
+    if(skinScore(r,g,b)>0.45){skinHist[y]++;skinN++}
+    if(sat<0.14&&y>45&&y<225){neuR+=r;neuB+=b;neuN++}
   }
-  function pct(q){var need=n*q,acc=0;for(var v=0;v<256;v++){acc+=hist[v];if(acc>=need)return v}return 255}
-  var lo=pct(0.02),hi=pct(0.98),mid=pct(0.5),meanY=(0.299*sr+0.587*sg+0.114*sb)/n;
-  var exposure=clampNum(Math.round((128-meanY)*0.55),-45,55);
-  var shadows=mid<105?clampNum(Math.round((105-mid)*0.65),0,48):0;
-  var highlights=hi>242?clampNum(-Math.round((hi-242)*1.6),-42,0):0;
-  var contrast=clampNum(Math.round((190-(hi-lo))*0.28),-12,34);
-  var warmCool=clampNum(Math.round(((sb-sr)/n)*1.15),-45,45);
-  var colour=clampNum(Math.round((0.34-satSum/n)*85),-10,38);
+  function pctOf(h,total,q){var need=total*q,acc=0;for(var v=0;v<256;v++){acc+=h[v];if(acc>=need)return v}return 255}
+  var lo=pctOf(hist,n,0.02),hi=pctOf(hist,n,0.98),mid=pctOf(hist,n,0.5);
+  /* Exposure from median + skin median (face), not whole-image mean.
+     Mostly lifts dark photos; darkening capped tiny, deadzone if already fine. */
+  var ref=mid;
+  if(skinN>n*0.01)ref=0.55*mid+0.45*pctOf(skinHist,skinN,0.35);
+  var diff=118-ref;
+  var exposure=diff<9?0:clampNum(Math.round(diff*0.38),0,38); /* Auto never darkens; Highlights tames true blowout */
+  var shadows=mid<92?clampNum(Math.round((92-mid)*0.45),0,32):0;
+  var highlights=hi>248?clampNum(-Math.round((hi-248)*1.2),-18,0):0;
+  var range=hi-lo;
+  var contrast=range<165?clampNum(Math.round((165-range)*0.18),0,18):0; /* never negative */
+  /* Warm/Cool only from neutral areas (walls/shirts), never from clothes/skin.
+     No neutrals = no guess. Small cap + deadzone. */
+  var warmCool=0;
+  if(neuN>n*0.03){var cast=(neuB-neuR)/neuN;
+    if(Math.abs(cast)>=7)warmCool=clampNum(Math.round(cast*0.55),-18,18);}
+  var avgSat=satSum/n;
+  var colour=avgSat<0.30?clampNum(Math.round((0.30-avgSat)*55),0,20):0; /* never desaturate */
   return normPolish({exposure:exposure,shadows:shadows,highlights:highlights,contrast:contrast,
-    warmCool:warmCool,colour:colour,skin:skin||0,noise:noise||0,sharpness:22});
+    warmCool:warmCool,colour:colour,skin:skin||0,noise:noise||0,sharpness:16});
 }
 function autoEnhance(){
   if(!img){setStatus('Open a photo first, then Auto Enhance.');return}
   var ap=computeAutoPolish(img,+$('skin').value,+$('noise').value);
-  ap.sharpness=Math.max(22,+$('sharpness').value);ap.vignette=+$('vignette').value;ap.mode=polishMode;
+  ap.sharpness=Math.max(16,+$('sharpness').value);ap.vignette=+$('vignette').value;ap.mode=polishMode;
   var p=setPolish(ap);
   log('auto enhance '+JSON.stringify(p));
   setStatus('Auto Enhance applied — sliders show what changed. Pull any back if it is too much.');
@@ -1344,7 +1362,7 @@ var autoBg='#ffffff',autoBgImage=null,autoBgImageName='',autoPolishMode='auto',a
 function autoDefaultSteps(){return{
   remove:{on:true,model:'peopleplus',feather:-2},
   background:{on:true,bg:'#ffffff'},
-  polish:{on:true,mode:'auto',values:normPolish({skin:45,noise:50,sharpness:22})},
+  polish:{on:true,mode:'auto',values:normPolish({skin:35,noise:40,sharpness:16})},
   crop:{on:true,size:'1500x2100',orient:'portrait',fit:'fill',customW:5,customH:7},
   sheet:{on:false,count:8,paper:'4x6',single:true},
   save:{on:true,fmt:'jpg',pattern:'{name}_5x7',mode:'zip',transparent:false,readme:true}};}
