@@ -147,24 +147,69 @@ try {
     }));
     assert(s.ws && s.steps === 7 && /Remove/.test(s.summary) && s.noBatchTab && s.noRecipe,
       'automate panel, 7 checkbox steps, no Batch/recipe UI: ' + JSON.stringify(s));
-    // v2.30: Automate model is the custom styled select (not native, not
-    // cards); crop size + short choices stay chips. Print size is the
-    // other custom dropdown.
+    // v2.31: Automate model + Crop (size/orientation/Fill-Fit) + Save
+    // (format/ZIP-each) are custom styled selects (not native, not
+    // cards/chips). Remaining short choices stay chips; print size is
+    // the other custom dropdown.
     s = await page.evaluate(() => {
       const vis = el => !!el && el.getClientRects().length > 0;
       const nativeVisible = [...document.querySelectorAll('select')].filter(vis).map(x => x.id);
+      const wrap = id => !!document.getElementById(id + '-wrap');
+      const label = id => document.querySelector('#' + id + '-wrap .csel-label')?.textContent || '';
       return {
         nativeVisible,
         modelCards: document.querySelectorAll('.auto-model-card').length,
-        modelWrap: !!document.getElementById('aModel-wrap'),
-        modelLabel: document.querySelector('#aModel-wrap .csel-label')?.textContent || '',
-        sizeChips: document.querySelectorAll('#aCropSize-ui .size-chip').length,
+        modelWrap: wrap('aModel'), modelLabel: label('aModel'),
+        cropWraps: ['aCropSize', 'aOrient', 'aFit'].map(wrap),
+        cropLabels: ['aCropSize', 'aOrient', 'aFit'].map(label),
+        saveWraps: ['aFmt', 'aSaveMode'].map(wrap),
+        saveLabels: ['aFmt', 'aSaveMode'].map(label),
+        cropSaveChips: document.querySelectorAll(
+          '#aCropSize-ui,#aOrient-ui,#aFit-ui,#aFmt-ui,#aSaveMode-ui,.size-chip').length,
         chipSelects: document.querySelectorAll('.chip-select').length,
         dropdowns: document.querySelectorAll('.csel').length,
       };
     });
-    assert(s.nativeVisible.length === 0 && s.modelCards === 0 && s.modelWrap && /People/.test(s.modelLabel) && s.sizeChips === 8 && s.chipSelects === 11 && s.dropdowns === 2,
-      'automate model custom select + chips: ' + JSON.stringify(s));
+    assert(s.nativeVisible.length === 0 && s.modelCards === 0 && s.modelWrap && /People/.test(s.modelLabel)
+      && s.cropWraps.every(Boolean) && /5×7/.test(s.cropLabels[0]) && /Portrait/.test(s.cropLabels[1]) && /Fill/.test(s.cropLabels[2])
+      && s.saveWraps.every(Boolean) && /JPG/.test(s.saveLabels[0]) && /ZIP/.test(s.saveLabels[1])
+      && s.cropSaveChips === 0 && s.chipSelects === 7 && s.dropdowns === 7,
+      'automate model/crop/save custom selects: ' + JSON.stringify(s));
+    // Crop + Save custom selects actually pick and sync the summary.
+    for (const [wrapId, optIdx] of [['aCropSize-wrap', 3], ['aOrient-wrap', 1], ['aFit-wrap', 1], ['aFmt-wrap', 1], ['aSaveMode-wrap', 1]]) {
+      await page.evaluate(id => document.querySelector('#' + id + ' .csel-btn').scrollIntoView({ block: 'center' }), wrapId);
+      await page.click('#' + wrapId + ' .csel-btn');
+      await sleep(200);
+      await page.evaluate(([id, i]) => document.querySelectorAll('#' + id + ' .csel-opt')[i].click(), [wrapId, optIdx]);
+      await sleep(200);
+    }
+    s = await page.evaluate(() => ({
+      crop: document.getElementById('aCropSize').value,
+      orient: document.getElementById('aOrient').value,
+      fit: document.getElementById('aFit').value,
+      fmt: document.getElementById('aFmt').value,
+      mode: document.getElementById('aSaveMode').value,
+      labels: ['aCropSize', 'aOrient', 'aFit', 'aFmt', 'aSaveMode']
+        .map(id => document.querySelector('#' + id + '-wrap .csel-label')?.textContent || ''),
+      summary: document.getElementById('autoSummary')?.textContent || '',
+    }));
+    assert(s.crop === '2400x3000' && s.orient === 'landscape' && s.fit === 'fit' && s.fmt === 'png' && s.mode === 'each'
+      && /8×10/.test(s.labels[0]) && /Landscape/.test(s.labels[1]) && /PNG/.test(s.labels[3])
+      && /8×10/.test(s.summary) && /PNG/.test(s.summary),
+      'automate crop/save custom select picks sync: ' + JSON.stringify(s));
+    // Restore the default 5x7 JPG ZIP action for the run below (preset
+    // click also proves presets sync the custom select labels).
+    await page.evaluate(() => [...document.querySelectorAll('#autoPresets button')]
+      .find(b => /5×7 Polish/.test(b.textContent))?.click());
+    await sleep(400);
+    s = await page.evaluate(() => ({
+      crop: document.getElementById('aCropSize').value,
+      fmt: document.getElementById('aFmt').value,
+      mode: document.getElementById('aSaveMode').value,
+      cropLabel: document.querySelector('#aCropSize-wrap .csel-label')?.textContent || '',
+    }));
+    assert(s.crop === '1500x2100' && s.fmt === 'jpg' && s.mode === 'zip' && /5×7/.test(s.cropLabel),
+      'preset syncs crop/save custom selects back: ' + JSON.stringify(s));
     // Open the custom model dropdown and pick People+ from its list.
     await page.evaluate(() => document.querySelector('#aModel-wrap .csel-btn').scrollIntoView({ block: 'center' }));
     await page.click('#aModel-wrap .csel-btn');
