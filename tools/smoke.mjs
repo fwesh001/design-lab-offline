@@ -147,32 +147,48 @@ try {
     }));
     assert(s.ws && s.steps === 7 && /Remove/.test(s.summary) && s.noBatchTab && s.noRecipe,
       'automate panel, 7 checkbox steps, no Batch/recipe UI: ' + JSON.stringify(s));
-    // v2.29: no generic dropdowns — model cards, size chips, segmented chips;
-    // only the long print-size list keeps the custom dropdown.
+    // v2.30: Automate model is the custom styled select (not native, not
+    // cards); crop size + short choices stay chips. Print size is the
+    // other custom dropdown.
     s = await page.evaluate(() => {
       const vis = el => !!el && el.getClientRects().length > 0;
       const nativeVisible = [...document.querySelectorAll('select')].filter(vis).map(x => x.id);
       return {
         nativeVisible,
-        modelCards: document.querySelectorAll('#aModel-ui .auto-model-card').length,
+        modelCards: document.querySelectorAll('.auto-model-card').length,
+        modelWrap: !!document.getElementById('aModel-wrap'),
+        modelLabel: document.querySelector('#aModel-wrap .csel-label')?.textContent || '',
         sizeChips: document.querySelectorAll('#aCropSize-ui .size-chip').length,
         chipSelects: document.querySelectorAll('.chip-select').length,
         dropdowns: document.querySelectorAll('.csel').length,
       };
     });
-    assert(s.nativeVisible.length === 0 && s.modelCards === 5 && s.sizeChips === 8 && s.chipSelects === 11 && s.dropdowns === 1,
-      'no generic dropdowns, model cards + chips: ' + JSON.stringify(s));
-    // Picking a model card updates the hidden select + summary.
-    await page.evaluate(() => document.querySelectorAll('#aModel-ui .auto-model-card')[1].click());
+    assert(s.nativeVisible.length === 0 && s.modelCards === 0 && s.modelWrap && /People/.test(s.modelLabel) && s.sizeChips === 8 && s.chipSelects === 11 && s.dropdowns === 2,
+      'automate model custom select + chips: ' + JSON.stringify(s));
+    // Open the custom model dropdown and pick People+ from its list.
+    await page.evaluate(() => document.querySelector('#aModel-wrap .csel-btn').scrollIntoView({ block: 'center' }));
+    await page.click('#aModel-wrap .csel-btn');
+    await sleep(300);
+    s = await page.evaluate(() => ({
+      open: document.getElementById('aModel-wrap').classList.contains('open'),
+      opts: [...document.querySelectorAll('#aModel-wrap .csel-opt')].map(o => o.textContent.trim()),
+    }));
+    assert(s.open && s.opts.length === 5 && /People\+/.test(s.opts[1]),
+      'automate model custom dropdown opens with 5 options: ' + JSON.stringify(s));
+    await page.evaluate(() => document.querySelectorAll('#aModel-wrap .csel-opt')[1].click());
     await sleep(300);
     s = await page.evaluate(() => ({
       model: document.getElementById('aModel').value,
-      sel: document.querySelector('#aModel-ui .auto-model-card.sel .model-head')?.textContent || '',
+      label: document.querySelector('#aModel-wrap .csel-label')?.textContent || '',
+      open: document.getElementById('aModel-wrap').classList.contains('open'),
       summary: document.getElementById('autoSummary')?.textContent || '',
     }));
-    assert(s.model === 'peopleplus' && /People\+/.test(s.sel) && /People\+/.test(s.summary),
-      'automate model card pick syncs: ' + JSON.stringify(s));
-    await page.evaluate(() => document.querySelectorAll('#aModel-ui .auto-model-card')[0].click());
+    assert(s.model === 'peopleplus' && /People\+/.test(s.label) && !s.open && /People\+/.test(s.summary),
+      'automate model custom select pick syncs: ' + JSON.stringify(s));
+    // Back to People for the Automate run below.
+    await page.click('#aModel-wrap .csel-btn');
+    await sleep(200);
+    await page.evaluate(() => document.querySelectorAll('#aModel-wrap .csel-opt')[0].click());
     await sleep(200);
     await page.click('#railSettings');
     await sleep(400);
