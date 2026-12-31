@@ -648,15 +648,30 @@ function gaussianBlurCanvas(src,radius){
   if(radius<0.6){c.drawImage(src,0,0);return out}
   var cur=src;
   [1,0.55].forEach(function(f){
-    var r=radius*f,scale=Math.max(0.02,Math.min(0.5,2.2/(r+2.2)));
-    var sw=Math.max(2,Math.round(w*scale)),sh=Math.max(2,Math.round(h*scale));
+    var r=radius*f;
+    /* Edge-replication padding: blur must not zoom/shift the picture
+       (an expanded draw misaligns backdrop vs person) or fade edges. */
+    var pad=Math.min(160,Math.max(2,Math.ceil(r*1.8)));
+    var pw=w+2*pad,ph=h+2*pad;
+    var padded=document.createElement('canvas');padded.width=pw;padded.height=ph;
+    var pc=padded.getContext('2d');
+    pc.drawImage(cur,pad,pad);
+    pc.drawImage(cur,0,0,1,h,0,pad,pad,h);              /* left edge */
+    pc.drawImage(cur,w-1,0,1,h,pad+w,pad,pad,h);        /* right edge */
+    pc.drawImage(cur,0,0,w,1,pad,0,w,pad);              /* top edge */
+    pc.drawImage(cur,0,h-1,w,1,pad,pad+h,w,pad);        /* bottom edge */
+    pc.drawImage(cur,0,0,1,1,0,0,pad,pad);
+    pc.drawImage(cur,w-1,0,1,1,pad+w,0,pad,pad);
+    pc.drawImage(cur,0,h-1,1,1,0,pad+h,pad,pad);
+    pc.drawImage(cur,w-1,h-1,1,1,pad+w,pad+h,pad,pad);
+    var scale=Math.max(0.02,Math.min(0.5,2.2/(r+2.2)));
+    var sw=Math.max(2,Math.round(pw*scale)),sh=Math.max(2,Math.round(ph*scale));
     var small=document.createElement('canvas');small.width=sw;small.height=sh;
     var sc=small.getContext('2d');sc.imageSmoothingEnabled=true;sc.imageSmoothingQuality='high';
-    sc.drawImage(cur,0,0,sw,sh);
+    sc.drawImage(padded,0,0,sw,sh);
     var up=document.createElement('canvas');up.width=w;up.height=h;
     var uc=up.getContext('2d');uc.imageSmoothingEnabled=true;uc.imageSmoothingQuality='high';
-    var m=Math.ceil(r*1.6); /* expand so edges do not fade to transparent */
-    uc.drawImage(small,-m,-m,w+2*m,h+2*m);
+    uc.drawImage(small,pad*scale,pad*scale,w*scale,h*scale,0,0,w,h);
     cur=up;
   });
   c.drawImage(cur,0,0);
@@ -665,7 +680,7 @@ function gaussianBlurCanvas(src,radius){
 function bgBlurActive(st){return st&&st.bgBlur>0&&(st.bg==='transparent'||st.bg==='image')}
 /* Blurred backdrop: original photo (Transparent) or chosen background
    image, built small (it is blurred anyway) with lighting matched. */
-function blurredBackdrop(w,h,srcImg,st,rect){
+function blurredBackdrop(w,h,srcImg,st,rect,srcMask){
   var cap=1400,sc=Math.min(1,cap/Math.max(w,h));
   var bw=Math.max(2,Math.round(w*sc)),bh=Math.max(2,Math.round(h*sc));
   var base=document.createElement('canvas');base.width=bw;base.height=bh;
@@ -675,6 +690,56 @@ function blurredBackdrop(w,h,srcImg,st,rect){
   else drawCover(bc,srcImg,bw,bh);
   var pol=normPolish(st.polish);pol.skin=0;pol.noise=0;pol.sharpness=0;pol.vignette=0;pol.wholeBlur=0;
   applyPolish(base,pol);
+  /* Ghost control: the blurred original still contains the person, which
+     shows as a coloured silhouette around the sharp cut-out. Fill the
+     person area with background-only colour first (normalised convolution
+     at small size: blur colour x background-weight, divide by blurred
+     weight), then blur the whole backdrop. Win7-cheap: ~192px maths. */
+  if(srcMask&&st.bg!=='image'){
+    var mCan=document.createElement('canvas');mCan.width=bw;mCan.height=bh;
+    var mc2=mCan.getContext('2d');
+    if(rect)mc2.drawImage(srcMask,rect.x,rect.y,rect.w,rect.h,0,0,bw,bh);
+    else mc2.drawImage(srcMask,0,0,bw,bh);
+    var dil=gaussianBlurCanvas(mCan,Math.max(3,blurRadiusPx(st.bgBlur,bw,bh)*0.7));
+    var dc=dil.getContext('2d'),did=dc.getImageData(0,0,bw,bh),dd=did.data;
+    for(var di=3;di<dd.length;di+=4)dd[di]=dd[di]>14?255:0;
+    dc.putImageData(did,0,0);
+    var fs=Math.min(1,192/Math.max(bw,bh));
+    var fw=Math.max(8,Math.round(bw*fs)),fh=Math.max(8,Math.round(bh*fs));
+    var fBase=document.createElement('canvas');fBase.width=fw;fBase.height=fh;
+    fBase.getContext('2d').drawImage(base,0,0,fw,fh);
+    var fMask=document.createElement('canvas');fMask.width=fw;fMask.height=fh;
+    fMask.getContext('2d').drawImage(dil,0,0,fw,fh);
+    var bd=fBase.getContext('2d').getImageData(0,0,fw,fh);
+    var md=fMask.getContext('2d').getImageData(0,0,fw,fh).data;
+    var wCan=document.createElement('canvas');wCan.width=fw;wCan.height=fh;
+    var wid=wCan.getContext('2d').createImageData(fw,fh);
+    for(var fi=0;fi<bd.data.length;fi+=4){
+      var wt=md[fi+3]>40?0:1;
+      bd.data[fi]*=wt;bd.data[fi+1]*=wt;bd.data[fi+2]*=wt;bd.data[fi+3]=255;
+      wid.data[fi]=wid.data[fi+1]=wid.data[fi+2]=wt*255;wid.data[fi+3]=255;
+    }
+    fBase.getContext('2d').putImageData(bd,0,0);
+    wCan.getContext('2d').putImageData(wid,0,0);
+    var blurR=Math.max(6,Math.round(Math.max(fw,fh)*0.09));
+    var colBlur=gaussianBlurCanvas(fBase,blurR).getContext('2d').getImageData(0,0,fw,fh);
+    var wBlur=gaussianBlurCanvas(wCan,blurR).getContext('2d').getImageData(0,0,fw,fh).data;
+    for(var fj=0;fj<colBlur.data.length;fj+=4){
+      var den=Math.max(0.04,wBlur[fj]/255);
+      colBlur.data[fj]=Math.min(255,colBlur.data[fj]/den);
+      colBlur.data[fj+1]=Math.min(255,colBlur.data[fj+1]/den);
+      colBlur.data[fj+2]=Math.min(255,colBlur.data[fj+2]/den);
+      colBlur.data[fj+3]=255;
+    }
+    var fillSmall=document.createElement('canvas');fillSmall.width=fw;fillSmall.height=fh;
+    fillSmall.getContext('2d').putImageData(colBlur,0,0);
+    var fill=document.createElement('canvas');fill.width=bw;fill.height=bh;
+    var fc2=fill.getContext('2d');fc2.imageSmoothingEnabled=true;fc2.imageSmoothingQuality='high';
+    fc2.drawImage(fillSmall,0,0,bw,bh);
+    fc2.globalCompositeOperation='destination-in';fc2.drawImage(dil,0,0);
+    fc2.globalCompositeOperation='source-over';
+    bc.drawImage(fill,0,0);
+  }
   var blurred=gaussianBlurCanvas(base,blurRadiusPx(st.bgBlur,bw,bh));
   var out=document.createElement('canvas');out.width=w;out.height=h;
   var oc=out.getContext('2d');oc.imageSmoothingEnabled=true;oc.imageSmoothingQuality='high';
@@ -714,7 +779,7 @@ function finishBlur(canvas,st,rect,fitBox){
 function drawScene(c,w,h,st){
   var out=document.createElement('canvas');out.width=w;out.height=h;
   var oc=out.getContext('2d');
-  if(hasCut&&bgBlurActive(st))oc.drawImage(blurredBackdrop(w,h,img,st,null),0,0);
+  if(hasCut&&bgBlurActive(st))oc.drawImage(blurredBackdrop(w,h,img,st,null,mask),0,0);
   else if(!hasCut){/* whole photo, no backdrop yet */}
   else if(bg==='transparent'){if(dlSettings.checker)checker(oc,w,h);else{oc.fillStyle=document.documentElement.getAttribute('data-theme')==='light'?'#e8e8e8':'#2b362f';oc.fillRect(0,0,w,h)}}
   else if(bg==='image'&&bgImage)drawCover(oc,bgImage,w,h);
@@ -731,7 +796,7 @@ function render(){
   var c=v.getContext('2d');
   if(showBefore){c.drawImage(img,0,0,v.width,v.height);drawCropOverlay(c,v.width,v.height);return}
   drawScene(c,v.width,v.height,currentSettings());
-  if(currentPanel==='touchup'&&polishCompare){
+  if(currentPanel==='touchup'&&polishCompare&&brush==='off'){
     var splitX=Math.round(v.width*clampNum(+$('polishSplit').value,0,100)/100);
     var beforeSt=currentSettings();beforeSt.polish=normPolish({});beforeSt.bgBlur=0;beforeSt.blurMaskPainted=false;
     c.save();c.beginPath();c.rect(0,0,splitX,v.height);c.clip();
@@ -1323,7 +1388,7 @@ function exportCanvasFor(srcImg,srcMask,st,W,H){
       /* Fit — cut nobody: whole photo inside frame, background fills gaps */
       var fsc=Math.min(W/srcImg.naturalWidth,H/srcImg.naturalHeight);
       var fdw=Math.round(srcImg.naturalWidth*fsc),fdh=Math.round(srcImg.naturalHeight*fsc);
-      if(blurBackdropPending)c.drawImage(blurredBackdrop(W,H,srcImg,st,null),0,0);
+      if(blurBackdropPending)c.drawImage(blurredBackdrop(W,H,srcImg,st,null,srcMask),0,0);
       var fsrc=cutoutCanvas(fdw,fdh,srcImg,srcMask,st);
       var fang=(cr.angle||0)*Math.PI/180;
       if(!fang){c.drawImage(fsrc,(W-fdw)/2,(H-fdh)/2);
@@ -1345,7 +1410,7 @@ function exportCanvasFor(srcImg,srcMask,st,W,H){
        passport CHECK flag in Automate. */
     if(af&&isPP)st._passport={headPct:af.headPct,face:af.face};
     var angle=(cr.angle||0)*Math.PI/180;
-    if(blurBackdropPending)c.drawImage(blurredBackdrop(W,H,srcImg,st,rect),0,0);
+    if(blurBackdropPending)c.drawImage(blurredBackdrop(W,H,srcImg,st,rect,srcMask),0,0);
     if(!angle){c.drawImage(cutoutCanvas(W,H,srcImg,srcMask,st,rect),0,0);return finishBlur(out,st,rect)}
     /* straighten: render an expanded crop, rotate about frame centre */
     var k=1.3,ew=Math.round(W*k),eh=Math.round(H*k);
@@ -1355,7 +1420,7 @@ function exportCanvasFor(srcImg,srcMask,st,W,H){
     c.drawImage(big,-ew/2,-eh/2,ew,eh);c.restore();
     return finishBlur(out,st,rect);
   }
-  if(blurBackdropPending)c.drawImage(blurredBackdrop(W,H,srcImg,st,null),0,0);
+  if(blurBackdropPending)c.drawImage(blurredBackdrop(W,H,srcImg,st,null,srcMask),0,0);
   var scale=Math.max(W/srcImg.naturalWidth,H/srcImg.naturalHeight);
   var dw=Math.round(srcImg.naturalWidth*scale),dh=Math.round(srcImg.naturalHeight*scale);
   var src=cutoutCanvas(dw,dh,srcImg,srcMask,st);
@@ -1497,6 +1562,7 @@ var autoBg='#ffffff',autoBgImage=null,autoBgImageName='',autoPolishMode='auto',a
 function autoDefaultSteps(){return{
   remove:{on:true,model:'peopleplus',feather:-2},
   background:{on:true,bg:'#ffffff'},
+  blur:{on:false,bg:18,whole:0},
   polish:{on:true,mode:'auto',values:normPolish({skin:35,noise:40,sharpness:16})},
   crop:{on:true,size:'1500x2100',orient:'portrait',fit:'fill',customW:5,customH:7},
   sheet:{on:false,count:8,paper:'4x6',single:true},
@@ -1515,6 +1581,7 @@ function recipeToAction(r){
   return {id:'migrated-'+Math.random().toString(36).slice(2,8),name:r.label||'Saved action',version:1,steps:{
     remove:{on:true,model:normModel(r.model),feather:(r.feather===undefined?-2:r.feather)},
     background:{on:true,bg:r.bg||'#ffffff'},
+    blur:{on:false,bg:18,whole:0},
     polish:{on:polishActive(pol),mode:'manual',values:pol},
     crop:{on:!!r.size,size:r.size||'1500x2100',orient:r.orient||'portrait',fit:r.fit||'fill'},
     sheet:{on:false,count:8,paper:'4x6',single:true},
@@ -1535,6 +1602,7 @@ function readAction(){
   return {label:autoActionLabel,steps:{
     remove:{on:$('aRemoveOn').checked,model:normModel($('aModel').value),feather:+$('aFeather').value||0},
     background:{on:$('aBgOn').checked,bg:autoBg},
+    blur:{on:$('aBlurOn').checked,bg:clampNum(+$('aBgBlur').value,0,40),whole:clampNum(+$('aWholeBlur').value,0,40)},
     polish:{on:$('aPolishOn').checked,mode:autoPolishMode,values:normPolish(vals)},
     crop:{on:$('aCropOn').checked,size:$('aCropSize').value,orient:$('aOrient').value,fit:$('aFit').value,customW:+$('aCustomW').value,customH:+$('aCustomH').value},
     sheet:{on:$('aSheetOn').checked,count:+$('aSheetCount').value,paper:$('aSheetPaper').value,single:$('aSheetSingle').checked},
@@ -1542,11 +1610,12 @@ function readAction(){
 }
 function applyAction(action,label){
   var st=JSON.parse(JSON.stringify(action.steps||action));
-  var d=autoDefaultSteps();['remove','background','polish','crop','sheet','save'].forEach(function(k){st[k]=Object.assign({},d[k],st[k]||{})});
+  var d=autoDefaultSteps();['remove','background','blur','polish','crop','sheet','save'].forEach(function(k){st[k]=Object.assign({},d[k],st[k]||{})});
   autoActionLabel=label||action.name||action.label||'My action';
   $('aRemoveOn').checked=!!st.remove.on;$('aModel').value=normModel(st.remove.model);$('aFeather').value=st.remove.feather;
   $('aBgOn').checked=!!st.background.on;autoBg=st.background.bg||'#ffffff';
   if(autoBg==='image'){autoBg='#ffffff';$('aBgNote').textContent='Background picture must be chosen again on this PC.'}
+  $('aBlurOn').checked=!!st.blur.on;$('aBgBlur').value=clampNum(st.blur.bg,0,40);$('aWholeBlur').value=clampNum(st.blur.whole,0,40);
   $('aPolishOn').checked=!!st.polish.on;autoPolishMode=st.polish.mode==='manual'?'manual':'auto';
   var v=normPolish(st.polish.values);$('aSkin').value=v.skin;$('aNoise').value=v.noise;
   Array.prototype.forEach.call(document.querySelectorAll('.aPol'),function(i){i.value=v[i.getAttribute('data-k')]||0});
@@ -1573,6 +1642,7 @@ function actionSummary(a){
   var s=a.steps,parts=[batchItems.length+' photos'];
   if(s.remove.on)parts.push('Remove ('+MODELS[s.remove.model].short+')');
   if(s.background.on)parts.push(s.background.bg==='transparent'?'Transparent':s.background.bg==='image'?'Background image':'Background '+s.background.bg);
+  if(s.blur&&s.blur.on)parts.push('Gaussian Blur'+(s.blur.bg>0?' bg '+s.blur.bg:'')+(s.blur.whole>0?' whole '+s.blur.whole:''));
   if(s.polish.on)parts.push('Polish '+(s.polish.mode==='auto'?'Auto':'Manual')+', Skin '+s.polish.values.skin+', Noise '+s.polish.values.noise);
   if(s.crop.on)parts.push('Crop '+sizeLabel(s.crop)+' '+s.crop.orient+' '+s.crop.fit);
   if(s.sheet.on)parts.push('Sheet '+s.sheet.count+'-up '+(s.sheet.paper==='a4'?'A4':'4×6'));
@@ -1580,11 +1650,13 @@ function actionSummary(a){
   return parts.join(' → ');
 }
 function syncAutoUI(){
-  var map={remove:'aRemoveOn',background:'aBgOn',polish:'aPolishOn',crop:'aCropOn',sheet:'aSheetOn',save:'aSaveOn'};
+  var map={remove:'aRemoveOn',background:'aBgOn',blur:'aBlurOn',polish:'aPolishOn',crop:'aCropOn',sheet:'aSheetOn',save:'aSaveOn'};
   Object.keys(map).forEach(function(k){
     var card=document.querySelector('.auto-step[data-step="'+k+'"]');
     if(card)card.classList.toggle('off',!$(map[k]).checked);
   });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ablur]'),function(b){
+    b.classList.toggle('sel',+b.getAttribute('data-ablur')===clampNum(+$('aBgBlur').value,0,40));});
   $('aPolishAuto').classList.toggle('sel',autoPolishMode==='auto');
   $('aPolishManual').classList.toggle('sel',autoPolishMode==='manual');
   $('aPolishManualFields').hidden=autoPolishMode!=='manual';
@@ -1631,6 +1703,7 @@ function actionFromEditor(){
   applyAction({steps:{
     remove:{on:true,model:model,feather:st.feather},
     background:{on:true,bg:st.bg},
+    blur:{on:st.bgBlur>0||pol.wholeBlur>0,bg:st.bgBlur,whole:pol.wholeBlur},
     polish:{on:polishActive(pol),mode:'manual',values:pol},
     crop:{on:!!st.size[0],size:$('sizeSel').value==='custom'?'custom':$('sizeSel').value,orient:cropOrient,fit:cropFit,customW:+$('customW').value,customH:+$('customH').value},
     sheet:{on:false,count:8,paper:'4x6',single:true},
@@ -1648,8 +1721,10 @@ function autoBlock(step,msg){
 function validateAction(a,queue){
   var s=a.steps;
   if(!queue.length)return{step:'remove',msg:'Add photos first.'};
-  if(!s.remove.on&&!s.polish.on&&!s.crop.on&&!s.sheet.on)return{copyOnly:true,msg:'Only Save is ticked — this just re-saves copies (format conversion). Continue?'};
-  if(s.background.on&&s.background.bg==='transparent'&&s.save.fmt==='jpg')return{step:'save',msg:'JPG cannot hold transparency. Choose PNG, or pick a background colour.'};
+  if(!s.remove.on&&!(s.blur&&s.blur.on)&&!s.polish.on&&!s.crop.on&&!s.sheet.on)return{copyOnly:true,msg:'Only Save is ticked — this just re-saves copies (format conversion). Continue?'};
+  if(s.blur&&s.blur.on&&s.blur.bg>0&&!s.remove.on)return{step:'blur',msg:'Background blur needs Remove background ticked — tick Remove, or set Background blur to 0 (whole photo blur works without Remove).'};
+  if(s.blur&&s.blur.on&&!(s.blur.bg>0)&&!(s.blur.whole>0))return{step:'blur',msg:'Gaussian Blur is ticked but both amounts are 0. Pick Light / Studio / Strong, or untick it.'};
+  if(s.background.on&&s.background.bg==='transparent'&&s.save.fmt==='jpg'&&!(s.blur&&s.blur.on&&s.blur.bg>0))return{step:'save',msg:'JPG cannot hold transparency. Choose PNG, pick a background colour, or tick Gaussian Blur (blurred original fills the background).'};
   if(s.background.on&&s.background.bg==='image'&&!autoBgImage)return{step:'background',msg:'Choose a background picture, or pick a colour.'};
   if(s.crop.on&&s.crop.size==='custom'&&(!(s.crop.customW>=1&&s.crop.customW<=24)||!(s.crop.customH>=1&&s.crop.customH<=24)))return{step:'crop',msg:'Type a print size between 1 and 24 inches, e.g. 5 × 7.'};
   if(!s.save.pattern||!/[{\w]/.test(s.save.pattern))return{step:'save',msg:'Give the saved photos a name pattern, e.g. {name}_5x7.'};
@@ -1669,6 +1744,9 @@ function actionWarnings(a,queue){
     var small=batchItems.filter(function(it){var d=(it.dims||'').split('×');return d.length===2&&(+d[0]<sz[0]*0.5||+d[1]<sz[1]*0.5)}).length;
     if(small)w.push(small+' photo(s) look small for '+sizeLabel(s.crop)+' and may print soft — they will be flagged CHECK.');}
   if(s.sheet.on&&(!s.crop.on||s.crop.size!=='413x531'))w.push('Sheet needs passport copies — a passport copy will be made for the sheet; your main photo is still saved.');
+  if(s.blur&&s.blur.on&&s.blur.bg>0&&s.background.on&&s.background.bg!=='transparent'&&s.background.bg!=='image')
+    w.push('Background blur with a plain colour background has nothing to blur — the colour stays flat. Pick Transparent (blurred original) or a background image for studio depth.');
+  if(s.blur&&s.blur.on&&s.sheet.on)w.push('Passport sheets stay plain and sharp — Gaussian Blur applies to the main photo only.');
   if(s.polish.on&&(s.polish.values.skin>80||s.polish.values.noise>80))w.push('Skin/Noise over 80 can look plastic. Safe shop range is 30–60.');
   if(s.save.mode==='each'&&queue.length>10)w.push('Each-file saving: the browser will ask to allow many downloads. One ZIP is safer.');
   var estMB=queue.length*((s.crop.on&&cropSizePx(s.crop)[0]>=2400)?1.5:0.6)*(s.save.transparent?2.5:1)*(s.sheet.on?1.6:1);
@@ -1983,10 +2061,12 @@ function processBatchItem(it,snap,index){
     else{var full=document.createElement('canvas');full.width=im.naturalWidth;full.height=im.naturalHeight;
       var fc=full.getContext('2d');fc.fillStyle='#fff';fc.fillRect(0,0,full.width,full.height);maskP=Promise.resolve(full)}
     return maskP.then(function(m){
-      stage(s.polish.on?'Polish':'Crop & save');
+      stage(s.blur&&s.blur.on?'Gaussian Blur':s.polish.on?'Polish':'Crop & save');
       var pol=s.polish.on?(s.polish.mode==='auto'?computeAutoPolish(im,s.polish.values.skin,s.polish.values.noise):normPolish(s.polish.values)):normPolish({});
+      pol.wholeBlur=(s.blur&&s.blur.on)?clampNum(s.blur.whole,0,40):0; /* Automate whole blur lives in the Blur step */
       var st={bg:s.background.on?s.background.bg:'transparent',bgImage:s.background.bg==='image'?autoBgImage:null,
         model:s.remove.model,feather:it.featherOverride!==''?+it.featherOverride:s.remove.feather,polish:pol,
+        bgBlur:(s.blur&&s.blur.on)?clampNum(s.blur.bg,0,40):0,blurMask:null,blurMaskPainted:false,
         fmt:s.save.fmt,size:s.crop.on?cropSizePx(s.crop):[0,0],
         crop:{cx:0.5,cy:0.5,zoom:1,angle:0,auto:s.remove.on,fit:s.crop.fit,orient:s.crop.orient},autoFaceMask:s.remove.on?m:null};
       var flags=[];
@@ -2012,7 +2092,7 @@ function processBatchItem(it,snap,index){
         try{
           var pw=413,ph=531;
           var sheetSt={};for(var k2 in st)sheetSt[k2]=st[k2];
-          sheetSt.bg=(st.bg==='transparent'?'#ffffff':st.bg);sheetSt.fmt=st.fmt; /* paper is white; photo keeps its bg colour */sheetSt.size=[pw,ph];sheetSt.autoFaceMask=s.remove.on?m:null;
+          sheetSt.bg=(st.bg==='transparent'?'#ffffff':st.bg);sheetSt.fmt=st.fmt;sheetSt.bgBlur=0;sheetSt.polish=normPolish(st.polish);sheetSt.polish.wholeBlur=0; /* paper is white; photo keeps its bg colour */sheetSt.size=[pw,ph];sheetSt.autoFaceMask=s.remove.on?m:null;
           sheetSt.crop={cx:0.5,cy:0.5,zoom:1,angle:0,auto:s.remove.on,fit:'fill',orient:'portrait'};
           var photo=exportCanvasFor(im,m,sheetSt,pw,ph);sheetSt.autoFaceMask=null;
           if(sheetSt._passport&&(sheetSt._passport.headPct<55||sheetSt._passport.headPct>80)&&
@@ -2025,7 +2105,7 @@ function processBatchItem(it,snap,index){
       }else it.sheetBytes=null;
       if(s.save.transparent&&s.remove.on){
         var tSt={};for(var k3 in st)tSt[k3]=st[k3];
-        tSt.bg='transparent';tSt.fmt='png';tSt.autoFaceMask=s.remove.on?m:null;
+        tSt.bg='transparent';tSt.fmt='png';tSt.bgBlur=0;tSt.polish=normPolish(st.polish);tSt.polish.wholeBlur=0;tSt.autoFaceMask=s.remove.on?m:null;
         var tOut=exportCanvasFor(im,m,tSt);tSt.autoFaceMask=null;
         jobs.push(canvasBytes(tOut,'png').then(function(b){it.transparentBytes=b;it.transparentName=outputName(it,index,st,'-transparent','png',snap)}));
       }else it.transparentBytes=null;
@@ -3114,7 +3194,7 @@ function init(){
   $('aBgRow').addEventListener('click',function(e){
     var b=e.target.closest('[data-abg]');if(!b)return;
     autoBg=b.getAttribute('data-abg');
-    if(autoBg==='transparent'&&$('aFmt').value==='jpg'){$('aFmt').value='png';$('aBgNote').textContent='Transparent needs PNG — format switched to PNG.';toast('info','Format switched to PNG','JPG cannot hold transparency.')}
+    if(autoBg==='transparent'&&$('aFmt').value==='jpg'&&!($('aBlurOn').checked&&+$('aBgBlur').value>0)){$('aFmt').value='png';$('aBgNote').textContent='Transparent needs PNG — format switched to PNG.';toast('info','Format switched to PNG','JPG cannot hold transparency.')}
     else $('aBgNote').textContent='';
     syncAutoUI();
   });
@@ -3126,7 +3206,7 @@ function init(){
       $('aBgNote').textContent='Background image: '+f.name;syncAutoUI()}).catch(function(){toast('error','Could not open background image',f.name)});
   };
   $('aFmt').addEventListener('change',function(){
-    if(this.value==='jpg'&&autoBg==='transparent'){autoBg='#ffffff';$('aBgNote').textContent='JPG cannot hold transparency — background switched to White.';toast('info','Background switched to White','JPG cannot hold transparency.')}
+    if(this.value==='jpg'&&autoBg==='transparent'&&!($('aBlurOn').checked&&+$('aBgBlur').value>0)){autoBg='#ffffff';$('aBgNote').textContent='JPG cannot hold transparency — background switched to White.';toast('info','Background switched to White','JPG cannot hold transparency.')}
     syncAutoUI();
   });
   /* dependencies: Background needs Remove */
@@ -3136,7 +3216,21 @@ function init(){
   });
   $('aRemoveOn').addEventListener('change',function(){
     if(!this.checked&&$('aBgOn').checked){$('aBgOn').checked=false;toast('info','Background unticked','Background needs Remove background.')}
+    if(!this.checked&&$('aBlurOn').checked&&+$('aBgBlur').value>0&&!(+$('aWholeBlur').value>0)){
+      $('aBlurOn').checked=false;toast('info','Gaussian Blur unticked','Background blur needs Remove background. Whole photo blur can stay on without it.')}
     syncAutoUI();
+  });
+  $('aBlurOn').addEventListener('change',function(){
+    if(this.checked&&+$('aBgBlur').value>0&&!$('aRemoveOn').checked){
+      $('aRemoveOn').checked=true;toast('info','Remove ticked','Background blur needs Remove background.')}
+    syncAutoUI();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ablur]'),function(b){
+    b.onclick=function(){
+      $('aBgBlur').value=b.getAttribute('data-ablur');
+      if(+b.getAttribute('data-ablur')>0){$('aBlurOn').checked=true;
+        if(!$('aRemoveOn').checked)$('aRemoveOn').checked=true;}
+      syncAutoUI();log('automate bg blur preset='+b.getAttribute('data-ablur'));};
   });
   Array.prototype.forEach.call(document.querySelectorAll('#autoSteps input,#autoSteps select'),function(el){
     el.addEventListener('change',syncAutoUI);el.addEventListener('input',syncAutoUI);
